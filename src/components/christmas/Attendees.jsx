@@ -1,15 +1,23 @@
 import AvatarImage from '../AvatarImage';
 
-// "Wer kommt": only people who opted in. Round photos (or an initial), name on hover,
-// focus and tap. No numbers.
-export default function Attendees({ attendees, hasMore }) {
-  if (!attendees.length) return null;
+// "Wir sind schon N": total head count (anonymous registrations included) plus the faces
+// of people who opted in. Round photos (or an initial), name on hover, focus and tap.
+export default function Attendees({ attendees, hasMore, persons = 0 }) {
+  if (!attendees.length && !(persons > 0)) return null;
   return (
     <section className="xmas-section xmas-attendees" data-testid="xmas-attendees">
-      <h2>Wer kommt</h2>
-      <p className="xmas-body">
-        Diese Menschen freuen sich schon{hasMore ? ' – und weitere auch' : ''}.
-      </p>
+      <h2 data-testid="xmas-attendees-count">
+        {persons === 1
+          ? 'Wir sind schon 1 Mensch'
+          : persons > 1
+            ? `Wir sind schon ${persons} Menschen`
+            : 'Wer kommt'}
+      </h2>
+      {attendees.length > 0 && (
+        <p className="xmas-body">
+          Diese Menschen freuen sich schon{hasMore ? ' – und weitere auch' : ''}.
+        </p>
+      )}
       <ul className="xmas-faces">
         {attendees.map((a, i) => (
           <li key={`${i}-${a.name}`}>

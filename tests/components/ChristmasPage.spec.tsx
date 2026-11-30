@@ -184,7 +184,16 @@ describe('ChristmasPage', () => {
     expect(screen.getAllByTestId('xmas-seats-hint')[0]).toHaveTextContent(
       'Nur noch wenige Plätze frei'
     );
-    expect(document.body.textContent).not.toMatch(/\b(60|80)\b/);
+    expect(document.body.textContent).not.toMatch(/\b80\b/);
+  });
+
+  it('shows the total head count as "Wir sind schon N Menschen" (anonymous included)', () => {
+    state.page = { ...state.page, published: true };
+    seats.persons = 12;
+    renderPage();
+    expect(screen.getByTestId('xmas-attendees-count')).toHaveTextContent(
+      'Wir sind schon 12 Menschen'
+    );
   });
 
   it('says so when all places are taken, but still lets people sign up', () => {

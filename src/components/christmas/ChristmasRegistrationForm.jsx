@@ -300,7 +300,7 @@ export default function ChristmasRegistrationForm({
             <span>
               Andere dürfen sehen, dass ich komme
               <small>
-                Dein Profilbild (falls vorhanden) erscheint in „Wer kommt“, dein Name beim
+                Dein Profilbild (falls vorhanden) erscheint in „Wir sind schon …“, dein Name beim
                 Drüberfahren.
               </small>
             </span>

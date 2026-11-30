@@ -487,6 +487,7 @@ export default function ChristmasPage() {
 
       <Attendees
         attendees={seats.attendees}
+        persons={seats.persons}
         hasMore={seats.registrations > seats.attendees.length}
       />
 
