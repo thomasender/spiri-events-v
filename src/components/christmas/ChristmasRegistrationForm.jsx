@@ -3,6 +3,7 @@ import { Check, Plus, X } from 'lucide-react';
 import {
   setMyChristmasShowPublic,
   submitChristmasRegistration,
+  updateChristmasRegistration,
   withdrawChristmasRegistration,
 } from '../../hooks/useChristmasPage';
 import { useProfile } from '../../hooks/useProfile';
@@ -37,6 +38,22 @@ export default function ChristmasRegistrationForm({
   const [showPublic, setShowPublic] = useState(false);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | sending | done | failed
+  const [editing, setEditing] = useState(false); // signed-in person changes their registration
+
+  const startEdit = () => {
+    const r = myRegistration;
+    if (!r) return;
+    setName(r.name || accountName);
+    setContact(r.contact || user?.email || '');
+    setPersons(Number.isInteger(r.persons) ? r.persons : 1);
+    setBring(Array.isArray(r.bring) ? r.bring : []);
+    setCustom('');
+    setNote(r.note || '');
+    setShowPublic(r.showPublic === true);
+    setErrors({});
+    setStatus('idle');
+    setEditing(true);
+  };
 
   // The account may arrive after the first render: prefill, never overwrite typing.
   useEffect(() => {
@@ -86,8 +103,14 @@ export default function ChristmasRegistrationForm({
     if (!result.ok) return;
     setStatus('sending');
     try {
-      await submitChristmasRegistration(result.value, uid);
-      setStatus('done');
+      if (editing) {
+        await updateChristmasRegistration(result.value, uid);
+        setEditing(false);
+        setStatus('idle'); // back to "Du bist angemeldet" with the new values
+      } else {
+        await submitChristmasRegistration(result.value, uid);
+        setStatus('done');
+      }
     } catch (err) {
       console.warn('Weihnachtsfeier registration failed:', err?.code || err);
       setStatus('failed');
@@ -105,7 +128,7 @@ export default function ChristmasRegistrationForm({
     }
   };
 
-  if (status !== 'done' && myRegistration) {
+  if (status !== 'done' && myRegistration && !editing) {
     return (
       <div className="xmas-form xmas-form--done" role="status" data-testid="xmas-registered">
         <span className="xmas-form-done-icon" aria-hidden="true">
@@ -129,6 +152,14 @@ export default function ChristmasRegistrationForm({
         </label>
         <button
           type="button"
+          className="xmas-btn xmas-btn--small"
+          onClick={startEdit}
+          data-testid="xmas-edit"
+        >
+          Anmeldung bearbeiten
+        </button>
+        <button
+          type="button"
           className="xmas-btn xmas-btn--ghost xmas-btn--small"
           onClick={withdraw}
         >
@@ -146,6 +177,16 @@ export default function ChristmasRegistrationForm({
         </span>
         <h3>{content.thanksTitle}</h3>
         <p className="xmas-text">{content.thanksText}</p>
+        {uid && myRegistration && (
+          <button
+            type="button"
+            className="xmas-btn xmas-btn--ghost xmas-btn--small"
+            onClick={startEdit}
+            data-testid="xmas-edit"
+          >
+            Anmeldung bearbeiten
+          </button>
+        )}
       </div>
     );
   }
@@ -316,8 +357,22 @@ export default function ChristmasRegistrationForm({
           </p>
         )}
         <button type="submit" className="xmas-btn" disabled={status === 'sending'}>
-          {status === 'sending' ? 'Wird gesendet …' : 'Verbindlich anmelden'}
+          {status === 'sending'
+            ? 'Wird gesendet …'
+            : editing
+              ? 'Änderungen speichern'
+              : 'Verbindlich anmelden'}
         </button>
+        {editing && (
+          <button
+            type="button"
+            className="xmas-btn xmas-btn--ghost"
+            onClick={() => setEditing(false)}
+            disabled={status === 'sending'}
+          >
+            Abbrechen
+          </button>
+        )}
       </form>
     </>
   );

@@ -3,6 +3,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   orderBy,
@@ -79,6 +80,17 @@ export async function submitChristmasRegistration(input, uid = null) {
   } else {
     await addDoc(registrationsRef(), { ...value, createdAt: serverTimestamp() });
   }
+}
+
+// Signed in only: the owner changes their own registration (e.g. the Mitbringliste later).
+// `createdAt` / `uid` stay untouched; a photo that is no longer sent is removed.
+export async function updateChristmasRegistration(input, uid) {
+  const { ok, errors, value } = validateRegistration(input);
+  if (!ok) throw Object.assign(new Error('invalid'), { errors });
+  await updateDoc(doc(registrationsRef(), uid), {
+    ...value,
+    photoURL: value.photoURL ?? deleteField(),
+  });
 }
 
 /** Admin only: all registrations, newest first. */

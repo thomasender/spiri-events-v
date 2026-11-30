@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   page: { loading: false, published: false, denied: false, exists: true, content: null as unknown },
 }));
 const submit = vi.hoisted(() => vi.fn());
+const update = vi.hoisted(() => vi.fn());
 const seats = vi.hoisted(() => ({
   persons: 0,
   attendees: [] as Array<{ name: string; photoURL: string | null }>,
@@ -36,6 +37,7 @@ vi.mock('../../src/hooks/useChristmasPage', () => ({
   withdrawChristmasRegistration: vi.fn(),
   saveChristmasContent: vi.fn(),
   submitChristmasRegistration: submit,
+  updateChristmasRegistration: update,
 }));
 vi.mock('../../src/lib/imageUpload', () => ({ uploadPageImage: vi.fn() }));
 
@@ -268,5 +270,34 @@ describe('ChristmasPage', () => {
     renderPage();
     expect(screen.getByTestId('xmas-registered')).toHaveTextContent('2 Personen');
     expect(screen.queryByTestId('xmas-registration-form')).not.toBeInTheDocument();
+  });
+
+  it('lets a registered person change the Mitbringliste afterwards', async () => {
+    state.page = { ...state.page, published: true };
+    auth.user = { uid: 'u7', displayName: 'Anna', email: 'anna@example.com' };
+    mine.registration = {
+      name: 'Anna',
+      contact: 'anna@example.com',
+      persons: 2,
+      bring: ['Brot'],
+      note: '',
+      showPublic: false,
+    };
+    update.mockResolvedValue(undefined);
+    renderPage();
+    fireEvent.click(screen.getByTestId('xmas-edit'));
+    expect(screen.getByTestId('xmas-persons')).toHaveTextContent('2');
+    fireEvent.change(screen.getByLabelText('Eigene Idee hinzufügen'), {
+      target: { value: 'Linsensuppe' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /änderungen speichern/i }));
+    await screen.findByTestId('xmas-registered');
+    expect(submit).not.toHaveBeenCalled();
+    expect(update.mock.calls[0][0]).toMatchObject({
+      name: 'Anna',
+      persons: 2,
+      bring: ['Brot', 'Linsensuppe'],
+    });
+    expect(update.mock.calls[0][1]).toBe('u7');
   });
 });

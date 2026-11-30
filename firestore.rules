@@ -1151,7 +1151,7 @@ service cloud.firestore {
       }
 
       match /registrations/{regId} {
-        function isValidSiteRegistration(d) {
+        function isValidSiteRegistrationBody(d) {
           return pageId == 'weihnachtsfeier'
             && d.keys().hasOnly(['name', 'contact', 'persons', 'bring', 'note', 'createdAt', 'uid', 'showPublic', 'photoURL'])
             && d.showPublic is bool
@@ -1163,8 +1163,11 @@ service cloud.firestore {
             && d.contact is string && d.contact.size() >= 5 && d.contact.size() <= 200
             && d.persons is int && d.persons >= 1 && d.persons <= 10
             && d.bring is list && d.bring.size() <= 10
-            && d.note is string && d.note.size() <= 500
-            && d.createdAt == request.time;
+            && d.note is string && d.note.size() <= 500;
+        }
+
+        function isValidSiteRegistration(d) {
+          return isValidSiteRegistrationBody(d) && d.createdAt == request.time;
         }
 
         // A signed-in person registers under their own uid as the doc id (one click, no
@@ -1176,10 +1179,12 @@ service cloud.firestore {
                       && (isAdminOrEmulatorAdmin()
                         || (exists(/databases/$(database)/documents/site_pages/$(pageId))
                           && get(/databases/$(database)/documents/site_pages/$(pageId)).data.published == true));
-        // The owner may only switch the public "I am coming" tick.
+        // The owner may edit their own registration (name, contact, persons, Mitbringliste,
+        // note, public tick), validated like a new one; `createdAt` and `uid` stay as they are.
         allow update: if isAuthenticated() && request.auth.uid == regId
-                      && request.resource.data.showPublic is bool
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['showPublic']);
+                      && isValidSiteRegistrationBody(request.resource.data)
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && request.resource.data.get('uid', null) == resource.data.get('uid', null);
       }
     }
 

@@ -305,7 +305,7 @@ describe('site_pages/weihnachtsfeier', () => {
     await assertSucceeds(deleteDoc(doc(me, own)));
   });
 
-  it('validates the opt-in fields and lets the owner flip only the tick', async () => {
+  it('validates the opt-in fields and lets the owner edit their own registration', async () => {
     await seed(true);
     const me = env.authenticatedContext('member').firestore();
     const own = 'site_pages/weihnachtsfeier/registrations/member';
@@ -327,7 +327,11 @@ describe('site_pages/weihnachtsfeier', () => {
       )
     );
     await assertSucceeds(updateDoc(doc(me, own), { showPublic: false }));
-    await assertFails(updateDoc(doc(me, own), { persons: 9 }));
+    await assertSucceeds(updateDoc(doc(me, own), { persons: 9, bring: ['Linsensuppe'] }));
+    await assertFails(updateDoc(doc(me, own), { persons: 11 }));
+    await assertFails(updateDoc(doc(me, own), { uid: 'other' }));
+    await assertFails(updateDoc(doc(me, own), { createdAt: new Date() }));
+    await assertFails(updateDoc(doc(me, own), { evil: true }));
     await assertFails(updateDoc(doc(me, own), { showPublic: 'x' }));
     await assertFails(
       updateDoc(doc(env.authenticatedContext('other').firestore(), own), { showPublic: true })
