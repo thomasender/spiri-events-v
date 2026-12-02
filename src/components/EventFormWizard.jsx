@@ -1780,6 +1780,16 @@ export default function EventFormWizard() {
             onChange={handleChange}
             className={errors.endTime ? 'input-error' : ''}
           />
+          {formData.endTime && (
+            <button
+              type="button"
+              className="btn-link"
+              data-testid="clear-end-time"
+              onClick={() => handleChange({ target: { name: 'endTime', value: '' } })}
+            >
+              Endzeit entfernen
+            </button>
+          )}
           {errors.endTime && <span className="error-text">{errors.endTime}</span>}
         </div>
       </div>

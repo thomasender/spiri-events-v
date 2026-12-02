@@ -39,6 +39,16 @@ export default function CustomDateTimeInputs({
           aria-label={`Ende Termin ${index + 1} (optional)`}
           data-testid={`custom-end-time-input-${index}`}
         />
+        {!fixed && shown.endTime && (
+          <button
+            type="button"
+            className="btn-link"
+            data-testid={`custom-end-time-clear-${index}`}
+            onClick={() => onChange(date, 'endTime', '')}
+          >
+            Entfernen
+          </button>
+        )}
       </label>
     </>
   );

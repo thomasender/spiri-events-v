@@ -626,3 +626,21 @@ describe('EventFormWizard — Enddatum only behind "Mehrtägiges Event" (ZpiR4tU
     expect(document.getElementById('endDate')).not.toBeNull();
   });
 });
+
+describe('EventFormWizard — end time can be cleared again (5q0XZ7dJ)', () => {
+  it('removes a picked end time via the clear button and keeps the step valid', async () => {
+    seedDraft({
+      currentStep: 3,
+      formData: { endTime: '12:00', endDate: '', recurrence: 'none', recurrenceEndDate: '' },
+    });
+    renderWizard();
+
+    const input = document.getElementById('endTime') as HTMLInputElement;
+    expect(input.value).toBe('12:00');
+
+    fireEvent.click(screen.getByTestId('clear-end-time'));
+
+    expect(input.value).toBe('');
+    expect(screen.queryByTestId('clear-end-time')).not.toBeInTheDocument();
+  });
+});
