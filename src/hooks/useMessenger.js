@@ -32,6 +32,7 @@ import {
   countUnreadThreads,
   dmSnippet,
   isThreadUnread,
+  richBroadcastHtml,
   threadIdFor,
 } from '../utils/messenger';
 import { sanitizeReactions } from '../utils/reactions';
@@ -145,6 +146,9 @@ export function useConversation(other, nameOf) {
               return {
                 id: d.id,
                 text: data.text ?? '',
+                // Formatted Sammelnachricht: only the server writes broadcastId and
+                // html (the rules forbid both for clients), shown via RichTextView.
+                html: richBroadcastHtml(data),
                 authorUid: data.authorUid ?? '',
                 createdAt: toMillis(data.createdAt),
                 reactions: sanitizeReactions(data.reactions),

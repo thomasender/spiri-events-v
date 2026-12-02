@@ -55,6 +55,19 @@ vi.mock('../../src/hooks/useMemberLists', () => ({
 vi.mock('../../src/hooks/useMemberEvents', () => ({
   useMemberEvents: () => ({ events: state.memberEvents, loading: false, error: null }),
 }));
+// The real editor (Tiptap) is tested on its own; here it is a textarea whose
+// text arrives as one paragraph of HTML, like the editor's onChange.
+vi.mock('../../src/components/RichTextEditorLazy', () => ({
+  default: ({ onChange, testId }: { onChange: (html: string) => void; testId: string }) => (
+    <textarea
+      data-testid={testId}
+      onChange={(e) =>
+        onChange(e.target.value.startsWith('<') ? e.target.value : `<p>${e.target.value}</p>`)
+      }
+    />
+  ),
+}));
+vi.mock('../../src/lib/imageUpload', () => ({ uploadBroadcastImage: vi.fn() }));
 vi.mock('../../src/hooks/useCategories', () => ({ useCategories: () => ['Yoga', 'Tanz'] }));
 
 const member = (uid: string, over: Record<string, unknown> = {}) => ({
@@ -210,7 +223,6 @@ describe('MembersTab: Sammelnachricht', () => {
     skipReasons: { no_direct_messages: 1 },
     failed: 0,
     broadcastId: null,
-    waitMs: 0,
   };
 
   it('counts the ticked members on the button, which is disabled without a choice', () => {
@@ -256,18 +268,16 @@ describe('MembersTab: Sammelnachricht', () => {
     fireEvent.change(within(dialog).getByTestId('member-broadcast-text'), {
       target: { value: 'Neu: das Postfach 🎉' },
     });
-    expect(within(dialog).getByTestId('member-broadcast-counter')).toHaveTextContent(
-      '19 / 1000 Zeichen'
-    );
-    expect(within(dialog).getByLabelText('Vorschau')).toHaveTextContent('Neu: das Postfach 🎉');
     fireEvent.click(within(dialog).getByText('Weiter'));
 
     const summary = await within(dialog).findByTestId('member-broadcast-summary');
+    expect(within(dialog).getByLabelText('Vorschau')).toHaveTextContent('Neu: das Postfach 🎉');
     expect(summary).toHaveTextContent('Wird an 1 Mitglied gesendet, 1 übersprungen.');
     expect(within(dialog).getByText('1 × möchte keine Privatnachrichten')).toBeInTheDocument();
     expect(state.broadcastCalls).toHaveLength(1);
     expect(state.broadcastCalls[0]).toMatchObject({
       recipientUids: ['anna', 'bernd'],
+      html: '<p>Neu: das Postfach 🎉</p>',
       text: 'Neu: das Postfach 🎉',
       dryRun: true,
     });
@@ -282,6 +292,25 @@ describe('MembersTab: Sammelnachricht', () => {
       dryRun: false,
     });
     expect(state.broadcastCalls[1].requestId).toBe(state.broadcastCalls[0].requestId);
+  });
+
+  it('sends formatted text, shows it formatted in the preview, and never asks to wait', async () => {
+    state.broadcastResult.mockReturnValue(dryRun);
+    render(<MembersTab />);
+    fireEvent.click(screen.getByLabelText('anna auswählen'));
+    fireEvent.click(screen.getByTestId('members-broadcast'));
+    const dialog = screen.getByTestId('member-broadcast-dialog');
+    fireEvent.change(within(dialog).getByTestId('member-broadcast-text'), {
+      target: { value: '<p><strong>Wichtig</strong> <a href="https://thetribe.at">hier</a></p>' },
+    });
+    fireEvent.click(within(dialog).getByText('Weiter'));
+    await within(dialog).findByTestId('member-broadcast-summary');
+    const preview = within(dialog).getByLabelText('Vorschau');
+    expect(preview.querySelector('strong')).toHaveTextContent('Wichtig');
+    expect(preview.querySelector('a')).toHaveAttribute('href', 'https://thetribe.at');
+    expect(state.broadcastCalls[0]).toMatchObject({ text: 'Wichtig hier' });
+    expect(within(dialog).queryByText(/10 Minuten/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Jetzt an 1 Mitglied senden')).toBeEnabled();
   });
 
   it('shows the refusal of the server, e.g. when the Postfach is not open for all', async () => {

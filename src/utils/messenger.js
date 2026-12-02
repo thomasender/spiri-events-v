@@ -51,3 +51,11 @@ export function buildReportExcerpt(messages, nameOf, limit = DM_REPORT_MESSAGES)
     .join('\n')
     .slice(0, 3000);
 }
+
+// The formatted text of an admin's Sammelnachricht, or null. Only messages
+// with a broadcastId carry it (written by adminSendBroadcastDm; clients may not
+// write either field). The Postfach still runs it through sanitizeHtml.
+export function richBroadcastHtml(data) {
+  if (!data || typeof data.broadcastId !== 'string' || !data.broadcastId) return null;
+  return typeof data.html === 'string' && data.html.trim() ? data.html : null;
+}

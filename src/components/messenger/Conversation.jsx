@@ -6,6 +6,7 @@ import MessageComposer from '../chat/MessageComposer';
 import MessageReactions from '../chat/MessageReactions';
 import { MemberAvatar } from './ThreadList';
 import OnlineDot from '../OnlineDot';
+import RichTextView from '../RichTextView';
 import MemberBadge from '../MemberBadge';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useAuth } from '../../hooks/useAuth';
@@ -269,8 +270,12 @@ export default function Conversation({ other }) {
                   text={m.text}
                   align={own ? 'end' : 'start'}
                 >
-                  <div className={`chat-bubble messenger-bubble${own ? ' chat-bubble--own' : ''}`}>
-                    {m.text}
+                  <div
+                    className={`chat-bubble messenger-bubble${own ? ' chat-bubble--own' : ''}${
+                      m.html ? ' messenger-bubble--rich' : ''
+                    }`}
+                  >
+                    {m.html ? <RichTextView html={m.html} /> : m.text}
                   </div>
                 </MessageReactions>
                 <div className="messenger-message-meta">
