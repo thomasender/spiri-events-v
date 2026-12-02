@@ -55,6 +55,11 @@ function OutdatedPost({ post, regionName }) {
         „Bearbeiten“ wählen, den Text ersetzen und speichern. Danach hier auf „Erledigt“ klicken.
         (Instagram bietet keinen Link direkt in den Bearbeiten-Modus.)
       </p>
+      {post.pendingUpdateComment && (
+        <p className="review-instagram-howto" data-testid="review-instagram-pending-comment">
+          Nach „Erledigt“ erscheint dieser Kommentar unter dem Post: „{post.pendingUpdateComment}“
+        </p>
+      )}
       <div className="review-instagram-actions">
         <button
           type="button"
