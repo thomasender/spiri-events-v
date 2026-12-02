@@ -4,8 +4,8 @@
  * published caption through the API, so the post is only marked: the team gets
  * the new text in the review tab and pastes it by hand ("Erledigt" clears the
  * mark, callable markInstagramPostUpdated). When the date, time or place changes
- * or the event is cancelled, the account also comments under the post (best
- * effort, once per state).
+ * or the event is cancelled, the account also comments under the post, but only
+ * once a moderator clicked "Erledigt" (best effort, once per state; Trello Ug1DbaV3).
  *
  * All I/O is injected through PostUpdateDeps so tests/lib/instagramPostUpdate.spec.ts
  * drives every branch without Firebase. Trigger wrapper: ../instagramPostUpdate.ts.
@@ -54,24 +54,25 @@ export const CAPTION_FIELDS = [
   'instagramExtraHandles',
 ] as const;
 
-const DATE_FIELDS = [
-  'date',
-  'endDate',
-  'recurrence',
-  'recurrenceEndDate',
-  'customDates',
-  'exceptionDates',
-] as const;
-const TIME_FIELDS = ['time', 'endTime', 'customTimes'] as const;
-const PLACE_FIELDS = ['place', 'city', 'isOnline'] as const;
-
 type EventData = Record<string, unknown> | null | undefined;
 
-/** Missing, null, '' and [] all mean "not set"; objects compare by value. */
+/**
+ * Missing, null, false, blank text, [] and {} all mean "not set"; text is
+ * compared without surrounding / doubled whitespace; objects compare by value.
+ * The forms save e.g. customTimes: {} and isOnline: false for events that never
+ * had these fields; that is no change (Trello Ug1DbaV3).
+ */
 function normalize(value: unknown): string {
-  if (value === undefined || value === null || value === '') return '';
+  if (value === undefined || value === null || value === false) return '';
+  if (typeof value === 'string') {
+    const text = value.trim().replace(/\s+/g, ' ');
+    return text ? JSON.stringify(text) : '';
+  }
   if (Array.isArray(value) && value.length === 0) return '';
-  if (typeof value === 'object') return JSON.stringify(sortKeys(value));
+  if (typeof value === 'object') {
+    if (!Array.isArray(value) && Object.keys(value as object).length === 0) return '';
+    return JSON.stringify(sortKeys(value));
+  }
   return JSON.stringify(value);
 }
 
@@ -128,6 +129,77 @@ function isoDates(value: unknown): string[] {
     : [];
 }
 
+function text(value: unknown): string {
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+}
+
+function isoDate(value: unknown): string {
+  const s = text(value);
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+}
+
+/** "9:00", "09:00" and "09:00:00" are the same time. */
+function clock(value: unknown): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(text(value));
+  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : text(value);
+}
+
+function recurrenceOf(event: EventData): string {
+  const r = text(event?.recurrence);
+  return r === 'none' ? '' : r;
+}
+
+function dateList(value: unknown, without = ''): string {
+  return Array.from(new Set(isoDates(value)))
+    .filter((d) => d !== without)
+    .sort()
+    .join(',');
+}
+
+/**
+ * What a follower reads as "the date(s)". Only what the event really shows
+ * counts: an end date on or before the start date, the series fields of a
+ * single event, or the start date repeated in customDates change nothing.
+ */
+function dateState(event: EventData): string {
+  const date = isoDate(event?.date);
+  const endDate = isoDate(event?.endDate);
+  const recurrence = recurrenceOf(event);
+  return JSON.stringify([
+    date,
+    endDate && endDate > date ? endDate : '',
+    recurrence,
+    recurrence ? isoDate(event?.recurrenceEndDate) : '',
+    recurrence === 'custom' ? dateList(event?.customDates, date) : '',
+    recurrence ? dateList(event?.exceptionDates) : '',
+  ]);
+}
+
+/** Start / end time, plus the own times of single dates of a custom series. */
+function timeState(event: EventData): string {
+  const time = clock(event?.time);
+  const endTime = clock(event?.endTime);
+  const own: string[] = [];
+  const customTimes = event?.customTimes;
+  if (recurrenceOf(event) === 'custom' && customTimes && typeof customTimes === 'object') {
+    for (const day of Object.keys(customTimes).sort()) {
+      const entry = (customTimes as Record<string, unknown>)[day];
+      if (!entry || typeof entry !== 'object') continue;
+      const t = clock((entry as Record<string, unknown>).time) || time;
+      const e = clock((entry as Record<string, unknown>).endTime) || endTime;
+      if (t !== time || e !== endTime) own.push(`${isoDate(day)}=${t}-${e}`);
+    }
+  }
+  return JSON.stringify([time, endTime, own.join(',')]);
+}
+
+/** Online, or place and city (case and whitespace do not matter). */
+function placeState(event: EventData): string {
+  if (event?.isOnline === true || event?.isOnline === 'true') return 'online';
+  return JSON.stringify([text(event?.place).toLowerCase(), text(event?.city).toLowerCase()]);
+}
+
 /**
  * What followers should hear about: date, time, place, a cancellation (whole
  * event or single dates). Null for anything else (title, description, price ...).
@@ -148,9 +220,9 @@ export function commentWorthyChange(
       : Array.from(new Set(isoDates(after?.cancelledDates)))
           .filter((d) => !previous.has(d))
           .sort(),
-    date: changed(before, after, DATE_FIELDS).length > 0,
-    time: changed(before, after, TIME_FIELDS).length > 0,
-    place: changed(before, after, PLACE_FIELDS).length > 0,
+    date: dateState(before) !== dateState(after),
+    time: timeState(before) !== timeState(after),
+    place: placeState(before) !== placeState(after),
   };
   const any =
     change.cancelled ||
@@ -164,9 +236,13 @@ export function commentWorthyChange(
 
 /** Identity of the comment-worthy state of an event: one comment per state, never two. */
 export function updateCommentKey(event: EventData): string {
-  return [...DATE_FIELDS, ...TIME_FIELDS, ...PLACE_FIELDS, 'cancelled', 'cancelledDates']
-    .map((f) => normalize(event?.[f]))
-    .join('|');
+  return [
+    dateState(event),
+    timeState(event),
+    placeState(event),
+    event?.cancelled === true ? 'cancelled' : '',
+    dateList(event?.cancelledDates),
+  ].join('|');
 }
 
 const SERIES_RECURRENCES = ['weekly', 'biweekly', 'monthly', 'monthlyWeekday', 'custom'];
@@ -240,12 +316,21 @@ export interface FeedPostState {
   /** Caption fields as they were before the first unhandled change. */
   captionBaseline?: unknown;
   lastUpdateCommentKey?: unknown;
+  /** Comment for the followers, written when a moderator clicks "Erledigt". */
+  pendingUpdateComment?: unknown;
+  pendingUpdateCommentKey?: unknown;
 }
 
 export interface PostUpdateDeps {
   getPost(postId: string): Promise<FeedPostState | null>;
   /** Merge patch on the post doc (null clears captionBaseline / outdatedFields). */
   updatePost(postId: string, patch: Record<string, unknown>): Promise<void>;
+  getTagHandles?(event: InstagramEventInput): Promise<string[]>;
+  now?(): Date;
+  log?(message: string, data?: Record<string, unknown>): void;
+}
+
+export interface UpdateCommentDeps {
   /**
    * Atomically stores `key` as lastUpdateCommentKey. Resolves false when it is
    * already stored (comment written before, or a parallel run claimed it).
@@ -255,22 +340,14 @@ export interface PostUpdateDeps {
   isEnabled(): Promise<boolean>;
   /** Account of the region (same rules as posting); null = no usable account. */
   resolveCredentials(regionId: string): Promise<{ accessToken: string; userId: string } | null>;
-  getTagHandles?(event: InstagramEventInput): Promise<string[]>;
   fetch: typeof fetch;
-  now?(): Date;
   log?(message: string, data?: Record<string, unknown>): void;
 }
 
 export type PostUpdateOutcome =
-  | 'ignored'
-  | 'no-post'
-  | 'baseline'
-  | 'unchanged'
-  | 'cleared'
-  | 'outdated'
-  | 'commented'
-  | 'comment-skipped'
-  | 'comment-failed';
+  'ignored' | 'no-post' | 'baseline' | 'unchanged' | 'cleared' | 'outdated';
+
+export type UpdateCommentOutcome = 'none' | 'commented' | 'comment-skipped' | 'comment-failed';
 
 function statusOf(data: EventData): string | null {
   return typeof data?.status === 'string' ? data.status : null;
@@ -325,6 +402,8 @@ export async function handleEventUpdate(
         outdated: false,
         outdatedFields: null,
         captionBaseline: null,
+        pendingUpdateComment: null,
+        pendingUpdateCommentKey: null,
       });
       return 'cleared';
     }
@@ -335,6 +414,10 @@ export async function handleEventUpdate(
     log('Tag handle lookup failed; caption without tag', { eventId, error: String(err) })
   );
   const now = (deps.now ?? (() => new Date()))();
+  // B: a comment for followers, only for date, time, place or a cancellation,
+  // compared with what the post shows. Written only when a moderator clicks
+  // "Erledigt" (postPendingUpdateComment), never at edit time.
+  const comment = buildUpdateComment(commentWorthyChange(reference, after), after);
   await deps.updatePost(postId, {
     outdated: true,
     outdatedFields: fields,
@@ -343,28 +426,38 @@ export async function handleEventUpdate(
     suggestedCaption: buildSuggestedCaption(after, handles, now),
     captionBaseline: reference,
     outdatedAt: now,
+    pendingUpdateComment: comment,
+    pendingUpdateCommentKey: comment ? updateCommentKey(after) : null,
   });
+  return 'outdated';
+}
 
-  // B: a comment for followers, only for date, time, place or a cancellation.
-  // Back from review the comparison is against the state before review.
-  const comment = buildUpdateComment(
-    commentWorthyChange(wasApproved ? before : reference, after),
-    after
-  );
-  if (!comment) return 'outdated';
+/**
+ * After "Erledigt": the stored comment goes under the post with the region's
+ * account. Best effort; the key is claimed first so it is never written twice.
+ */
+export async function postPendingUpdateComment(
+  deps: UpdateCommentDeps,
+  postId: string,
+  post: FeedPostState
+): Promise<UpdateCommentOutcome> {
+  const log = deps.log ?? (() => undefined);
+  const comment = typeof post.pendingUpdateComment === 'string' ? post.pendingUpdateComment : '';
+  const key = typeof post.pendingUpdateCommentKey === 'string' ? post.pendingUpdateCommentKey : '';
   const mediaId = typeof post.igMediaId === 'string' ? post.igMediaId : '';
-  if (!mediaId) return 'outdated';
+  if (!comment || !key || !mediaId) return 'none';
   if (!(await deps.isEnabled())) {
-    log('Instagram disabled; no update comment', { eventId });
+    log('Instagram disabled; no update comment', { postId });
     return 'comment-skipped';
   }
+  const regionId = resolveRegionId(post);
   const credentials = await deps.resolveCredentials(regionId);
   if (!credentials) {
-    log('No usable Instagram account; no update comment', { eventId, regionId });
+    log('No usable Instagram account; no update comment', { postId, regionId });
     return 'comment-skipped';
   }
-  if (!(await deps.claimCommentKey(postId, updateCommentKey(after)))) {
-    log('Update comment for this state already written', { eventId });
+  if (!(await deps.claimCommentKey(postId, key))) {
+    log('Update comment for this state already written', { postId });
     return 'comment-skipped';
   }
   try {
@@ -376,10 +469,8 @@ export async function handleEventUpdate(
     );
     return 'commented';
   } catch (err) {
-    // Best effort: the outdated mark is set, the key stays claimed so a retry
-    // never comments twice.
     log('Update comment failed', {
-      eventId,
+      postId,
       error: sanitizeError(err, [credentials.accessToken]),
     });
     return 'comment-failed';

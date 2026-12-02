@@ -840,8 +840,19 @@ describe('ReviewTab — Instagram-Post anpassen', () => {
       'https://www.instagram.com/p/abc/'
     );
     expect(item).toHaveTextContent('„Bearbeiten“');
+    expect(screen.queryByTestId('review-instagram-pending-comment')).not.toBeInTheDocument();
     // A Super-Admin reads all regions.
     expect(mockOutdated.args).toEqual([true, null]);
+  });
+
+  it('shows the comment that is written under the post after "Erledigt"', () => {
+    mockOutdated.posts = [
+      { ...outdatedPost, pendingUpdateComment: 'Update: Neuer Ort: Spielboden, Dornbirn' },
+    ];
+    renderReviewTab();
+    expect(screen.getByTestId('review-instagram-pending-comment')).toHaveTextContent(
+      'Nach „Erledigt“ erscheint dieser Kommentar unter dem Post: „Update: Neuer Ort: Spielboden, Dornbirn“'
+    );
   });
 
   it('a moderator only subscribes to her regions', () => {
