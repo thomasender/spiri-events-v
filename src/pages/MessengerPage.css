@@ -275,6 +275,16 @@
   max-width: 100%;
 }
 
+/* Formatted Sammelnachricht of the team: the rich text brings its own spacing. */
+.messenger-bubble--rich {
+  white-space: normal;
+}
+
+.messenger-bubble--rich .rich-text-view {
+  color: inherit;
+  line-height: 1.5;
+}
+
 .messenger-message-meta {
   display: flex;
   align-items: center;

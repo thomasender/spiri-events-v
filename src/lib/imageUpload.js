@@ -412,6 +412,23 @@ export async function uploadProfileDescriptionImage(file, uid = 'temp', options 
   return uploadCompressedBlob(compressedBlob, bioImageRef, onProgress);
 }
 
+/**
+ * Upload a picture of the admin's Sammelnachricht (Verwaltung -> Mitglieder) to
+ * users/{uid}/broadcast/. The existing users/{uid} Storage rule covers it (own
+ * folder, images, public read so recipients see it), no extra rule needed.
+ * @returns {Promise<string>} - Download URL of the uploaded image
+ */
+export async function uploadBroadcastImage(file, uid, options = {}) {
+  if (!uid) throw new Error('User ID is required for broadcast image upload');
+  const { onProgress } = options;
+
+  const compressedBlob = await compressImage(file);
+  const filename = `${Date.now()}_${sanitizeFilename(file.name)}`;
+  const imageRef = await storageRefAt(`users/${uid}/broadcast/${filename}`);
+
+  return uploadCompressedBlob(compressedBlob, imageRef, onProgress);
+}
+
 async function uploadCompressedBlob(blob, storageRef, onProgress) {
   const [{ uploadBytesResumable, getDownloadURL }] = await loadStorageSdk();
   return new Promise((resolve, reject) => {

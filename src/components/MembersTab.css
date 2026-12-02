@@ -194,15 +194,8 @@
   resize: vertical;
 }
 
-.members-broadcast-counter {
-  margin: 0;
-  font-size: var(--text-85);
-  color: var(--text-secondary);
-  text-align: right;
-}
-
-.members-broadcast-counter.is-over {
-  color: var(--error);
+.members-broadcast-label {
+  font-weight: 500;
 }
 
 .members-broadcast-preview {
@@ -214,9 +207,7 @@
   border-radius: var(--radius-md);
 }
 
-.members-broadcast-preview p {
-  margin: 0;
-  white-space: pre-wrap;
+.members-broadcast-preview .rich-text-view {
   overflow-wrap: anywhere;
 }
 

@@ -12,10 +12,12 @@
  *   or disabled accounts, unverified addresses, a block in either direction and
  *   "keine Privatnachrichten" (dm_settings.allowDirectMessages == false).
  * - dryRun: only counts, writes nothing.
- * - At most 500 recipients, one Sammelnachricht per admin every 10 minutes
- *   (admin_broadcast_locks/{uid}), idempotent per client request id
- *   (admin_broadcasts/{uid}_{requestId}): a double click returns the first result.
- * - Messages carry `broadcastId`; onDirectMessageMailNotify sends no e-mail for them.
+ * - At most 500 recipients, no time limit between two Sammelnachrichten (the
+ *   10-minute limit was dropped, Trello K3fA6ZZl), idempotent per client request
+ *   id (admin_broadcasts/{uid}_{requestId}): a double click returns the first result.
+ * - Rich text: the editor's HTML is sanitised here (broadcastHtml.ts) and stored
+ *   as `html` next to its plain-text version `text`.
+ * - Messages carry `broadcastId`; they are mailed like any private message.
  * - admin_broadcasts keeps sender, time, counts, skip reasons and the full text;
  *   admin_audit_log gets an entry. Logs carry counts and reasons, never the text.
  */
@@ -37,12 +39,9 @@ import {
 import {
   AUTH_LOOKUP_SIZE,
   BROADCAST_COLLECTION,
-  BROADCAST_LOCK_COLLECTION,
   BROADCAST_PACKET_SIZE,
   broadcastDocId,
   broadcastRefusal,
-  broadcastWaitMessage,
-  broadcastWaitMs,
   chunk,
   countReasons,
   messageWrite,
@@ -75,21 +74,18 @@ export interface BroadcastResult {
   /** Packets that could not be written (send only). */
   failed: number;
   broadcastId: string | null;
-  /** dryRun: ms until the next Sammelnachricht is allowed (0 = now). */
-  waitMs: number;
   /** The same request id was already processed (double click). */
   alreadyProcessed?: boolean;
 }
 
 export type ClaimOutcome =
-  | { status: 'claimed' }
-  | { status: 'duplicate'; result: BroadcastResult | null }
-  | { status: 'wait'; waitMs: number };
+  { status: 'claimed' } | { status: 'duplicate'; result: BroadcastResult | null };
 
 export interface BroadcastRecord {
   senderUid: string;
   requestId: string;
   text: string;
+  html: string | null;
   requested: number;
 }
 
@@ -99,13 +95,12 @@ export interface BroadcastDeps {
   readMessengerMode: () => Promise<unknown>;
   readSender: (uid: string) => Promise<{ account: BroadcastSender['account']; banned: boolean }>;
   readRecipients: (senderUid: string, uids: string[]) => Promise<Map<string, RecipientState>>;
-  readLastSentAt: (senderUid: string) => Promise<number | null>;
-  /** Transaction: idempotency check, throttle check, then the log doc + lock. */
+  /** Transaction: idempotency check, then the log doc. */
   claim: (docId: string, record: BroadcastRecord, nowMs: number) => Promise<ClaimOutcome>;
   writePacket: (
     senderUid: string,
     packet: { uid: string; threadExists: boolean }[],
-    text: string,
+    message: { text: string; html: string | null },
     broadcastId: string
   ) => Promise<void>;
   finish: (docId: string, senderUid: string, result: BroadcastResult) => Promise<void>;
@@ -155,7 +150,6 @@ export async function sendBroadcastHandler(
       skipReasons: countReasons(reasons),
       failed: 0,
       broadcastId: null,
-      waitMs: broadcastWaitMs(await deps.readLastSentAt(uid), now),
     };
   }
   if (sendable.length === 0) {
@@ -172,13 +166,11 @@ export async function sendBroadcastHandler(
       senderUid: uid,
       requestId: req.requestId,
       text: req.text,
+      html: req.html,
       requested: req.recipientUids.length,
     },
     now
   );
-  if (claim.status === 'wait') {
-    throw new HttpsError('resource-exhausted', broadcastWaitMessage(claim.waitMs));
-  }
   if (claim.status === 'duplicate') {
     return {
       ...(claim.result ?? {
@@ -189,7 +181,6 @@ export async function sendBroadcastHandler(
         skipReasons: {},
         failed: 0,
         broadcastId: docId,
-        waitMs: 0,
       }),
       alreadyProcessed: true,
     };
@@ -199,7 +190,7 @@ export async function sendBroadcastHandler(
   const failedReasons: 'write_failed'[] = [];
   for (const packet of chunk(sendable, BROADCAST_PACKET_SIZE)) {
     try {
-      await deps.writePacket(uid, packet, req.text, docId);
+      await deps.writePacket(uid, packet, { text: req.text, html: req.html }, docId);
       sent += packet.length;
     } catch (err) {
       logger.error('Broadcast packet failed', {
@@ -218,7 +209,6 @@ export async function sendBroadcastHandler(
     skipReasons: countReasons(reasons),
     failed: failedReasons.length,
     broadcastId: docId,
-    waitMs: 0,
   };
   await deps.finish(docId, uid, result);
   // Counts and reasons only: the text stays in admin_broadcasts.
@@ -303,38 +293,28 @@ const broadcastDeps: BroadcastDeps = {
     }
     return out;
   },
-  async readLastSentAt(senderUid) {
-    const snap = await getFirestore().doc(`${BROADCAST_LOCK_COLLECTION}/${senderUid}`).get();
-    return snap.exists ? toMillis(snap.get('lastSentAt')) : null;
-  },
-  async claim(docId, record, nowMs) {
+  async claim(docId, record) {
     const db = getFirestore();
     const logRef = db.doc(`${BROADCAST_COLLECTION}/${docId}`);
-    const lockRef = db.doc(`${BROADCAST_LOCK_COLLECTION}/${record.senderUid}`);
     return db.runTransaction(async (tx): Promise<ClaimOutcome> => {
-      const [logSnap, lockSnap] = await Promise.all([tx.get(logRef), tx.get(lockRef)]);
+      const logSnap = await tx.get(logRef);
       if (logSnap.exists) {
         const result = logSnap.get('result');
         return { status: 'duplicate', result: result ? (result as BroadcastResult) : null };
       }
-      const waitMs = broadcastWaitMs(
-        lockSnap.exists ? toMillis(lockSnap.get('lastSentAt')) : null,
-        nowMs
-      );
-      if (waitMs > 0) return { status: 'wait', waitMs };
       tx.create(logRef, {
         senderUid: record.senderUid,
         requestId: record.requestId,
         text: record.text,
+        ...(record.html ? { html: record.html } : {}),
         requestedCount: record.requested,
         status: 'sending',
         createdAt: FieldValue.serverTimestamp(),
       });
-      tx.set(lockRef, { lastSentAt: FieldValue.serverTimestamp(), broadcastId: docId });
       return { status: 'claimed' };
     });
   },
-  async writePacket(senderUid, packet, text, broadcastId) {
+  async writePacket(senderUid, packet, { text, html }, broadcastId) {
     const db = getFirestore();
     const batch = db.batch();
     // One server timestamp per batch: summary and message carry the same time,
@@ -348,7 +328,7 @@ const broadcastDeps: BroadcastDeps = {
       else batch.set(threadRef, thread.data, { merge: true });
       batch.set(
         threadRef.collection('messages').doc(),
-        messageWrite(senderUid, text, broadcastId, now)
+        messageWrite(senderUid, text, broadcastId, now, html)
       );
     }
     await batch.commit();
