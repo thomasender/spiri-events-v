@@ -79,21 +79,21 @@ export default function EventsSection({
   const monthLabel = rolling
     ? 'Nächste 30 Tage'
     : `${MONTHS[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
-  // Past months are hidden from the public view, so navigating back from the
-  // current month would just land users on an empty month. Disable the back
-  // button at the current month to make that explicit.
   const today = new Date();
-  // In the 30-day view the back button leads to the (current) month view.
-  const canGoPrev =
-    rolling ||
-    currentMonth.getFullYear() > today.getFullYear() ||
-    (currentMonth.getFullYear() === today.getFullYear() &&
-      currentMonth.getMonth() > today.getMonth());
+  // The back button is always usable: from a later month it goes one month back, from the
+  // current month it returns to the 30-day view, from the 30-day view to the current month.
+  // Without the way back to "Nächste 30 Tage" a visitor who once left it (the choice is
+  // remembered, also across regions) never saw it again.
+  const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const isCurrentMonth = !rolling && currentMonth <= thisMonth;
 
   const goToPrevMonth = () => {
-    if (!canGoPrev) return;
     if (rolling) {
-      onMonthChange(new Date(today.getFullYear(), today.getMonth(), 1));
+      onMonthChange(thisMonth);
+      return;
+    }
+    if (isCurrentMonth) {
+      onMonthChange(thisMonth, { rolling: true });
       return;
     }
     onMonthChange(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
@@ -115,8 +115,13 @@ export default function EventsSection({
               type="button"
               onClick={goToPrevMonth}
               aria-label="Vorheriger Monat"
-              title={canGoPrev ? 'Vorheriger Monat' : 'Im aktuellen Monat'}
-              disabled={!canGoPrev}
+              title={
+                rolling
+                  ? 'Aktueller Monat'
+                  : isCurrentMonth
+                    ? 'Nächste 30 Tage'
+                    : 'Vorheriger Monat'
+              }
             >
               <ChevronLeft size={18} />
             </button>
