@@ -1674,6 +1674,16 @@ export default function EventForm({ event }) {
               value={formData.endDate}
               onChange={handleChange}
             />
+            {formData.endDate && (
+              <button
+                type="button"
+                className="btn-link"
+                data-testid="clear-end-date"
+                onClick={() => handleChange({ target: { name: 'endDate', value: '' } })}
+              >
+                Enddatum entfernen
+              </button>
+            )}
           </div>
 
           <div className="form-group">
