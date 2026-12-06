@@ -2461,7 +2461,8 @@ export default function EventFormWizard() {
           />
           <span>
             Ich bestätige, dass ich die Rechte an dem hochgeladenen Bild (falls vorhanden) und am
-            Text besitze bzw. diese verwenden darf.
+            Text besitze bzw. diese verwenden darf und dass alle auf dem Bild erkennbaren Personen
+            mit der Veröffentlichung einverstanden sind.
           </span>
         </label>
         {errors.rightsConfirmed && (
