@@ -33,7 +33,10 @@ The display-only part (`regions/{id}.instagramHandle`) is in [regions.md](./regi
 - `isInstagramRegion(event, regionIds = INSTAGRAM_REGION_IDS)`: the feed path passes the
   region of the account in use via `PublishDeps.instagramRegionIds`; carousel and stories
   pass the region they run for.
-- **Token refresh** (`refreshInstagramTokenJob`, Monday 04:00): Vorarlberg as before,
+- **Token validity check** (same job, `instagram/instagramTokenCheck.ts`): calls `GET /me`
+  for Vorarlberg and every enabled, unexpired region. Error code 190 (password change,
+  security check) mails the admins daily until a new token is stored.
+- **Token refresh** (`refreshInstagramTokenJob`, daily 04:00): Vorarlberg as before,
   then every `instagram_private/region_*` doc with the same thresholds (refresh below 30
   days, warn below 14). Mails carry the region id; a failing region never blocks the
   others. An expired token cannot be refreshed any more: enabled regions get a mail,
