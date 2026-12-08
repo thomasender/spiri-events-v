@@ -44,6 +44,7 @@ import {
   setFormCustomTime,
 } from '../utils/customSeriesUpdates';
 import CustomDateTimeInputs from './CustomDateTimeInputs';
+import TimeTextInput from './TimeTextInput';
 import { CURRENCIES, DEFAULT_CURRENCY } from '../utils/currency';
 import {
   bezirkLabel,
@@ -1639,23 +1640,12 @@ export default function EventForm({ event }) {
 
             <div className="form-group">
               <label htmlFor="endTime">Bis (optional)</label>
-              <input
+              <TimeTextInput
                 id="endTime"
                 name="endTime"
-                type="time"
                 value={formData.endTime}
                 onChange={handleChange}
               />
-              {formData.endTime && (
-                <button
-                  type="button"
-                  className="btn-link"
-                  data-testid="clear-end-time"
-                  onClick={() => handleChange({ target: { name: 'endTime', value: '' } })}
-                >
-                  Endzeit entfernen
-                </button>
-              )}
             </div>
           </div>
 

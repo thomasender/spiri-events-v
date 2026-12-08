@@ -89,6 +89,7 @@ import {
 } from '../utils/eventOccurrences';
 import SeriesDatesOverview from './SeriesDatesOverview';
 import CustomDateTimeInputs from './CustomDateTimeInputs';
+import TimeTextInput from './TimeTextInput';
 import {
   buildCustomTimesPayload,
   invalidCustomTimeDates,
@@ -1772,24 +1773,13 @@ export default function EventFormWizard() {
 
         <div className="form-group">
           <label htmlFor="endTime">Bis (optional)</label>
-          <input
+          <TimeTextInput
             id="endTime"
             name="endTime"
-            type="time"
             value={formData.endTime}
             onChange={handleChange}
             className={errors.endTime ? 'input-error' : ''}
           />
-          {formData.endTime && (
-            <button
-              type="button"
-              className="btn-link"
-              data-testid="clear-end-time"
-              onClick={() => handleChange({ target: { name: 'endTime', value: '' } })}
-            >
-              Endzeit entfernen
-            </button>
-          )}
           {errors.endTime && <span className="error-text">{errors.endTime}</span>}
         </div>
       </div>

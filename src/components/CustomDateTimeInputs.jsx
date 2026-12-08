@@ -1,4 +1,5 @@
 import { formCustomTime } from '../utils/customSeriesUpdates';
+import TimeTextInput from './TimeTextInput';
 
 // "Beginn" and optional "Ende" of one date of a `custom` series (Trello 6afd86b4).
 // Without an own value the row shows the time from above. The row of the event's
@@ -30,8 +31,7 @@ export default function CustomDateTimeInputs({
       </label>
       <label className="custom-date-time">
         <span>Ende</span>
-        <input
-          type="time"
+        <TimeTextInput
           value={shown.endTime}
           onChange={(e) => onChange(date, 'endTime', e.target.value)}
           disabled={fixed}
@@ -39,16 +39,6 @@ export default function CustomDateTimeInputs({
           aria-label={`Ende Termin ${index + 1} (optional)`}
           data-testid={`custom-end-time-input-${index}`}
         />
-        {!fixed && shown.endTime && (
-          <button
-            type="button"
-            className="btn-link"
-            data-testid={`custom-end-time-clear-${index}`}
-            onClick={() => onChange(date, 'endTime', '')}
-          >
-            Entfernen
-          </button>
-        )}
       </label>
     </>
   );
