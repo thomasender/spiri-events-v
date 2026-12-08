@@ -66,6 +66,11 @@ vi.mock('../../src/lib/imageUpload', () => ({
   MAX_INPUT_SIZE_BYTES: 5 * 1024 * 1024,
 }));
 
+// The duplicate check queries Firestore: unmocked it only answers in time when an
+// emulator happens to run, and the confirm dialog never appears without one.
+vi.mock('../../src/hooks/useDuplicateCheck', () => ({
+  useDuplicateCheck: () => ({ findDuplicates: async () => [] }),
+}));
 import EventFormWizard from '../../src/components/EventFormWizard';
 import { uploadEventCover } from '../../src/lib/imageUpload';
 import { clearWizardDraftFiles, saveWizardDraftFiles } from '../../src/utils/wizardDraftFiles';
