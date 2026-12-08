@@ -13,8 +13,15 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 //   scrolling themselves, or RESTORE_TIMEOUT_MS has passed.
 // - Hash navigations (e.g. `#event-messages`) are left to the page itself so
 //   in-page anchors continue to work.
+// - All these jumps are instant. `html { scroll-behavior: smooth }` would turn
+//   them into animations, which WebKit (Safari, every iOS browser) restarts on
+//   each retry and never finishes, so it stopped short of the saved position.
+// - For each new entry the path it was opened from is remembered, so an in-app
+//   "Zurück" link can go back in history (and get its position restored)
+//   instead of opening that page anew at the top (see `isPreviousPath`).
 
 export const SCROLL_STORAGE_PREFIX = 'scrollpos:';
+const FROM_STORAGE_PREFIX = 'scrollfrom:';
 export const RESTORE_TIMEOUT_MS = 5000;
 const RETRY_INTERVAL_MS = 50;
 // Any of these means the user scrolls on their own: stop restoring.
@@ -39,10 +46,30 @@ function writeSaved(key, value) {
   }
 }
 
+function jumpTo(top) {
+  const root = document.documentElement;
+  const previous = root.style.scrollBehavior;
+  root.style.scrollBehavior = 'auto';
+  window.scrollTo({ top, left: 0, behavior: 'auto' });
+  root.style.scrollBehavior = previous;
+}
+
+// True when the history entry `location` was opened from (in this app) is
+// `path` (pathname + search), i.e. navigate(-1) leads back to `path`.
+export function isPreviousPath(location, path) {
+  if (!location || location.key === 'default') return false;
+  try {
+    return window.sessionStorage.getItem(FROM_STORAGE_PREFIX + location.key) === path;
+  } catch {
+    return false;
+  }
+}
+
 export default function ScrollToTop() {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const keyRef = useRef(key);
+  const pathRef = useRef(pathname + search);
   const restoringRef = useRef(false);
 
   // Take over from the browser: its own restoration runs before our async
@@ -59,8 +86,20 @@ export default function ScrollToTop() {
   // Point saves at the new entry synchronously after commit, before any
   // scroll event caused by the page change can fire.
   useLayoutEffect(() => {
+    if (key === keyRef.current) return;
     keyRef.current = key;
-  }, [key]);
+    if (navigationType === 'PUSH') {
+      try {
+        window.sessionStorage.setItem(FROM_STORAGE_PREFIX + key, pathRef.current);
+      } catch {
+        // sessionStorage unavailable: in-app back links simply open the page anew.
+      }
+    }
+  }, [key, navigationType]);
+
+  useLayoutEffect(() => {
+    pathRef.current = pathname + search;
+  }, [pathname, search]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -76,7 +115,7 @@ export default function ScrollToTop() {
 
     const saved = navigationType === 'POP' ? readSaved(key) : null;
     if (saved == null || saved <= 0) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      jumpTo(0);
       return undefined;
     }
 
@@ -93,7 +132,7 @@ export default function ScrollToTop() {
 
     const attempt = () => {
       timer = null;
-      window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+      jumpTo(saved);
       if (Math.abs(window.scrollY - saved) <= 1 || Date.now() - startedAt >= RESTORE_TIMEOUT_MS) {
         stop();
         return;

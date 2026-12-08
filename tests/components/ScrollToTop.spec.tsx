@@ -137,6 +137,23 @@ describe('ScrollToTop', () => {
       expect(scrollSpy).not.toHaveBeenCalled();
     });
 
+    it('jumps instantly even though the page scrolls smoothly (WebKit never finished the animation)', () => {
+      const root = document.documentElement;
+      root.style.scrollBehavior = 'smooth';
+      const behaviourAtCall: string[] = [];
+      scrollSpy.mockImplementation((opts) => {
+        behaviourAtCall.push(root.style.scrollBehavior);
+        scrollY = Math.min(opts.top, maxScroll);
+      });
+      const { getByText } = renderAt('/');
+      openEventAndGoBack(getByText);
+      expect(scrollY).toBe(1200);
+      expect(behaviourAtCall.length).toBeGreaterThan(0);
+      expect(behaviourAtCall.every((b) => b === 'auto')).toBe(true);
+      expect(root.style.scrollBehavior).toBe('smooth');
+      root.style.scrollBehavior = '';
+    });
+
     it('still starts new pages at the top', () => {
       const { getByText } = renderAt('/');
       scrollUserTo(1200);
