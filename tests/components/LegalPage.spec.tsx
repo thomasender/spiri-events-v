@@ -132,17 +132,19 @@ describe('LegalPage Instagram channels (per region)', () => {
     expect(container.textContent).toContain(
       'Wir betreiben den Instagram-Kanal @tribevorarlberg, auf dem wir Veranstaltungen bewerben.'
     );
-    expect(container.textContent).toContain('auf unserem Instagram-Kanal veröffentlicht');
+    expect(container.textContent).toContain('auf unserem Instagram-Kanal (als Beitrag');
     expect(screen.queryByTestId('legal-instagram-channels')).toBeNull();
   });
 
-  it('section 12 is titled Social Media, has an anchor and promises renewed consent for new platforms', () => {
+  it('section 12 is titled sharing elsewhere, has an anchor and names partners, Telegram and WhatsApp', () => {
     const { container } = renderLegalPage('datenschutz');
     const heading = container.querySelector('#social-media');
-    expect(heading).toHaveTextContent('12. Veröffentlichung auf Social Media (freiwillig)');
-    expect(container.textContent).toContain(
-      'Nehmen wir weitere Plattformen hinzu, informieren wir Sie vorher und veröffentlichen dort nur mit Ihrer erneuten Zustimmung.'
+    expect(heading).toHaveTextContent(
+      '12. Teilen Ihrer Events an anderen Orten, z. B. Social Media (freiwillig)'
     );
+    expect(container.textContent).toContain('Partner-Webseiten');
+    expect(container.textContent).toContain('Telegram- und WhatsApp-Gruppen');
+    expect(container.textContent).toContain('Derzeit ist technisch nur Instagram angebunden');
     expect(container.textContent).toContain(
       'Meta Platforms Ireland Limited ist für die Verarbeitung auf Instagram ein eigener Verantwortlicher.'
     );

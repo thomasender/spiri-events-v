@@ -34,13 +34,11 @@ export default function InstagramConsentCard({ checked, onSave }) {
     <div className="profile-card" data-testid="instagram-consent-card">
       <h2 className="profile-card-title">Social Media</h2>
       <p className="profile-card-hint">
-        Mit deiner Einwilligung dürfen wir deine Events auf{' '}
-        {channel
-          ? `unseren Social-Media-Kanälen (derzeit Instagram: ${channel})`
-          : 'unseren Social-Media-Kanälen (derzeit Instagram)'}{' '}
-        veröffentlichen. Dein Instagram-Profil (siehe Feld „Instagram“ oben) dürfen wir dabei
-        markieren und als Co-Autor (Collab) zum Beitrag einladen. Änderungen werden sofort
-        gespeichert.
+        Mit deiner Einwilligung dürfen deine Events an anderen Orten geteilt werden (z. B. Social
+        Media, Partner-Webseiten, Telegram- und WhatsApp-Gruppen). Derzeit ist nur Instagram
+        angebunden{channel ? ` (${channel})` : ''}: Dort dürfen wir dein Instagram-Profil (siehe
+        Feld „Instagram“ oben) markieren und als Co-Autor (Collab) zum Beitrag einladen. Änderungen
+        werden sofort gespeichert.
       </p>
       <label className="notification-preference-label">
         <input
@@ -52,7 +50,7 @@ export default function InstagramConsentCard({ checked, onSave }) {
         />
         <span className="notification-preference-text">
           <span className="notification-preference-name">
-            Instagram-Einwilligung standardmäßig für neue Events
+            Teilen standardmäßig erlauben für neue Events
           </span>
           <span className="notification-preference-description">
             Das Häkchen im Event-Formular ist dann von Anfang an gesetzt. Du kannst es pro Event

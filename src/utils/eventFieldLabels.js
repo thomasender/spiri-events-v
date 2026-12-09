@@ -33,7 +33,7 @@ export const FIELD_LABELS = {
   imageFocalPoint: 'Bildausschnitt',
   imageZoom: 'Bild-Zoom',
   instagramImage: 'Instagram-Bild',
-  instagramConsent: 'Instagram-Einwilligung',
+  instagramConsent: 'Teilen-Einwilligung',
   instagramHandleOverride: 'Instagram-Handle',
   instagramExtraHandles: 'Weitere Instagram-Namen',
   cancelled: 'Abgesagt',

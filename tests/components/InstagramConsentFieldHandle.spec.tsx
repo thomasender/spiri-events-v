@@ -255,12 +255,14 @@ describe('Instagram channel named after the event region', () => {
   it("defaults to the Vorarlberg channel (today's wording)", () => {
     renderField();
     expect(label()).toContain(
-      'Mein Event darf auf unseren Social-Media-Kanälen (derzeit Instagram: @tribevorarlberg) veröffentlicht werden'
+      'Mein Event darf an anderen Orten geteilt werden (z. B. Social Media, Partner-Webseiten, Telegram- und WhatsApp-Gruppen)'
     );
+    expect(label()).toContain('Auf Instagram (@tribevorarlberg) darf mein Instagram-Profil');
   });
 
   it('links to section 12 of the privacy policy', () => {
     renderField();
+    expect(label()).toContain('an anderen Orten');
     expect(screen.getByTestId('instagram-consent-details-link')).toHaveAttribute(
       'href',
       '/datenschutz#social-media'
@@ -269,16 +271,12 @@ describe('Instagram channel named after the event region', () => {
 
   it('names the handle of the event region', () => {
     renderField('tirol');
-    expect(label()).toContain(
-      'auf unseren Social-Media-Kanälen (derzeit Instagram: @tribetirol) veröffentlicht werden'
-    );
+    expect(label()).toContain('Auf Instagram (@tribetirol) darf mein Instagram-Profil');
   });
 
   it('names no account for a region without a handle; the box stays usable', () => {
     renderField('wien');
-    expect(label()).toContain(
-      'auf unseren Social-Media-Kanälen (derzeit Instagram) veröffentlicht werden'
-    );
+    expect(label()).toContain('Auf Instagram darf mein Instagram-Profil');
     expect(label()).not.toContain('@tribevorarlberg');
     expect(screen.getByTestId('instagram-consent-checkbox')).not.toBeDisabled();
   });
@@ -292,7 +290,8 @@ describe('Instagram channel named after the event region', () => {
       </RegionContext.Provider>
     );
     const hint = screen.getByTestId('instagram-consent-card').textContent;
-    expect(hint).toContain('auf unseren Social-Media-Kanälen (derzeit Instagram) veröffentlichen');
+    expect(hint).toContain('an anderen Orten geteilt werden');
+    expect(hint).toContain('Derzeit ist nur Instagram angebunden:');
   });
 
   it('the profile card names no account when the page names no region', () => {
@@ -304,7 +303,8 @@ describe('Instagram channel named after the event region', () => {
       </RegionContext.Provider>
     );
     const hint = screen.getByTestId('instagram-consent-card').textContent;
-    expect(hint).toContain('auf unseren Social-Media-Kanälen (derzeit Instagram) veröffentlichen');
+    expect(hint).toContain('an anderen Orten geteilt werden');
+    expect(hint).toContain('Derzeit ist nur Instagram angebunden:');
     expect(hint).not.toContain('@tribevorarlberg');
   });
 });

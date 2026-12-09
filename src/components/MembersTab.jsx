@@ -700,7 +700,7 @@ export default function MembersTab() {
                     <th>Profil</th>
                     {isAdmin && <th title="Vereinsmitglied: Abzeichen am Profilfoto">Verein</th>}
                     <th>Verzeichnis</th>
-                    <th>Instagram teilen</th>
+                    <th>Teilen erlaubt</th>
                     <th>Instagram-Name</th>
                     <th />
                   </tr>
