@@ -18,6 +18,9 @@ import ThemeApplier from './components/ThemeApplier';
 import LayoutApplier from './components/LayoutApplier';
 import DesignModeLauncher from './components/design/DesignModeLauncher';
 import ScrollToTop from './components/ScrollToTop';
+import WinterTheme from './components/WinterTheme';
+import ChristmasFab from './components/ChristmasFab';
+import ChristmasFlyerPopup from './components/ChristmasFlyerPopup';
 import ErrorBoundary from './components/ErrorBoundary';
 import ErrorPage from './pages/ErrorPage';
 import NoAccess from './components/NoAccess';
@@ -68,6 +71,8 @@ const PioniereDankePage = lazyWithReload(() =>
 );
 const ImportPreviewPage = lazyWithReload(() => import('./pages/ImportPreviewPage'));
 const ClaimEventsPage = lazyWithReload(() => import('./pages/ClaimEventsPage'));
+// Not linked anywhere; hidden (404) for everybody but Super-Admins until it is published.
+const ChristmasPage = lazyWithReload(() => import('./pages/ChristmasPage'));
 
 // Helmet updates document.title on the next animation frame; wait a moment so
 // page_view carries the new page's title rather than the previous one.
@@ -180,6 +185,7 @@ function AppLayout() {
       <SeedBootstrap />
       <ThemeApplier />
       <LayoutApplier />
+      <WinterTheme />
       <OnlineStatusBeacon />
       <ScrollToTop />
       <AnalyticsRouteTracker />
@@ -211,6 +217,7 @@ function AppLayout() {
               <Route path="/pioniere" element={<PioniereOnboardingPage />} />
               <Route path="/pioniere/danke" element={<PioniereDankePage />} />
               <Route path="/uebernehmen" element={<ClaimEventsPage />} />
+              <Route path="/weihnachtsfeier" element={<ChristmasPage />} />
               <Route path="/datenschutz" element={<LegalPage page="datenschutz" />} />
               <Route path="/impressum" element={<LegalPage page="impressum" />} />
               <Route path="/datenschutz-import" element={<LegalPage page="datenschutz-import" />} />
@@ -295,9 +302,11 @@ function AppLayout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <ChristmasFab />
       <FeedbackButton />
       <CreateEventFab />
       <PwaInstallPrompt />
+      <ChristmasFlyerPopup />
       <DonationPopup />
       <CookieConsent />
       <OutboundLinkTracker />

@@ -48,7 +48,7 @@ const content = {
     title: 'Datenschutzerklärung',
     description:
       'Datenschutzerklärung von tribe Vorarlberg: welche Daten wir erheben, wie wir sie schützen und welche Rechte du hast.',
-    lastUpdated: 'November 2026',
+    lastUpdated: 'Dezember 2026',
     sections: [
       {
         heading: '1. Verantwortlicher',
@@ -103,7 +103,7 @@ Nach der Freigabe sind die Angaben zum Event, einschließlich Veranstalter-Name 
 
 *Wenn Sie Mitglied des Vereins Tribe Vorarlberg sind:*
 - Die Angabe, dass Sie Vereinsmitglied sind; sie wird nur mit Ihrer Einwilligung als Abzeichen an Ihrem Profilbild öffentlich angezeigt (siehe Abschnitt 18)
-- Bei der Vereinsaufnahme: die Angaben zu Ihrer Mitgliedschaft und zur Zahlung des Mitgliedsbeitrags (siehe Abschnitt 19)
+- Bei der Vereinsaufnahme: Angaben zur Mitgliedschaft und zur Zahlung des Beitrags (siehe Abschnitt 20)
 
 *Bei einer Spende mit Eintrag in der Spenderliste (freiwillig):*
 - Ein optionaler Kommentar (max. 140 Zeichen), den Sie nur zusammen mit Ihrer Einwilligung zur Nennung in der Spenderliste angeben können; er wird zusammen mit Ihrem Eintrag öffentlich auf der „Über uns“-Seite angezeigt. Sie können Ihre Einwilligung jederzeit per E-Mail an admin@thetribe.at widerrufen, dann entfernen wir Kommentar und Eintrag
@@ -133,13 +133,13 @@ Nach der Freigabe sind die Angaben zum Event, einschließlich Veranstalter-Name 
       },
       {
         heading: '4. Keine Weitergabe an Dritte',
-        text: `Wir geben Ihre personenbezogenen Daten nicht an Dritte weiter (Ausnahmen: die freiwillige Veröffentlichung Ihrer Events auf unseren Social-Media-Kanälen, derzeit Instagram, mit Ihrer Einwilligung, siehe Abschnitt 12, die Nutzungsstatistik mit Google Analytics, die nur mit Ihrer Einwilligung erfolgt, siehe Abschnitt 7, sowie die Zahlungsabwicklung über Mollie bei Mitgliedsbeiträgen und Spenden, siehe unten und Abschnitt 19). Ihre Daten werden nicht verkauft, vermietet oder in sonstiger Weise an externe Unternehmen oder Organisationen übermittelt.
+        text: `Wir geben Ihre personenbezogenen Daten nicht an Dritte weiter (Ausnahmen: die freiwillige Veröffentlichung Ihrer Events auf unseren Social-Media-Kanälen, derzeit Instagram, mit Ihrer Einwilligung, siehe Abschnitt 12, sowie die Nutzungsstatistik mit Google Analytics, die nur mit Ihrer Einwilligung erfolgt, siehe Abschnitt 7, sowie die Zahlung von Mitgliedsbeiträgen über Mollie, siehe Abschnitt 20). Ihre Daten werden nicht verkauft, vermietet oder in sonstiger Weise an externe Unternehmen oder Organisationen übermittelt.
 
 Firebase (Google) fungiert als Auftragsverarbeiter und erhält Ihre Daten nur insoweit, als dies für die Bereitstellung der Authentifizierungs-, Datenbank- und Hosting-Dienste erforderlich ist.
 
-*E-Mail-Versand (Mailgun):* Unsere automatischen E-Mails (z.B. zum Status Ihrer Events, zum Zurücksetzen des Passworts und Benachrichtigungen über neue Nachrichten, siehe Abschnitte 14 und 15) versenden wir über den Dienst Mailgun der Mailgun Technologies, Inc. (USA). Wir nutzen die EU-Region von Mailgun. Mailgun erhält dafür Ihre E-Mail-Adresse und den Inhalt der jeweiligen E-Mail und speichert Versandprotokolle (Empfängeradresse, Betreff, Zeitpunkt, Zustellstatus) für begrenzte Zeit, um die Zustellung nachvollziehen zu können. Mailgun ist als Auftragsverarbeiter auf Grundlage eines Auftragsverarbeitungsvertrags gemäß Art. 28 DSGVO tätig und verarbeitet die Daten nur nach unserer Weisung. Soweit dabei Daten in die USA übermittelt werden können, erfolgt dies auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
+*Zahlung (Mollie):* Bei einem Mitgliedsbeitrag wickelt der Zahlungsdienstleister Mollie die Zahlung ab. Mollie erhält dafür die nötigen Angaben (Name, E-Mail-Adresse, Betrag, Zahlungsart). Kartennummer oder Bankverbindung geben Sie direkt bei Mollie ein; wir erhalten sie nicht. Näheres in Abschnitt 20.
 
-*Zahlungsabwicklung (Mollie):* Wenn Sie einen Mitgliedsbeitrag oder eine Spende bezahlen, wickeln wir die Zahlung über den Zahlungsdienstleister Mollie ab. Mollie erhält dafür die zur Zahlung nötigen Angaben (insbesondere Name, E-Mail-Adresse, Betrag und gewählte Zahlungsart) und verarbeitet sie für die Abwicklung der Zahlung. Zahlungsdaten wie Kartennummer oder Bankverbindung geben Sie direkt bei Mollie ein; wir selbst erhalten sie nicht. Es gelten zusätzlich die Datenschutzbestimmungen von Mollie. Näheres zur Vereinsmitgliedschaft steht in Abschnitt 19.
+*E-Mail-Versand (Mailgun):* Unsere automatischen E-Mails (z.B. zum Status Ihrer Events, zum Zurücksetzen des Passworts und Benachrichtigungen über neue Nachrichten, siehe Abschnitte 14 und 15) versenden wir über den Dienst Mailgun der Mailgun Technologies, Inc. (USA). Wir nutzen die EU-Region von Mailgun. Mailgun erhält dafür Ihre E-Mail-Adresse und den Inhalt der jeweiligen E-Mail und speichert Versandprotokolle (Empfängeradresse, Betreff, Zeitpunkt, Zustellstatus) für begrenzte Zeit, um die Zustellung nachvollziehen zu können. Mailgun ist als Auftragsverarbeiter auf Grundlage eines Auftragsverarbeitungsvertrags gemäß Art. 28 DSGVO tätig und verarbeitet die Daten nur nach unserer Weisung. Soweit dabei Daten in die USA übermittelt werden können, erfolgt dies auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
 
 Wenn Sie den Kalender in einer Kalender-App oder bei einem Kalenderdienst (z.B. Google Kalender) abonnieren, ruft dieser Dienst die öffentlichen Event-Daten auf Ihre Veranlassung bei uns ab (siehe Abschnitt 13).`,
       },
@@ -155,10 +155,10 @@ Wenn Sie den Kalender in einer Kalender-App oder bei einem Kalenderdienst (z.B. 
 - *Zeitpunkt der letzten Benachrichtigungs-E-Mail:* Wird nur zur Begrenzung der Anzahl der E-Mails gespeichert und automatisch gelöscht, bei Privatnachrichten nach einem Tag, beim ${CANDLE_ROOM_NAME} nach zwei Tagen (siehe Abschnitte 14 und 15)
 - *Online-Status:* Der Zeitstempel wird beim Verlassen der Seite, beim Abmelden und beim Ausschalten der Option gelöscht, spätestens nach einem Tag automatisch (siehe Abschnitt 16)
 - *Vereinsmitgliedschaft (Abzeichen):* Wird entfernt, wenn Ihre Mitgliedschaft endet, wenn Sie Ihre Einwilligung widerrufen oder wenn Sie Ihr Konto löschen (siehe Abschnitt 18)
-- *Mitgliedsdaten und Zahlungsdaten (Mitgliedschaft, Spenden):* Werden so lange gespeichert, wie es für die Mitgliedschaft bzw. die Abwicklung nötig ist; danach werden sie gelöscht, soweit uns keine gesetzlichen Aufbewahrungspflichten zur Speicherung verpflichten (siehe Abschnitt 19)
+- *Mitgliedsdaten (Vereinsaufnahme):* Solange die Mitgliedschaft besteht; Zahlungsbelege nach den gesetzlichen Aufbewahrungsfristen (siehe Abschnitt 20)
 - *Server-Protokolle:* Siehe Abschnitt 9
 
-Nach einer Löschunganfrage werden die Daten innerhalb von 30 Tagen entfernt, soweit keine gesetzliche Aufbewahrungspflicht entgegensteht.`,
+Nach einer Löschunganfrage werden die Daten innerhalb von 30 Tagen entfernt.`,
       },
       {
         heading: '6. Ihre Rechte',
@@ -222,7 +222,7 @@ Die Datenverarbeitung durch Firebase erfolgt auf Grundlage eines Auftragsverarbe
 
 *Server-Protokolle:* Bei jedem Aufruf der Website und ihrer Server-Funktionen (z.B. beim Abruf einer Kalenderdatei oder des Kalender-Abos) werden technisch bedingt Zugriffsdaten protokolliert: Ihre IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse sowie die Angaben Ihres Browsers bzw. Ihrer Kalender-App (User-Agent). Diese Protokolle werden von Google als Auftragsverarbeiter erstellt und gespeichert. Wir nutzen sie ausschließlich, um den Betrieb und die Sicherheit der Website zu gewährleisten und Fehler oder Missbrauch zu erkennen, und führen sie nicht mit anderen Daten zusammen. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und funktionsfähigen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolle werden nur so lange gespeichert, wie es für Betrieb und Sicherheit erforderlich ist, und danach automatisch gelöscht.
 
-*Push-Benachrichtigungen (freiwillig):* In Ihrem Profil können Sie für ein Gerät Push-Benachrichtigungen einschalten, z.B. wenn Ihr Event genehmigt wurde oder es eine Rückfrage dazu gibt (für das Team auch: neue Einreichungen und Antworten). Erst nach Ihrem Klick fragt Ihr Browser um Erlaubnis. Dafür nutzen wir Firebase Cloud Messaging (Google). Gespeichert werden eine zufällige Geräte-Kennung (Token), die Art des Geräts (z.B. Android, iPhone, Computer) sowie wann das Gerät eingerichtet und zuletzt genutzt wurde. Die Kennung wird über Google und den Push-Dienst Ihres Browsers bzw. Betriebssystems (z.B. Apple, Mozilla, Google) zugestellt; die Benachrichtigung enthält nur den Titel des Events, keine Nachrichteninhalte. Sie können Push jederzeit im Profil oder in den Einstellungen Ihres Browsers ausschalten; beim Ausschalten, beim Abmelden und beim Löschen des Kontos wird die Kennung gelöscht, nicht mehr gültige Kennungen löschen wir automatisch. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
+*Push-Benachrichtigungen (freiwillig):* In Ihrem Profil können Sie für ein Gerät Push-Benachrichtigungen einschalten: zu Ihren Events (genehmigt, abgelehnt, Rückfrage des Teams), zu neuen Privatnachrichten, wenn Sie im Lagerfeuer oder im ${CANDLE_ROOM_NAME} erwähnt werden und zu neuen Nachrichten im ${CANDLE_ROOM_NAME} Ihrer eigenen Events (für das Team auch: neue Einreichungen und Antworten). Jedes dieser Themen können Sie im Profil einzeln ausschalten. Erst nach Ihrem Klick fragt Ihr Browser um Erlaubnis. Dafür nutzen wir Firebase Cloud Messaging (Google). Gespeichert werden eine zufällige Geräte-Kennung (Token), die Art des Geräts (z.B. Android, iPhone, Computer) sowie wann das Gerät eingerichtet und zuletzt genutzt wurde. Die Kennung wird über Google und den Push-Dienst Ihres Browsers bzw. Betriebssystems (z.B. Apple, Mozilla, Google) zugestellt; die Benachrichtigung enthält nur den Titel des Events und bei Nachrichten und Erwähnungen den Anzeigenamen der schreibenden Person, nie den Inhalt einer Nachricht. Damit bei vielen Nachrichten nicht jedes Mal ein Hinweis kommt, speichern wir kurz den Zeitpunkt der letzten Push-Benachrichtigung pro Unterhaltung bzw. Event zusammen mit Ihrer Konto-Kennung. Sie können Push jederzeit im Profil oder in den Einstellungen Ihres Browsers ausschalten; beim Ausschalten, beim Abmelden und beim Löschen des Kontos wird die Kennung gelöscht, nicht mehr gültige Kennungen löschen wir automatisch. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).
 
 Weitere Informationen finden Sie in der Datenschutzerklärung von Google: https://policies.google.com/privacy`,
       },
@@ -351,7 +351,7 @@ Derzeit nutzen wir für die Veröffentlichung ausschließlich Instagram (Meta Pl
 *Erwähnungen (@Name):*
 - In Lagerfeuer und ${CANDLE_ROOM_NAME} können Mitglieder andere mit @Name erwähnen, nicht jedoch in Privatnachrichten. Erwähnt werden können nur Personen, die in ihrem Profil „Andere dürfen mich erwähnen“ eingeschaltet haben (Standard: aus; Einwilligung, jederzeit im Profil widerrufbar)
 - Ist die Option eingeschaltet, speichern wir in Ihrem öffentlichen Profil zusätzlich Ihren Namen in vereinfachter Schreibweise (Kleinbuchstaben, ohne Akzente), damit Sie bei der Namenssuche nach dem @ gefunden werden. Beim Ausschalten wird dieser Eintrag gelöscht
-- Wird eine Person erwähnt, steht ihre Konto-Kennung zusammen mit dem Namen in der Nachricht. Zusätzlich legen wir für sie eine Benachrichtigung an: Art des Raums, Titel des Events, Name der verfassenden Person, ein kurzer Textauszug der Nachricht und der Zeitpunkt. Sie erscheint nur in der Glocke im Kopfbereich der Seite für die erwähnte Person. Es werden keine E-Mails verschickt
+- Wird eine Person erwähnt, steht ihre Konto-Kennung zusammen mit dem Namen in der Nachricht. Zusätzlich legen wir für sie eine Benachrichtigung an: Art des Raums, Titel des Events, Name der verfassenden Person, ein kurzer Textauszug der Nachricht und der Zeitpunkt. Sie erscheint in der Glocke im Kopfbereich der Seite für die erwähnte Person. Es werden keine E-Mails verschickt; wer Push-Benachrichtigungen eingeschaltet hat, erhält zusätzlich einen kurzen Hinweis mit dem Namen der verfassenden Person, ohne Textauszug (siehe Abschnitt 9)
 - Die Benachrichtigung wird nach 10 Tagen automatisch gelöscht (wie die Nachricht), spätestens beim Löschen Ihres Kontos. Sie können sie auch selbst löschen
 
 *Rechtsgrundlage:* Die Bereitstellung des Chats und die Anzeige Ihrer Nachrichten erfolgen, weil Sie die Funktion nutzen (Art. 6 Abs. 1 lit. b DSGVO). Moderation, Spam-Schutz und die Bearbeitung von Meldungen beruhen auf unserem berechtigten Interesse, den Chat sicher und frei von Missbrauch zu halten (Art. 6 Abs. 1 lit. f DSGVO).
@@ -391,6 +391,7 @@ Derzeit nutzen wir für die Veröffentlichung ausschließlich Instagram (Meta Pl
 - Pro Unterhaltung erhalten Sie höchstens eine E-Mail pro Stunde. Dafür speichern wir den Zeitpunkt der letzten E-Mail zusammen mit der Kennung der Unterhaltung; dieser Eintrag wird nach einem Tag automatisch gelöscht
 - Keine E-Mail gibt es, wenn Sie die Person blockiert haben (oder sie Sie), wenn Sie keine Privatnachrichten annehmen oder wenn die schreibende Person gesperrt ist
 - Die Benachrichtigung ist standardmäßig eingeschaltet. Sie können sie in Ihrem Profil unter „Benachrichtigungen“ („Neue Privatnachricht“) jederzeit ausschalten; jede E-Mail enthält dazu einen Link zu diesen Einstellungen
+- Haben Sie Push-Benachrichtigungen eingeschaltet, erhalten Sie zusätzlich einen kurzen Hinweis mit dem Anzeigenamen der schreibenden Person, ohne Textauszug, höchstens einen pro Unterhaltung in fünf Minuten (siehe Abschnitt 9). Dafür gelten dieselben Ausnahmen wie für die E-Mail
 - Rechtsgrundlage ist die Bereitstellung der Funktion, die Sie nutzen (Art. 6 Abs. 1 lit. b DSGVO), sowie unser berechtigtes Interesse, dass Nachrichten ihre Empfänger:innen auch erreichen (Art. 6 Abs. 1 lit. f DSGVO). Die E-Mails werden über Mailgun versendet (siehe Abschnitt 4); die Administrator:innen erhalten dabei keinen Einblick in Ihre Nachrichten
 
 *Verarbeitung:* Die Daten werden in Google Cloud Firestore (Firebase) gespeichert (siehe Abschnitt 9). Wir geben sie nicht an Dritte weiter und nutzen sie nicht für Werbung oder Statistik. Für die E-Mail-Benachrichtigung wird ein Textauszug über Mailgun versendet (siehe oben und Abschnitt 4).
@@ -442,38 +443,7 @@ Derzeit nutzen wir für die Veröffentlichung ausschließlich Instagram (Meta Pl
 - Beim Löschen Ihres Kontos wird die Angabe zusammen mit Ihrem öffentlichen Profil gelöscht`,
       },
       {
-        id: 'vereinsmitglieder',
-        heading: '19. Vereinsmitglieder',
-        text: `Dieser Abschnitt gilt, wenn Sie beim Verein Tribe Vorarlberg Mitglied werden oder es bereits sind. Er informiert Sie nach Art. 13 DSGVO über die Verarbeitung Ihrer Daten für die Vereinsmitgliedschaft.
-
-*Verantwortlicher:* Der Verein Tribe Vorarlberg, dessen Kontaktdaten Sie in Abschnitt 1 finden.
-
-*Welche Daten verarbeiten wir?*
-- Ihre Angaben zur Mitgliedschaft (zum Beispiel Name, E-Mail-Adresse, gewählte Mitgliedschaft bzw. Beitragshöhe, Datum des Beitritts und, falls vorhanden, des Austritts)
-- Angaben zur Zahlung des Mitgliedsbeitrags (zum Beispiel Betrag, Zeitpunkt, Status der Zahlung und gewählte Zahlungsart)
-- Wenn Sie bereits ein Konto auf dieser Website haben, übernehmen wir Ihren Namen und Ihre E-Mail-Adresse aus Ihrem Konto in die Vereinsaufnahme, damit Sie diese nicht erneut eingeben müssen
-
-*Wofür verwenden wir die Daten?*
-- Aufnahme und Verwaltung Ihrer Mitgliedschaft, einschließlich der Mitgliederliste des Vereins
-- Abwicklung und Verbuchung des Mitgliedsbeitrags
-- Kontakt mit Ihnen in Angelegenheiten der Mitgliedschaft
-- Erfüllung gesetzlicher Pflichten, zum Beispiel zur Buchhaltung
-
-*Rechtsgrundlagen:*
-- Die Durchführung der Mitgliedschaft und die Abwicklung des Beitrags beruhen auf dem Mitgliedschaftsverhältnis zum Verein (Art. 6 Abs. 1 lit. b DSGVO)
-- Gesetzliche Aufbewahrungspflichten (Art. 6 Abs. 1 lit. c DSGVO)
-- Soweit wir Sie um Ihre Zustimmung bitten, ist die Rechtsgrundlage Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit mit Wirkung für die Zukunft widerrufen können. Das betrifft zum Beispiel das Abzeichen am Profilbild (siehe Abschnitt 18)
-
-*Empfänger:* Für die Zahlung des Mitgliedsbeitrags nutzen wir den Zahlungsdienstleister Mollie (siehe Abschnitt 4). Mollie erhält die für die Zahlung nötigen Angaben. Darüber hinaus geben wir Ihre Mitgliedsdaten nicht an Dritte weiter, außer wir sind gesetzlich dazu verpflichtet. Technisch werden die Daten, wie die übrigen Daten dieser Website, bei unseren Dienstleistern gespeichert (siehe Abschnitt 9).
-
-*Speicherdauer:* Wir speichern Ihre Mitgliedsdaten, solange Ihre Mitgliedschaft besteht und solange es für ihre Abwicklung nötig ist. Daten, die für die Buchhaltung des Vereins relevant sind (zum Beispiel Zahlungsbelege), bewahren wir für die gesetzlichen Aufbewahrungsfristen auf, nach der Bundesabgabenordnung (BAO) in der Regel sieben Jahre. Danach werden sie gelöscht.
-
-*Ihre Rechte:* Sie haben die in Abschnitt 6 beschriebenen Rechte, insbesondere auf Auskunft, Berichtigung, Löschung und Widerspruch. Schreiben Sie uns dazu an admin@thetribe.at. Wenn Sie der Meinung sind, dass die Verarbeitung Ihrer Daten gegen das Datenschutzrecht verstößt, können Sie sich bei der Datenschutzbehörde beschweren (www.dsb.gv.at).
-
-*Zusammenspiel mit dem Abzeichen:* Dass Sie Mitglied sind, ist nicht automatisch öffentlich. Das Abzeichen am Profilbild (Abschnitt 18) wird nur mit Ihrer gesonderten Einwilligung angezeigt.`,
-      },
-      {
-        heading: '20. Anmeldung zu Events',
+        heading: '19. Anmeldung zu Events',
         text: `Bei Events können Sie sich über den Button „Zum Event anmelden“ bzw. „Über Tribe anmelden“ anmelden, mit oder ohne Konto.
 
 - Wir verarbeiten Ihren Namen und die von Ihnen angegebene E-Mail-Adresse oder Telefonnummer, das Event (und gegebenenfalls den gewählten Termin), den Zeitpunkt sowie, wenn Sie angemeldet sind, eine interne Konto-Kennung
@@ -482,6 +452,27 @@ Derzeit nutzen wir für die Veröffentlichung ausschließlich Instagram (Meta Pl
 - Für Bestätigungen speichern wir bis zum Ende des Events zusätzlich einen nicht lesbaren Prüfwert (Hash) Ihrer E-Mail-Adresse, damit Sie nicht mehrfach dieselbe Bestätigung erhalten
 - Ohne Konto merkt sich Ihr Browser Name, E-Mail-Adresse und Event bis zum Schließen des Tabs (Sitzungsspeicher), damit Sie danach ohne erneute Eingabe ein Konto anlegen können
 - Rechtsgrundlage ist die Durchführung Ihrer Anfrage (Art. 6 Abs. 1 lit. b DSGVO). Die Daten werden in Google Cloud Firestore (Firebase) gespeichert (siehe Abschnitt 9), der E-Mail-Versand läuft über Mailgun (siehe Abschnitt 4)`,
+      },
+      {
+        anchor: 'vereinsmitglieder',
+        heading: '20. Vereinsmitglieder',
+        text: `Dieser Abschnitt gilt, wenn Sie beim Verein Tribe Vorarlberg Mitglied werden oder es sind.
+
+*Verantwortlicher:* Verein Tribe Vorarlberg, Kontakt siehe Abschnitt 1.
+
+*Welche Daten?* Name, E-Mail-Adresse, gewählter Monatsbeitrag, Zahlungsstatus und Beitrittsdatum. Wenn Sie schon ein Konto haben, übernehmen wir Name und E-Mail-Adresse daraus, damit Sie sie nicht noch einmal eingeben müssen.
+
+*Wofür?* Für die Mitgliederverwaltung, die Abwicklung des Beitrags und die Einladung zu Vereinsveranstaltungen.
+
+*Rechtsgrundlage:* Ihre Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO). Für freiwillige Extras wie einen Newsletter Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit widerrufen können. Für die Buchhaltung gesetzliche Pflichten (Art. 6 Abs. 1 lit. c DSGVO).
+
+*Wer erhält die Daten?* Den Beitrag wickelt Mollie ab (siehe Abschnitt 4). Sonst geben wir Ihre Daten nicht weiter, außer das Gesetz verlangt es.
+
+*Wie lange?* Solange Ihre Mitgliedschaft besteht. Danach löschen wir die Daten, außer Buchhaltungsunterlagen: Diese müssen wir nach der Bundesabgabenordnung in der Regel sieben Jahre aufbewahren.
+
+*Ihre Rechte:* Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch (siehe Abschnitt 6). Schreiben Sie dazu an admin@thetribe.at. Sie können sich außerdem bei der österreichischen Datenschutzbehörde beschweren (www.dsb.gv.at).
+
+*Abzeichen:* Dass Sie Mitglied sind, ist nicht automatisch öffentlich. Das Abzeichen am Profilbild gibt es nur mit Ihrer gesonderten Einwilligung (siehe Abschnitt 18).`,
       },
       {
         id: 'vorab-eintraege',

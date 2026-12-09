@@ -98,7 +98,7 @@ describe('sendPushPlan', () => {
     const { deps } = depsWith({ anna: ['t1'], ben: ['t2'] });
     const prefs = new Map([
       ['anna', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushOnEventStatus: true }],
-      ['ben', { ...DEFAULT_NOTIFICATION_PREFERENCES }],
+      ['ben', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushOnEventStatus: false }],
     ]);
     const result = await sendPushPlan(
       plan,
@@ -144,17 +144,24 @@ describe('sendPushPlan', () => {
       ['ben', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushStaffReview: true }],
     ]);
     const claimed: string[] = [];
-    const claimThrottle = vi.fn(async (eventId: string, uid: string, nowMs: number) => {
-      claimed.push(`${eventId}:${uid}:${nowMs}`);
-      return uid === 'anna';
-    });
+    const claimThrottle = vi.fn(
+      async (key: string, uid: string, nowMs: number, windowMs: number) => {
+        claimed.push(`${key}:${uid}:${nowMs}:${windowMs}`);
+        return uid === 'anna';
+      }
+    );
     const result = await sendPushPlan(
-      { uids: ['anna', 'ben'], prefKey: 'pushStaffReview', message, throttleEventId: 'ev1' },
+      {
+        uids: ['anna', 'ben'],
+        prefKey: 'pushStaffReview',
+        message,
+        throttle: { key: 'ev1', windowMs: 900 },
+      },
       {},
       { loadPreferences: async () => prefs, push: deps, claimThrottle },
       42
     );
-    expect(claimed).toEqual(['ev1:anna:42', 'ev1:ben:42']);
+    expect(claimed).toEqual(['ev1:anna:42:900', 'ev1:ben:42:900']);
     expect(vi.mocked(deps.sendEachForMulticast).mock.calls[0][0].tokens).toEqual(['t1']);
     expect(result?.sent).toBe(1);
   });
@@ -167,5 +174,44 @@ describe('sendPushPlan', () => {
     const claimThrottle = vi.fn();
     await sendPushPlan(plan, {}, { loadPreferences: async () => prefs, push: deps, claimThrottle });
     expect(claimThrottle).not.toHaveBeenCalled();
+  });
+
+  it('a chat push goes out although the mail switch is off (separate switches)', async () => {
+    const { deps } = depsWith({ anna: ['t1'] });
+    const prefs = new Map([
+      ['anna', { ...DEFAULT_NOTIFICATION_PREFERENCES, notifyOnDirectMessage: false }],
+    ]);
+    const result = await sendPushPlan(
+      {
+        uids: ['anna'],
+        prefKey: 'pushOnDirectMessage',
+        message,
+        throttle: { key: 'dm-anna_ben', windowMs: 300_000 },
+      },
+      {},
+      { loadPreferences: async () => prefs, push: deps, claimThrottle: async () => true }
+    );
+    expect(result?.sent).toBe(1);
+  });
+
+  it('a switched-off chat topic sends nothing and claims no rate-limit slot', async () => {
+    const { deps } = depsWith({ anna: ['t1'] });
+    const prefs = new Map([
+      ['anna', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushOnEventChat: false }],
+    ]);
+    const claimThrottle = vi.fn();
+    const result = await sendPushPlan(
+      {
+        uids: ['anna'],
+        prefKey: 'pushOnEventChat',
+        message,
+        throttle: { key: 'event-chat-ev1', windowMs: 900_000 },
+      },
+      {},
+      { loadPreferences: async () => prefs, push: deps, claimThrottle }
+    );
+    expect(result).toBeNull();
+    expect(claimThrottle).not.toHaveBeenCalled();
+    expect(deps.sendEachForMulticast).not.toHaveBeenCalled();
   });
 });

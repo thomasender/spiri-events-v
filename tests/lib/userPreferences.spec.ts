@@ -24,9 +24,11 @@ describe('normalizePreferences', () => {
       notifyOnFavoriteCancelled: true,
       notifyOnDirectMessage: true,
       notifyOnEventChat: true,
-      pushOnEventStatus: false,
-      pushOnReviewMessage: false,
+      pushOnEventStatus: true,
       pushStaffReview: false,
+      pushOnDirectMessage: true,
+      pushOnMention: true,
+      pushOnEventChat: true,
     });
   });
 
@@ -47,9 +49,11 @@ describe('normalizePreferences', () => {
       notifyOnFavoriteCancelled: true,
       notifyOnDirectMessage: true,
       notifyOnEventChat: true,
-      pushOnEventStatus: false,
-      pushOnReviewMessage: false,
+      pushOnEventStatus: true,
       pushStaffReview: false,
+      pushOnDirectMessage: true,
+      pushOnMention: true,
+      pushOnEventChat: true,
     });
   });
 
@@ -65,9 +69,11 @@ describe('normalizePreferences', () => {
         notifyOnFavoriteCancelled: false,
         notifyOnDirectMessage: false,
         notifyOnEventChat: false,
-        pushOnEventStatus: true,
-        pushOnReviewMessage: true,
+        pushOnEventStatus: false,
         pushStaffReview: true,
+        pushOnDirectMessage: false,
+        pushOnMention: false,
+        pushOnEventChat: false,
       })
     ).toEqual({
       notifyOnSubmitted: false,
@@ -79,9 +85,11 @@ describe('normalizePreferences', () => {
       notifyOnFavoriteCancelled: false,
       notifyOnDirectMessage: false,
       notifyOnEventChat: false,
-      pushOnEventStatus: true,
-      pushOnReviewMessage: true,
+      pushOnEventStatus: false,
       pushStaffReview: true,
+      pushOnDirectMessage: false,
+      pushOnMention: false,
+      pushOnEventChat: false,
     });
   });
 
@@ -118,21 +126,30 @@ describe('chat mail preferences', () => {
 });
 
 describe('push preferences', () => {
-  it('are off by default (opt-in)', () => {
-    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnEventStatus).toBe(false);
-    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnReviewMessage).toBe(false);
+  it('member topics are on by default, the team topic is opt-in', () => {
+    // A push only reaches a device that was switched on, so "on" is the safe default.
+    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnEventStatus).toBe(true);
+    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnDirectMessage).toBe(true);
+    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnMention).toBe(true);
+    expect(DEFAULT_NOTIFICATION_PREFERENCES.pushOnEventChat).toBe(true);
     expect(DEFAULT_NOTIFICATION_PREFERENCES.pushStaffReview).toBe(false);
     expect(normalizePreferences({ notifyOnPublished: true }).pushStaffReview).toBe(false);
   });
 
-  it('only an explicit boolean switches them on', () => {
+  it('only an explicit boolean changes them', () => {
     const prefs = normalizePreferences({
-      pushOnEventStatus: true,
-      pushOnReviewMessage: 'yes',
+      pushOnEventStatus: false,
+      pushOnDirectMessage: 'no',
       pushStaffReview: 1,
     });
-    expect(prefs.pushOnEventStatus).toBe(true);
-    expect(prefs.pushOnReviewMessage).toBe(false);
+    expect(prefs.pushOnEventStatus).toBe(false);
+    expect(prefs.pushOnDirectMessage).toBe(true);
     expect(prefs.pushStaffReview).toBe(false);
+  });
+
+  it('the former pushOnReviewMessage is not read any more ("Meine Events" covers it)', () => {
+    const prefs = normalizePreferences({ pushOnReviewMessage: false });
+    expect(prefs).not.toHaveProperty('pushOnReviewMessage');
+    expect(prefs.pushOnEventStatus).toBe(true);
   });
 });

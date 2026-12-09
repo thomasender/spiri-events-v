@@ -100,6 +100,7 @@ import AdminCoverPreview from '../components/AdminCoverPreview';
 import EventCoverImage from '../components/EventCoverImage';
 import CollapsibleRichText from '../components/CollapsibleRichText';
 import SimilarEvents from '../components/SimilarEvents';
+import { isPreviousPath } from '../components/ScrollToTop';
 import { stripHtml, truncateHtmlText } from '../utils/sanitize';
 import { normalizeLink } from '../utils/link';
 import { formatPriceWithCurrency } from '../utils/currency';
@@ -713,7 +714,17 @@ export default function EventDetailPage() {
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
-      <Link to={backPath} className="back-link">
+      <Link
+        to={backPath}
+        className="back-link"
+        onClick={(e) => {
+          // Came from that page: go back in history so the list is where the user left it.
+          if (isPreviousPath(location, backPath)) {
+            e.preventDefault();
+            navigate(-1);
+          }
+        }}
+      >
         <ArrowLeft size={16} />
         <span>{backLabel}</span>
       </Link>

@@ -27,6 +27,7 @@ import {
   ScrollText,
   Sparkles,
   CalendarPlus,
+  TreePine,
   Bell,
   Download,
 } from 'lucide-react';
@@ -69,6 +70,7 @@ import { useTrashedEventsCount } from '../hooks/useTrashedEventsCount';
 import { usePreEntryAccess } from '../hooks/usePreEntries';
 import { useStaffNotifications } from '../hooks/useStaffNotifications';
 import { ADMIN_TABS, allowedAdminTabs, getStaffAccess } from '../utils/staffRoles';
+import ChristmasTab from '../components/ChristmasTab';
 import './AdminPage.css';
 
 // Tabs are grouped into drop-down menus (QhQJFz04). `id` is the ?tab= value.
@@ -107,6 +109,7 @@ const TAB_GROUPS = [
       { id: 'instagram', label: 'Instagram', Icon: Instagram },
       { id: 'mailgun', label: 'E-Mail-Versand', Icon: MailCheck },
       { id: 'faq', label: 'FAQ', Icon: HelpCircle },
+      { id: 'weihnachtsfeier', label: 'Weihnachtsfeier', Icon: TreePine },
     ],
   },
   {
@@ -161,6 +164,7 @@ const PANELS = {
   regions: RegionsTab,
   import: ImportTab,
   about: RegionAboutTab,
+  weihnachtsfeier: ChristmasTab,
 };
 
 const VALID_TABS = new Set(ADMIN_TABS);
@@ -235,6 +239,7 @@ export default function AdminPage() {
       ledger: isAdmin,
       faq: isAdmin,
       vorab: isAdmin || (allowedTabs.has('vorab') && preEntriesAvailable),
+      weihnachtsfeier: isAdmin,
     };
   }, [
     draftCount,

@@ -67,39 +67,55 @@ the footer with the link to the notification settings (that is the opt-out).
   status is deliberately not a criterion.
 - Names come from the public profiles (sender name in subject and text). Logs carry ids and the skip
   reason, never message text. Staging links go to `tribe-vbg-staging.web.app`.
+- **Push** (Trello 6b06b9d4, same trigger, `directMessagePush`): the same checks without the mail
+  switch and the address (`decideDmDelivery`), switch `pushOnDirectMessage` ("Private Nachrichten",
+  default on), at most one per conversation and recipient in 5 minutes, runs before the mail.
+  Text "Neue Nachricht von <Name>", no message text, link `/postfach/<sender uid>`.
+  `docs/push-notifications.md`.
 
 ## Sammelnachricht (admin -> many members, `functions/src/adminBroadcast.ts`)
 
 Verwaltung -> Mitglieder, button "Nachricht senden" (Super-Admins only; moderators do not get it).
-Recipients: the ticked members, else every member of the chosen list (ticks win). Dialog: text
-(1000 characters) with counter and preview -> dry run "Wird an X Mitglieder gesendet, Y
-übersprungen" with reasons -> confirm -> result. Each table row also has a "Nachricht" link
+Recipients: the ticked members, else every member of the chosen list (ticks win). Dialog: rich text
+editor (`RichTextEditorLazy`: bold, italic, lists, links, pictures; 1000 visible characters) -> dry
+run "Wird an X Mitglieder gesendet, Y übersprungen" with reasons and a formatted preview -> confirm
+-> result. Pictures are uploaded to `users/{adminUid}/broadcast/` (`uploadBroadcastImage`; the
+existing `users/{uid}` Storage rule covers it, public read). Each table row also has a "Nachricht" link
 (`DirectMessageLink`) while the Postfach is open for the viewer.
 
-- Callable `adminSendBroadcastDm({ recipientUids, text, dryRun, requestId })`, App Check like every
+- Callable `adminSendBroadcastDm({ recipientUids, html, text, dryRun, requestId })`, App Check like every
   callable. One normal 1:1 message per recipient from the admin's **own** account into
   `dm_threads/{uidA_uidB}`, same fields as the client (`threadWrite` / `messageWrite` in
   `adminBroadcastLogic.ts`), plus `broadcastId` on the message. Answers land in her Postfach.
+- **Rich text:** the server never trusts the client's HTML: `sanitizeBroadcastHtml`
+  (`functions/src/broadcastHtml.ts`) rebuilds it from an allowlist (p, br, strong, em, u, ul, ol,
+  li; `a` with https/mailto only, http upgraded, `target=_blank rel=noopener noreferrer nofollow`;
+  `img` from Firebase Storage over https only, max. 10). The message stores the result as `html`
+  and its plain-text version as `text` (inbox summary, e-mail excerpt, reports, older clients;
+  pictures become `[Bild]`). The Postfach renders `html` through `RichTextView` (DOMPurify again)
+  only when the message also has a `broadcastId`; clients can write neither field (rules).
 - Refused unless the flag is `'all'` and the admin is verified, active and not muted
   (`broadcastRefusal`). Skipped per recipient (`decideBroadcastRecipient` in `chatMailNotify.ts`):
   the admin herself, deleted/disabled accounts, unverified addresses, a block in either direction,
   "keine Privatnachrichten". `dm_starters` (30 new threads/day) does not apply; instead: at most 500
-  recipients, one Sammelnachricht per admin every 10 minutes (`admin_broadcast_locks/{uid}`,
-  server-only), idempotent per `requestId` (`admin_broadcasts/{uid}_{requestId}`).
+  recipients, idempotent per `requestId` (`admin_broadcasts/{uid}_{requestId}`). No time limit
+  between two Sammelnachrichten (the former 10 minutes were dropped, Trello K3fA6ZZl; the
+  server-only `admin_broadcast_locks` collection is no longer written).
 - **E-mail:** like any other message (Trello 6aef2c5e, Peter 2026-11-10): `onDirectMessageMailNotify` mails
   each recipient who has the profile switch on, with the usual 1-per-conversation-per-hour throttle.
 - Writes go in batches of 200 recipients (thread summary + message atomic per recipient); a failed
   batch is counted as `write_failed`, the others still go out.
-- Log `admin_broadcasts/{id}`: sender, time, counts, skip-reason counters and the full text (it is the
+- Log `admin_broadcasts/{id}`: sender, time, counts, skip-reason counters and the full text + `html` (it is the
   admin's own text); read by Super-Admins only, written only by the function. `admin_audit_log`
   gets `action: 'sendBroadcastDm'`. Cloud logs carry counts and reasons, never the text.
 
 ## Privacy
 
-Datenschutzerklärung Abschnitt 15 (+ 2, 3, 4 and 5). Keep it true: admins cannot read, not end-to-end
+Datenschutzerklärung Abschnitt 15 (+ 2, 3, 4, 5 and 9). Keep it true: admins cannot read, not end-to-end
 encrypted, 90 days, the notification mail contains an excerpt and goes through Mailgun (section 4),
+the push carries only the sender's name (section 9),
 the team's Sammelnachricht skips "keine Privatnachrichten" and mails like any other private message.
 
 ## Not built (ideas)
 
-Read receipts, search, mute/delete a whole conversation, group chats, push notifications, a mail digest.
+Read receipts, search, mute/delete a whole conversation, group chats, a mail digest.

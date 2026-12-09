@@ -89,6 +89,7 @@ import {
 } from '../utils/eventOccurrences';
 import SeriesDatesOverview from './SeriesDatesOverview';
 import CustomDateTimeInputs from './CustomDateTimeInputs';
+import TimeTextInput from './TimeTextInput';
 import {
   buildCustomTimesPayload,
   invalidCustomTimeDates,
@@ -1902,10 +1903,9 @@ export default function EventFormWizard() {
 
         <div className="form-group">
           <label htmlFor="endTime">Bis (optional)</label>
-          <input
+          <TimeTextInput
             id="endTime"
             name="endTime"
-            type="time"
             value={formData.endTime}
             onChange={handleChange}
             className={errors.endTime ? 'input-error' : ''}
@@ -2583,7 +2583,8 @@ export default function EventFormWizard() {
           />
           <span>
             Ich bestätige, dass ich die Rechte an dem hochgeladenen Bild (falls vorhanden) und am
-            Text besitze bzw. diese verwenden darf.
+            Text besitze bzw. diese verwenden darf und dass alle auf dem Bild erkennbaren Personen
+            mit der Veröffentlichung einverstanden sind.
           </span>
         </label>
         {errors.rightsConfirmed && (

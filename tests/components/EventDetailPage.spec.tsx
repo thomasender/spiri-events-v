@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, Link, useNavigationType } from 'react-router-dom';
 import { arrayUnion, arrayRemove } from 'firebase/firestore';
 
 const mockAuth = vi.hoisted(() => ({
@@ -177,6 +177,7 @@ vi.mock('../../src/utils/eventOccurrences', async () => {
 });
 
 import EventDetailPage from '../../src/pages/EventDetailPage';
+import ScrollToTop from '../../src/components/ScrollToTop';
 
 const foreignEvent = {
   id: 'remote-event-id',
@@ -1040,6 +1041,35 @@ describe('EventDetailPage — back navigation from admin drafts', () => {
 
     const backLink = screen.getByRole('link', { name: /zurück zum kalender/i });
     expect(backLink).toHaveAttribute('href', '/');
+  });
+
+  it('goes back in history when opened from the calendar, so its scroll position is restored', async () => {
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    function CalendarStub() {
+      return (
+        <div>
+          <span>calendar via {useNavigationType()}</span>
+          <Link to="/event/yoga-heute-yogastudio-dornbirn-20260804">open event</Link>
+        </div>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/" element={<CalendarStub />} />
+          <Route path="/event/:slug" element={<EventDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'open event' }));
+    expect(await screen.findByText('Yoga heute')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /zurück zum kalender/i }));
+    // A new PUSH would open the calendar at the top; POP restores the old position.
+    expect(await screen.findByText('calendar via POP')).toBeInTheDocument();
+    scrollSpy.mockRestore();
+    window.sessionStorage.clear();
   });
 });
 

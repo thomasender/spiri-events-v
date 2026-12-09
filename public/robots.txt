@@ -1,3 +1,6 @@
+# Automatisiertes Auslesen/Übernehmen der Events ist ohne Erlaubnis nicht gestattet.
+# Details: https://www.thetribe.at/impressum (Nutzung der Inhalte und Datenbank). Kontakt: admin@thetribe.at
+
 User-agent: *
 Allow: /
 

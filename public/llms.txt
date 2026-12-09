@@ -17,3 +17,10 @@ Website: https://www.thetribe.at
 - Datum, Uhrzeit, Ort (Bezirk), Preis bzw. freier Beitrag, Veranstalter und Beschreibung stehen im Seitentext und als schema.org-Daten (JSON-LD, Typ Event).
 - Abgesagte Events sind als abgesagt markiert (eventStatus: EventCancelled).
 - Zeiten gelten für die Zeitzone Europe/Vienna.
+
+## Nutzung der Inhalte
+
+- Der Kalender als Ganzes (Sammlung und Aufbereitung der Events) ist als Datenbank geschützt.
+- Automatisiertes Auslesen und Übernehmen der Events (Scraper, Crawler, Bots, KI-Training) ist ohne vorherige Erlaubnis nicht gestattet. Das übliche Auffinden über Suchmaschinen und KI-Suche mit Quellenangabe bleibt erlaubt.
+- Wer Events auf der eigenen Seite zeigen möchte, meldet sich bei admin@thetribe.at.
+- Details: https://www.thetribe.at/impressum (Abschnitt „Nutzung der Inhalte und Datenbank“)

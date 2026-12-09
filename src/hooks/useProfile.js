@@ -33,7 +33,9 @@ export const NOTIFICATION_PREFERENCE_KEYS = [
   'notifyOnEventChat',
   'notifyNewsletter',
   'pushOnEventStatus',
-  'pushOnReviewMessage',
+  'pushOnDirectMessage',
+  'pushOnMention',
+  'pushOnEventChat',
   'pushStaffReview',
 ];
 
@@ -47,9 +49,13 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   notifyOnDirectMessage: true,
   notifyOnEventChat: true,
   notifyNewsletter: false,
-  // Push (docs/push-notifications.md): opt-in.
-  pushOnEventStatus: false,
-  pushOnReviewMessage: false,
+  // Push (docs/push-notifications.md): only reaches devices where push is on, so the
+  // member topics default to on; the team topic stays opt-in. pushOnEventStatus also
+  // covers the team's question (the former pushOnReviewMessage is not read any more).
+  pushOnEventStatus: true,
+  pushOnDirectMessage: true,
+  pushOnMention: true,
+  pushOnEventChat: true,
   pushStaffReview: false,
 };
 

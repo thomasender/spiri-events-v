@@ -69,19 +69,38 @@ const PREFERENCE_DEFINITIONS = [
 ];
 
 // Push (docs/push-notifications.md): what this account gets pushed, on every
-// device where push is switched on. `staffOnly` for Super-Admins and moderators.
+// device where push is switched on. All on by default (a push only reaches a
+// device that was switched on). `staffOnly` for Super-Admins and moderators,
+// `feature` like the mail switches above.
 const PUSH_DEFINITIONS = [
   {
     key: 'pushOnEventStatus',
-    label: 'Event genehmigt oder abgelehnt',
-    description: 'Ein kurzer Hinweis, sobald über dein eingereichtes Event entschieden ist.',
+    label: 'Meine Events',
+    description:
+      'Ein kurzer Hinweis, wenn dein Event genehmigt oder abgelehnt wurde oder das Team eine Rückfrage hat.',
     staffOnly: false,
   },
   {
-    key: 'pushOnReviewMessage',
-    label: 'Rückfrage zu deinem Event',
-    description: 'Ein kurzer Hinweis, wenn das Team eine Frage zu deinem Event hat.',
+    key: 'pushOnDirectMessage',
+    label: 'Private Nachrichten',
+    description:
+      'Ein kurzer Hinweis, wenn dir jemand im Postfach schreibt (ohne den Text der Nachricht).',
     staffOnly: false,
+    feature: 'messenger',
+  },
+  {
+    key: 'pushOnMention',
+    label: 'Markierungen',
+    description: `Ein kurzer Hinweis, wenn dich jemand im Lagerfeuer oder im ${CANDLE_ROOM_NAME} eines Events mit @ erwähnt.`,
+    staffOnly: false,
+    feature: 'chat',
+  },
+  {
+    key: 'pushOnEventChat',
+    label: 'Chat zu meinem Event',
+    description: `Ein kurzer Hinweis, wenn jemand im ${CANDLE_ROOM_NAME} eines Events schreibt, das du erstellt hast.`,
+    staffOnly: false,
+    feature: 'chat',
   },
   {
     key: 'pushStaffReview',
@@ -153,27 +172,17 @@ export default function NotificationPreferencesCard({
   };
 
   const pushState = push?.state ?? 'disabled';
-  const pushDefinitions = PUSH_DEFINITIONS.filter((definition) => !definition.staffOnly || isStaff);
-  const anyPushOn = pushDefinitions.some((definition) => preferences?.[definition.key] === true);
-  // The topics follow the account (all devices): visible on an active device, and
-  // wherever one is still on so it can be switched off from anywhere.
-  const showPushTopics = pushState === 'active' || anyPushOn;
+  const pushDefinitions = PUSH_DEFINITIONS.filter(
+    (definition) =>
+      (!definition.staffOnly || isStaff) && (!definition.feature || features[definition.feature])
+  );
 
   const handleDeviceToggle = async (checked) => {
     setError('');
     setPushBusy(true);
     try {
-      if (!checked) {
-        await push.disable();
-        return;
-      }
-      const result = await push.enable();
-      // First device: switch every topic on, so turning push on is enough.
-      if (result?.ok && !anyPushOn) {
-        await onSave(
-          Object.fromEntries(pushDefinitions.map((definition) => [definition.key, true]))
-        );
-      }
+      if (checked) await push.enable();
+      else await push.disable();
     } catch (err) {
       console.error('Push toggle failed:', err);
       setError('Push konnte nicht eingeschaltet werden. Bitte versuche es später erneut.');
@@ -251,7 +260,14 @@ export default function NotificationPreferencesCard({
                 </label>
               </li>
             )}
-            {showPushTopics && pushDefinitions.map(renderCheckbox)}
+          </ul>
+          {/* The topics follow the account (all devices), so they can be changed from
+              any device, also one where push is off. */}
+          <p className="profile-card-hint">
+            Worüber du Push bekommst (gilt für alle deine Geräte mit Push):
+          </p>
+          <ul className="notification-preferences-list" data-testid="push-topics">
+            {pushDefinitions.map(renderCheckbox)}
           </ul>
         </section>
       )}

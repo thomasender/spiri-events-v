@@ -723,11 +723,15 @@ service cloud.firestore {
         && (!('notifyOnEventChat' in data) || data.notifyOnEventChat is bool);
     }
 
-    // Push switches (docs/push-notifications.md); missing means off.
+    // Push switches (docs/push-notifications.md). pushOnReviewMessage is no longer
+    // read (merged into pushOnEventStatus) but stays allowed for existing docs.
     function isValidPushPrefs(data) {
       return (!('pushOnEventStatus' in data) || data.pushOnEventStatus is bool)
         && (!('pushOnReviewMessage' in data) || data.pushOnReviewMessage is bool)
-        && (!('pushStaffReview' in data) || data.pushStaffReview is bool);
+        && (!('pushStaffReview' in data) || data.pushStaffReview is bool)
+        && (!('pushOnDirectMessage' in data) || data.pushOnDirectMessage is bool)
+        && (!('pushOnMention' in data) || data.pushOnMention is bool)
+        && (!('pushOnEventChat' in data) || data.pushOnEventChat is bool);
     }
 
     match /users/{uid} {
@@ -744,6 +748,7 @@ service cloud.firestore {
                        'notifyOnContactMessage', 'notifyOnFavoriteCancelled',
                        'notifyOnDirectMessage', 'notifyOnEventChat',
                        'pushOnEventStatus', 'pushOnReviewMessage', 'pushStaffReview',
+                       'pushOnDirectMessage', 'pushOnMention', 'pushOnEventChat',
                        'notifyNewsletter', 'instagramConsentDefault', 'onboardingDismissed', 'onboardingCompleted', 'placeSelection',
                        'eventFormDefaults', 'savedVenues',
                        'siteOrigin', 'termsAcceptedAt', 'termsVersion', 'createdAt', 'updatedAt']
@@ -807,6 +812,7 @@ service cloud.firestore {
                                   'notifyOnContactMessage', 'notifyOnFavoriteCancelled',
                                   'notifyOnDirectMessage', 'notifyOnEventChat',
                                   'pushOnEventStatus', 'pushOnReviewMessage', 'pushStaffReview',
+                                  'pushOnDirectMessage', 'pushOnMention', 'pushOnEventChat',
                                   'notifyNewsletter', 'instagramConsentDefault', 'onboardingDismissed', 'onboardingCompleted', 'placeSelection',
                                   'eventFormDefaults', 'savedVenues',
                                   'termsAcceptedAt', 'termsVersion', 'updatedAt']);
@@ -1112,6 +1118,82 @@ service cloud.firestore {
                     && isValidRegionFields(request.resource.data);
       allow delete: if isAdminOrEmulatorAdmin();
     }
+
+    // Staff-edited pages (the Weihnachtsfeier page, /weihnachtsfeier). Registrations carry the
+    // opt-in `showPublic` (+ `photoURL`); only opted-in people reach the public `summary`. Super-Admins
+    // read and write; everybody else reads a page only once `published` is true,
+    // so an unreleased page is invisible. `registrations` are filled by guests
+    // (only while the page is published) and read / deleted by Super-Admins.
+    match /site_pages/{pageId} {
+      function isValidSitePage(d) {
+        return pageId == 'weihnachtsfeier'
+          && d.keys().hasOnly(['published', 'content', 'updatedAt', 'updatedBy'])
+          && d.published is bool
+          && d.content is map
+          && d.content.keys().hasOnly([
+            'eyebrow', 'title', 'intro', 'dateLabel', 'timeLabel', 'place', 'placeNote',
+            'capacityLabel', 'capacityNote', 'flyerUrl', 'bringTitle', 'bringText',
+            'bringIdeas', 'scheduleTitle', 'steps', 'formTitle', 'formIntro',
+            'thanksTitle', 'thanksText', 'travelTitle', 'addressText', 'trainTitle', 'trainText',
+            'carTitle', 'carText', 'travelNote'
+          ])
+          && d.content.bringIdeas is list && d.content.bringIdeas.size() <= 16
+          && d.content.steps is list && d.content.steps.size() <= 12
+          && d.updatedBy == request.auth.uid;
+      }
+
+      allow read: if isAdminOrEmulatorAdmin()
+                  || (resource != null && resource.data.published == true);
+      allow create, update: if isAdminOrEmulatorAdmin() && isValidSitePage(request.resource.data);
+      allow delete: if false;
+
+      // Anonymous "already brought" counts, written by a Cloud Function only
+      // (functions/src/christmasBringList.ts); public once the page is published.
+      match /summary/{docId} {
+        allow read: if isAdminOrEmulatorAdmin()
+                    || (exists(/databases/$(database)/documents/site_pages/$(pageId))
+                      && get(/databases/$(database)/documents/site_pages/$(pageId)).data.published == true);
+        allow write: if false;
+      }
+
+      match /registrations/{regId} {
+        function isValidSiteRegistrationBody(d) {
+          return pageId == 'weihnachtsfeier'
+            && d.keys().hasOnly(['name', 'contact', 'persons', 'bring', 'note', 'createdAt', 'uid', 'showPublic', 'photoURL'])
+            && d.showPublic is bool
+            && (!('photoURL' in d)
+                || (d.photoURL is string && d.photoURL.size() <= 1000
+                    && d.photoURL.matches('^(https://(firebasestorage\\.googleapis\\.com|[a-z0-9-]+\\.googleusercontent\\.com)|http://(127\\.0\\.0\\.1|localhost):[0-9]+)/.*')))
+            && (!('uid' in d) || (isAuthenticated() && d.uid == request.auth.uid))
+            && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+            && d.contact is string && d.contact.size() >= 5 && d.contact.size() <= 200
+            && d.persons is int && d.persons >= 1 && d.persons <= 10
+            && d.bring is list && d.bring.size() <= 10
+            && d.note is string && d.note.size() <= 500;
+        }
+
+        function isValidSiteRegistration(d) {
+          return isValidSiteRegistrationBody(d) && d.createdAt == request.time;
+        }
+
+        // A signed-in person registers under their own uid as the doc id (one click, no
+        // duplicates), can see that one registration and withdraw it.
+        allow get, delete: if isAdminOrEmulatorAdmin()
+                           || (isAuthenticated() && request.auth.uid == regId);
+        allow list: if isAdminOrEmulatorAdmin();
+        allow create: if isValidSiteRegistration(request.resource.data)
+                      && (isAdminOrEmulatorAdmin()
+                        || (exists(/databases/$(database)/documents/site_pages/$(pageId))
+                          && get(/databases/$(database)/documents/site_pages/$(pageId)).data.published == true));
+        // The owner may edit their own registration (name, contact, persons, Mitbringliste,
+        // note, public tick), validated like a new one; `createdAt` and `uid` stay as they are.
+        allow update: if isAuthenticated() && request.auth.uid == regId
+                      && isValidSiteRegistrationBody(request.resource.data)
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && request.resource.data.get('uid', null) == resource.data.get('uid', null);
+      }
+    }
+
 
     // App-level settings — currently a single `theme` doc that holds the
     // admin-managed CSS color variables. Public read (clients need to
@@ -1579,6 +1661,23 @@ service cloud.firestore {
       return chatMode() == 'all' || (chatMode() == 'admins' && isChatStaff());
     }
 
+    // The Weihnachtsfeier page (site_pages/weihnachtsfeier) has a room of its own,
+    // `event_chats/weihnachtsfeier`, without an event doc: open for Super-Admins
+    // always and for everybody else only once the page is published.
+    function isXmasRoomOpen() {
+      return isAdminOrEmulatorAdmin()
+        || (exists(/databases/$(database)/documents/site_pages/weihnachtsfeier)
+            && get(/databases/$(database)/documents/site_pages/weihnachtsfeier).data.get('published', false) == true);
+    }
+
+    // A room may be written to for an approved event, or for the Weihnachtsfeier room.
+    function isCandleRoomTarget(eventId) {
+      return eventId == 'weihnachtsfeier'
+        ? isXmasRoomOpen()
+        : (exists(/databases/$(database)/documents/events/$(eventId))
+           && get(/databases/$(database)/documents/events/$(eventId)).data.get('status', '') == 'approved');
+    }
+
     // event_chats/{eventId} is the room summary the calendar listens to:
     // { lastMessageAt, lastMessageId }. It is only written together with a new
     // message (same batch, same server time), so nobody can light the candle
@@ -1602,13 +1701,12 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         // Own messages stay findable for account deletion even when the room is closed.
-        allow read: if candleRoomReadable()
+        allow read: if (candleRoomReadable() && (eventId != 'weihnachtsfeier' || isXmasRoomOpen()))
                     || (isAuthenticated() && resource.data.authorUid == request.auth.uid);
 
         allow create: if chatAccessible()
                       && !isChatBanned(request.auth.uid)
-                      && exists(/databases/$(database)/documents/events/$(eventId))
-                      && get(/databases/$(database)/documents/events/$(eventId)).data.get('status', '') == 'approved'
+                      && isCandleRoomTarget(eventId)
                       && request.resource.data.keys().hasAll(['text', 'authorUid', 'authorName', 'createdAt'])
                       && request.resource.data.keys().hasOnly(
                         ['text', 'authorUid', 'authorName', 'authorPhotoURL', 'mentions', 'createdAt']

@@ -147,3 +147,29 @@ describe('EventsSection — Filter gesetzt hint', () => {
     expect(screen.getByText('1 Event')).toBeInTheDocument();
   });
 });
+
+describe('EventsSection — way back to the 30-day view (Wedwzv0w)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('< in the current month view returns to the 30-day view', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 0, 20, 10, 0));
+    const onMonthChange = vi.fn();
+    render(
+      <MemoryRouter>
+        <EventsSection
+          events={makeEvents(2)}
+          currentMonth={new Date(2099, 0, 1)}
+          onMonthChange={onMonthChange}
+          viewMode="card"
+          onViewModeChange={() => {}}
+          categoryColorByName={new Map()}
+        />
+      </MemoryRouter>
+    );
+    const prev = screen.getByRole('button', { name: 'Vorheriger Monat' });
+    expect(prev).toBeEnabled();
+    fireEvent.click(prev);
+    expect(onMonthChange).toHaveBeenLastCalledWith(new Date(2099, 0, 1), { rolling: true });
+  });
+});

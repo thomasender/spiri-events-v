@@ -45,6 +45,11 @@ vi.mock('../../src/hooks/useEvents', () => ({
   KATEGORIEN: ['Yoga', 'Sonstiges'],
   BEZIRKE: ['Bregenz', 'Dornbirn', 'Feldkirch', 'Bludenz', 'Grenznahe'],
 }));
+// The duplicate check queries Firestore: unmocked it only answers in time when an
+// emulator happens to run, and the confirm dialog never appears without one.
+vi.mock('../../src/hooks/useDuplicateCheck', () => ({
+  useDuplicateCheck: () => ({ findDuplicates: async () => [] }),
+}));
 vi.mock('../../src/hooks/useCategories', () => ({ useCategories: () => ['Yoga', 'Sonstiges'] }));
 vi.mock('../../src/lib/imageUpload', () => ({
   uploadImage: vi.fn(async () => 'https://example.com/test.jpg'),

@@ -18,8 +18,10 @@ export type PreferenceKey =
   | 'notifyOnDirectMessage'
   | 'notifyOnEventChat'
   | 'pushOnEventStatus'
-  | 'pushOnReviewMessage'
-  | 'pushStaffReview';
+  | 'pushStaffReview'
+  | 'pushOnDirectMessage'
+  | 'pushOnMention'
+  | 'pushOnEventChat';
 
 export type NotificationPreferenceMap = Record<PreferenceKey, boolean>;
 
@@ -34,9 +36,14 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferenceMap = {
   // Chat mails (docs/messenger.md, docs/chat.md): on unless switched off in the profile.
   notifyOnDirectMessage: true,
   notifyOnEventChat: true,
-  // Push (docs/push-notifications.md): opt-in, off until switched on in the profile.
-  pushOnEventStatus: false,
-  pushOnReviewMessage: false,
+  // Push (docs/push-notifications.md): only reaches devices where push was switched
+  // on, so the member topics default to on. pushOnEventStatus covers approval,
+  // rejection and the team's question (the former pushOnReviewMessage is not read).
+  pushOnEventStatus: true,
+  pushOnDirectMessage: true,
+  pushOnMention: true,
+  pushOnEventChat: true,
+  // Team: opt-in.
   pushStaffReview: false,
 };
 

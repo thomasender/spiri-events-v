@@ -33,7 +33,10 @@ The display-only part (`regions/{id}.instagramHandle`) is in [regions.md](./regi
 - `isInstagramRegion(event, regionIds = INSTAGRAM_REGION_IDS)`: the feed path passes the
   region of the account in use via `PublishDeps.instagramRegionIds`; carousel and stories
   pass the region they run for.
-- **Token refresh** (`refreshInstagramTokenJob`, Monday 04:00): Vorarlberg as before,
+- **Token validity check** (same job, `instagram/instagramTokenCheck.ts`): calls `GET /me`
+  for Vorarlberg and every enabled, unexpired region. Error code 190 (password change,
+  security check) mails the admins daily until a new token is stored.
+- **Token refresh** (`refreshInstagramTokenJob`, daily 04:00): Vorarlberg as before,
   then every `instagram_private/region_*` doc with the same thresholds (refresh below 30
   days, warn below 14). Mails carry the region id; a failing region never blocks the
   others. An expired token cannot be refreshed any more: enabled regions get a mail,
@@ -89,11 +92,13 @@ Instagram's API cannot edit a published caption, so `onEventUpdatedInstagramPost
 `instagram_posts/feed_{id}` (status `published`) when caption fields change: `outdated`,
 `outdatedAt`, `outdatedFields`, `regionId`, `eventTitle`, `suggestedCaption`,
 `captionBaseline` (fields before the first unhandled change; edits made while the event is
-not approved are compared on re-approval). Date, time, place or a cancellation also get a
-best-effort comment under the post from the region's account (kill switch respected, one
-per state via `lastUpdateCommentKey`). The review tab lists them ("Instagram-Post anpassen",
-moderators: their regions, `firestore.rules`); "Erledigt" = callable
-`markInstagramPostUpdated`. Weekly carousels and stories are not covered.
+not approved are compared on re-approval). A change of date, time, place or a cancellation
+(compared with the baseline after normalising: `{}`, `false`, `''`, whitespace, `9:00` vs
+`09:00` are no change) stores `pendingUpdateComment`; it is shown in the review tab and only
+written under the post when a moderator clicks "Erledigt" (best effort, region's account,
+kill switch respected, one per state via `lastUpdateCommentKey`). The review tab lists them
+("Instagram-Post anpassen", moderators: their regions, `firestore.rules`); "Erledigt" =
+callable `markInstagramPostUpdated`. Weekly carousels and stories are not covered.
 
 ## Launch drip (backlog over several days)
 

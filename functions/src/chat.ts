@@ -28,8 +28,12 @@ import {
   EVENT_CHAT_MAIL_MARKER_RETENTION_MS,
   MailAccount,
   chatMailBaseUrl,
+  decideDmDelivery,
   decideDmMail,
+  decideEventChatDelivery,
   decideEventChatMail,
+  type DmDeliveryInput,
+  type EventChatDeliveryInput,
   directMessageUrl,
   dmMailMarkerId,
   dmRecipientUid,
@@ -40,6 +44,8 @@ import {
   viennaDay,
 } from './chatMailNotify';
 import { regionNameOf } from './regions';
+import { sendPushPlan } from './push';
+import { directMessagePush, eventChatPush, mentionPush } from './pushRouting';
 import {
   CHAT_RESOLVED_REPORT_RETENTION_DAYS,
   DM_RETENTION_DAYS,
@@ -384,6 +390,13 @@ async function notifyMentions(
     createdAt: FieldValue.serverTimestamp(),
   };
 
+  // Push (Trello 6b06b9d4): read once, only when a bell notice is written.
+  let pushContext: Promise<MentionPushContext | null> | null = null;
+  const loadPushContext = () => {
+    pushContext ??= readMentionPushContext(authorUid, targets);
+    return pushContext;
+  };
+
   let sent = 0;
   for (const uid of targets) {
     try {
@@ -393,6 +406,27 @@ async function notifyMentions(
       if (!canReceiveChatMention(mode, isAdmin)) continue;
       await db.doc(`users/${uid}/mentions/${messageId}`).set(base);
       sent += 1;
+      const context = await loadPushContext();
+      if (context) {
+        const blocked = (await db.doc(`dm_blocks/${uid}_${authorUid}`).get()).exists;
+        await sendPushPlan(
+          mentionPush({
+            kind,
+            targetUid: uid,
+            authorUid,
+            authorName: context.authorName ?? base.fromName,
+            messageId,
+            roomId,
+            eventId,
+            eventSlug,
+            eventTitle,
+            blocked,
+            authorBanned: context.authorBanned,
+            targetActive: context.activeUids.has(uid),
+          }),
+          { kind, messageId, push: 'mention' }
+        );
+      }
     } catch (err) {
       logger.error('Failed to write mention notification', {
         uid,
@@ -402,6 +436,34 @@ async function notifyMentions(
     }
   }
   logger.info('Mention notifications written', { kind, messageId, targets: targets.length, sent });
+}
+
+interface MentionPushContext {
+  authorName: string | null;
+  authorBanned: boolean;
+  /** Mentioned people whose account exists and is not disabled. */
+  activeUids: Set<string>;
+}
+
+/** What the mention push needs besides the bell checks; null (no push) when it cannot be read. */
+async function readMentionPushContext(
+  authorUid: string,
+  targets: string[]
+): Promise<MentionPushContext | null> {
+  try {
+    const [authorName, authorBanned, accounts] = await Promise.all([
+      publicDisplayName(authorUid),
+      isChatBanActive(authorUid, Date.now()),
+      readAccounts(targets),
+    ]);
+    const activeUids = new Set(
+      [...accounts.entries()].filter(([, account]) => !account.disabled).map(([uid]) => uid)
+    );
+    return { authorName, authorBanned, activeUids };
+  } catch (err) {
+    logger.warn('Mention push skipped: could not read accounts', { error: errorMessage(err) });
+    return null;
+  }
 }
 
 export const onLagerfeuerMention = onDocumentCreated(
@@ -562,21 +624,37 @@ async function mailDirectMessage(
       isChatBanActive(authorUid, now),
       readAccounts([authorUid, recipientUid]),
     ]);
-  const decision = decideDmMail({
+  // Mail and push share every exclusion but their own switch (decideDmDelivery).
+  const input: DmDeliveryInput = {
     mode,
     recipientIsAdmin,
     authorUid,
     recipientUid,
     text: data.text,
-    prefEnabled: prefs.notifyOnDirectMessage !== false,
     blocked: blockA.exists || blockB.exists,
     recipientAllowsDirectMessages: settings.get('allowDirectMessages') !== false,
     authorBanned,
     author: accounts.get(authorUid) ?? null,
     recipient: accounts.get(recipientUid) ?? null,
-  });
+  };
+  const decision = decideDmDelivery(input);
   if (!decision.send) {
     logger.info('Direct message mail skipped', { ...log, reason: decision.reason });
+    return;
+  }
+  const senderName = await publicDisplayName(authorUid);
+
+  // Push first and independent of Mailgun (sendPushPlan never throws).
+  await sendPushPlan(
+    directMessagePush({ decision, threadId, recipientUid, authorUid, authorName: senderName }),
+    { ...log, push: 'direct_message' },
+    undefined,
+    now
+  );
+
+  const mail = decideDmMail({ ...input, prefEnabled: prefs.notifyOnDirectMessage !== false });
+  if (!mail.send) {
+    logger.info('Direct message mail skipped', { ...log, reason: mail.reason });
     return;
   }
   if (!(await claimDmMailSlot(dmMailMarkerId(threadId, recipientUid), now))) {
@@ -585,10 +663,7 @@ async function mailDirectMessage(
   }
 
   const recipient = accounts.get(recipientUid) as ChatMailAccount;
-  const [senderName, recipientName] = await Promise.all([
-    publicDisplayName(authorUid),
-    publicDisplayName(recipientUid),
-  ]);
+  const recipientName = await publicDisplayName(recipientUid);
   const siteOrigin = await getUserSiteOrigin(recipientUid);
   const payload = buildDirectMessagePayload({
     recipient: recipient.email as string,
@@ -638,21 +713,45 @@ async function mailEventChatMessage(
     isChatBanActive(authorUid, now),
     readAccounts([authorUid, organizerUid]),
   ]);
-  const decision = decideEventChatMail({
+  // Mail and push share every exclusion but their own switch (decideEventChatDelivery).
+  const input: EventChatDeliveryInput = {
     mode,
     organizerIsAdmin,
     authorUid,
     organizerUid,
     eventStatus: event.get('status'),
     text: data.text,
-    prefEnabled: prefs.notifyOnEventChat !== false,
     blocked: block.exists,
     authorBanned,
     author: accounts.get(authorUid) ?? null,
     organizer: accounts.get(organizerUid) ?? null,
-  });
+  };
+  const decision = decideEventChatDelivery(input);
   if (!decision.send) {
     logger.info('Event chat mail skipped', { ...log, reason: decision.reason });
+    return;
+  }
+  const authorName = await publicDisplayName(authorUid);
+
+  // Push first and independent of Mailgun (sendPushPlan never throws).
+  await sendPushPlan(
+    eventChatPush({
+      decision,
+      eventId,
+      organizerUid,
+      authorUid,
+      authorName,
+      title: readText(event.get('title')),
+      slug: readText(event.get('slug')),
+    }),
+    { ...log, push: 'event_chat' },
+    undefined,
+    now
+  );
+
+  const mail = decideEventChatMail({ ...input, prefEnabled: prefs.notifyOnEventChat !== false });
+  if (!mail.send) {
+    logger.info('Event chat mail skipped', { ...log, reason: mail.reason });
     return;
   }
   if (!(await claimEventChatMailSlot(organizerUid, now))) {
@@ -661,10 +760,7 @@ async function mailEventChatMessage(
   }
 
   const organizer = accounts.get(organizerUid) as ChatMailAccount;
-  const [authorName, organizerName] = await Promise.all([
-    publicDisplayName(authorUid),
-    publicDisplayName(organizerUid),
-  ]);
+  const organizerName = await publicDisplayName(organizerUid);
   const siteOrigin = await getUserSiteOrigin(organizerUid);
   const payload = buildEventChatPayload({
     recipient: organizer.email as string,

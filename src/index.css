@@ -235,6 +235,7 @@ input[type='number'],
 input[type='url'],
 input[type='date'],
 input[type='time'],
+input.time-text-input,
 textarea,
 select {
   width: 100%;
@@ -249,7 +250,8 @@ select {
 }
 
 input[type='date'],
-input[type='time'] {
+input[type='time'],
+input.time-text-input {
   display: block;
   min-width: 0;
   width: 100%;

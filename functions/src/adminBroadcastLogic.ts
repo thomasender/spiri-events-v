@@ -1,18 +1,23 @@
 // Pure logic of the admin's Sammelnachricht ("PN an alle Mitglieder"): request
-// validation, text normalisation, the summary snippet, packets, throttle and
-// skip counters. No Firebase here, so it is unit-testable
+// validation, text normalisation (rich text: broadcastHtml.ts), the summary
+// snippet, packets and skip counters. No Firebase here, so it is unit-testable
 // (tests/lib/adminBroadcast.spec.ts); the callable lives in adminBroadcast.ts.
 // See docs/messenger.md "Sammelnachricht".
 
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { BroadcastSkipReason } from './chatMailNotify';
+import {
+  BROADCAST_HTML_MAX,
+  broadcastHtmlHasImage,
+  broadcastHtmlToText,
+  broadcastHtmlVisibleText,
+  sanitizeBroadcastHtml,
+} from './broadcastHtml';
 
 /** Same limit as a normal private message (src/utils/messenger.js DM_MAX_LENGTH). */
 export const BROADCAST_TEXT_MAX = 1000;
 /** At most this many recipients per Sammelnachricht. */
 export const BROADCAST_MAX_RECIPIENTS = 500;
-/** One Sammelnachricht per admin within this window. */
-export const BROADCAST_COOLDOWN_MS = 10 * 60 * 1000;
 /** Recipients per write batch: 2 writes each (thread summary + message), under the 500 limit. */
 export const BROADCAST_PACKET_SIZE = 200;
 /** Auth getUsers() accepts at most 100 identifiers per call. */
@@ -21,8 +26,6 @@ export const AUTH_LOOKUP_SIZE = 100;
 export const DM_SNIPPET_LENGTH = 120;
 
 export const BROADCAST_COLLECTION = 'admin_broadcasts';
-/** Server-only throttle doc per admin (firestore.rules deny every client). */
-export const BROADCAST_LOCK_COLLECTION = 'admin_broadcast_locks';
 
 const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const UID_RE = /^[^/]{1,128}$/;
@@ -82,9 +85,35 @@ export function threadIdFor(uidA: string, uidB: string): string {
 
 export interface BroadcastRequest {
   recipientUids: string[];
+  /** Plain text: the whole message, or the text version of `html`. */
   text: string;
+  /** Sanitised rich text from the editor, null for a plain-text message. */
+  html: string | null;
   dryRun: boolean;
   requestId: string;
+}
+
+/**
+ * Rich text from the editor: sanitised here (never trust the client), plus its
+ * plain-text version for the inbox summary, the e-mail and older app versions.
+ * The 1000 characters count the visible text, like the editor's counter.
+ */
+function richMessage(raw: string): { text: string; html: string } {
+  if (raw.length > BROADCAST_HTML_MAX) {
+    throw new HttpsError('invalid-argument', 'Die Nachricht ist zu lang.');
+  }
+  const html = sanitizeBroadcastHtml(raw);
+  const visible = broadcastHtmlVisibleText(html);
+  if (!visible && !broadcastHtmlHasImage(html)) {
+    throw new HttpsError('invalid-argument', 'Die Nachricht ist leer.');
+  }
+  if (broadcastTextLength(visible) > BROADCAST_TEXT_MAX) {
+    throw new HttpsError(
+      'invalid-argument',
+      `Die Nachricht darf höchstens ${BROADCAST_TEXT_MAX} Zeichen lang sein.`
+    );
+  }
+  return { text: normalizeBroadcastText(broadcastHtmlToText(html)) || '[Bild]', html };
 }
 
 /**
@@ -111,19 +140,25 @@ export function validateBroadcastRequest(raw: unknown): BroadcastRequest {
       `Höchstens ${BROADCAST_MAX_RECIPIENTS} Empfänger:innen pro Nachricht.`
     );
   }
-  const text = normalizeBroadcastText(data.text);
-  if (!text) throw new HttpsError('invalid-argument', 'Die Nachricht ist leer.');
-  if (broadcastTextLength(text) > BROADCAST_TEXT_MAX) {
-    throw new HttpsError(
-      'invalid-argument',
-      `Die Nachricht darf höchstens ${BROADCAST_TEXT_MAX} Zeichen lang sein.`
-    );
+  let text: string;
+  let html: string | null = null;
+  if (typeof data.html === 'string' && data.html.trim()) {
+    ({ text, html } = richMessage(data.html));
+  } else {
+    text = normalizeBroadcastText(data.text);
+    if (!text) throw new HttpsError('invalid-argument', 'Die Nachricht ist leer.');
+    if (broadcastTextLength(text) > BROADCAST_TEXT_MAX) {
+      throw new HttpsError(
+        'invalid-argument',
+        `Die Nachricht darf höchstens ${BROADCAST_TEXT_MAX} Zeichen lang sein.`
+      );
+    }
   }
   const requestId = typeof data.requestId === 'string' ? data.requestId : '';
   if (!REQUEST_ID_RE.test(requestId)) {
     throw new HttpsError('invalid-argument', 'Die Anfrage ist ungültig. Bitte lade die Seite neu.');
   }
-  return { recipientUids: uids, text, dryRun: data.dryRun === true, requestId };
+  return { recipientUids: uids, text, html, dryRun: data.dryRun === true, requestId };
 }
 
 /** Log id: one admin + her request id, so a double click finds the first send. */
@@ -159,23 +194,6 @@ export function broadcastRefusal(sender: BroadcastSender): string | null {
     return 'Dein Konto ist im Chat gerade stummgeschaltet und kann keine Nachrichten senden.';
   }
   return null;
-}
-
-/** Milliseconds until the admin may send the next Sammelnachricht, 0 = now. */
-export function broadcastWaitMs(
-  lastSentAtMs: number | null,
-  nowMs: number,
-  cooldownMs: number = BROADCAST_COOLDOWN_MS
-): number {
-  if (lastSentAtMs === null) return 0;
-  return Math.max(0, lastSentAtMs + cooldownMs - nowMs);
-}
-
-export function broadcastWaitMessage(waitMs: number): string {
-  const minutes = Math.max(1, Math.ceil(waitMs / 60000));
-  return `Du kannst nur alle 10 Minuten eine Sammelnachricht senden. Bitte warte noch ${minutes} ${
-    minutes === 1 ? 'Minute' : 'Minuten'
-  }.`;
 }
 
 export function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -220,11 +238,23 @@ export function threadWrite(
   };
 }
 
+/**
+ * The message doc. `html` (sanitised rich text) only exists on Sammelnachrichten:
+ * the Postfach shows it instead of `text` when the message also has a
+ * broadcastId, which only this function can write (clients may not, rules).
+ */
 export function messageWrite(
   senderUid: string,
   text: string,
   broadcastId: string,
-  now: unknown
+  now: unknown,
+  html: string | null = null
 ): Record<string, unknown> {
-  return { text, authorUid: senderUid, createdAt: now, broadcastId };
+  return {
+    text,
+    authorUid: senderUid,
+    createdAt: now,
+    broadcastId,
+    ...(html ? { html } : {}),
+  };
 }

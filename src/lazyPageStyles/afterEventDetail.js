@@ -73,3 +73,7 @@ import '../pages/PreEntryPreviewPage.css';
 import '../pages/ImportPreviewPage.css';
 // ClaimEventsPage (also the claim banner in AdminPage and the hint in the event wizard)
 import '../components/EventClaim.css';
+
+// ChristmasPage (and its admin tab in AdminPage)
+import '../components/ChristmasTab.css';
+import '../pages/ChristmasPage.css';

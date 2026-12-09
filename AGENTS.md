@@ -203,8 +203,8 @@ two-line "read this when".
   consent / outreach mail (`importConsent*.ts`, `/vorschau/import/:token`, `/datenschutz-import`), the curator account script,
   or a public event path (JSON list, ICS, prerender/sitemap, Instagram) that must hide them.
 - Read `docs/push-notifications.md` ONLY when you touch Web Push (`public/push-sw.js`,
-  `src/lib/pushMessaging.js`, `functions/src/push.ts` / `pushRouting.ts`, `pushTokens`, the push
-  part of the profile) or set up the VAPID key.
+  `src/lib/pushMessaging.js`, `functions/src/push.ts` / `pushRouting.ts`, the push step in
+  `chat.ts`, `pushTokens`, the push part of the profile) or set up the VAPID key.
 - Read `docs/event-import.md` ONLY when you touch curated/imported events: the `import_*`
   collections, `events.curation`, `eventImport.ts` / `eventImport.js`, the claim
   (`eventImportClaim.ts`, `/uebernehmen`, "Meine Events" banner, wizard hint), the preview /
@@ -224,7 +224,8 @@ without login, candle on calendar cards for new messages). The Kerzenraum behave
 Lagerfeuer (send, delete, report, reactions, `@mentions`, older messages, member card), except
 presence. Mentions are opt-in in the profile, bell in the header; not in the Postfach. New Postfach
 messages (max. 1 per conversation/hour) and Event Chat messages to the organizer (max. 1 per day) send
-an e-mail with excerpt (`chatMailNotify.ts`, switches in the profile).
+an e-mail with excerpt (`chatMailNotify.ts`, switches in the profile). Private messages, mentions and
+Event Chat messages to the organizer can also come as Web Push (`docs/push-notifications.md`).
 Read `docs/chat.md` ONLY when you touch the chat or Kerzenraum, its rules (`chat_*`, `event_chats`), `functions/src/chat.ts`
 or the chat section of the privacy policy.
 

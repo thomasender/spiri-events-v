@@ -57,6 +57,7 @@ export const RESERVED_USERNAMES = new Set([
   'uebernehmen',
   // Profile of the system account "Dein Tribe" (pre-entered events, Trello 6afb1116).
   'dein-tribe',
+  'weihnachtsfeier',
   'login-anleitungen',
   'api',
   'static',

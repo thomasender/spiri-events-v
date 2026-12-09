@@ -626,3 +626,28 @@ describe('EventFormWizard — Enddatum only behind "Mehrtägiges Event" (ZpiR4tU
     expect(document.getElementById('endDate')).not.toBeNull();
   });
 });
+
+describe('EventFormWizard — end time can be cleared again (5q0XZ7dJ)', () => {
+  it('lets the user empty the end time field itself, without a remove button', () => {
+    seedDraft({
+      currentStep: 3,
+      formData: { endTime: '12:00', endDate: '', recurrence: 'none', recurrenceEndDate: '' },
+    });
+    renderWizard();
+
+    const input = document.getElementById('endTime') as HTMLInputElement;
+    // A plain text field: native time pickers on phones cannot be emptied.
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('12:00');
+    expect(screen.queryByText('Endzeit entfernen')).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '12:0' } });
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('');
+
+    fireEvent.change(input, { target: { value: '1930' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('19:30');
+  });
+});

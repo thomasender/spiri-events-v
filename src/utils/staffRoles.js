@@ -120,6 +120,7 @@ export const ADMIN_TABS = [
   'about',
   'faq',
   'vorab',
+  'weihnachtsfeier',
 ];
 const MODERATOR_TABS = [
   'events',

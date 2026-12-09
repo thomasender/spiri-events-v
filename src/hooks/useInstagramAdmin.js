@@ -197,6 +197,7 @@ function toOutdatedPost(d) {
     permalink: data.permalink || null,
     outdatedFields: Array.isArray(data.outdatedFields) ? data.outdatedFields : [],
     suggestedCaption: data.suggestedCaption || '',
+    pendingUpdateComment: data.pendingUpdateComment || '',
     outdatedAt: toDate(data.outdatedAt),
   };
 }

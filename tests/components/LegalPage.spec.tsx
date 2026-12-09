@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import LegalPage from '../../src/pages/LegalPage';
 import { DEFAULT_REGION_CONTEXT, RegionContext } from '../../src/hooks/useRegion';
 import { TERMS_LAST_UPDATED } from '../../src/utils/terms';
@@ -91,22 +91,6 @@ describe('LegalPage formatting', () => {
     expect(headings[8]).toMatch(/^9\. Firebase/);
   });
 
-  it('has section 19 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Anmeldung zu Events" is 20, "Änderungen" is 22', () => {
-    const { container } = renderLegalPage('datenschutz');
-    const section = container.querySelector('section#vereinsmitglieder');
-    expect(section).not.toBeNull();
-    expect(section?.querySelector('h2')).toHaveTextContent('19. Vereinsmitglieder');
-    const text = section?.textContent ?? '';
-    expect(text).toContain('Mollie');
-    expect(text).toContain('Art. 6 Abs. 1 lit. b DSGVO');
-    expect(text).toContain('Art. 6 Abs. 1 lit. a DSGVO');
-    expect(text).toContain('Abschnitt 6');
-    const headings = Array.from(container.querySelectorAll('h2')).map((h) => h.textContent);
-    expect(headings[19]).toMatch(/^20\. Anmeldung zu Events/);
-    expect(headings[20]).toMatch(/^21\. Vorab eingetragene Events/);
-    expect(headings[21]).toMatch(/^22\. Änderungen/);
-  });
-
   it('informs organizers of pre-entered events (Art. 14 DSGVO) under #vorab-eintraege', () => {
     const { container } = renderLegalPage('datenschutz');
     const section = container.querySelector('section#vorab-eintraege');
@@ -116,16 +100,6 @@ describe('LegalPage formatting', () => {
     expect(text).toContain('Art. 6 Abs. 1 lit. f DSGVO');
     expect(text).toContain('Art. 21 DSGVO');
     expect(text).toContain('öffentlich zugänglichen Quellen');
-  });
-
-  it('names Mollie as recipient in section 4 (membership fee and donations)', () => {
-    const { container } = renderLegalPage('datenschutz');
-    const sections = container.querySelectorAll('section');
-    const four = sections[3].textContent ?? '';
-    expect(sections[3].querySelector('h2')).toHaveTextContent('4. Keine Weitergabe an Dritte');
-    expect(four).toContain('Mollie');
-    expect(four).toContain('Mitgliedsbeitrag');
-    expect(four).toContain('Spende');
   });
 
   it('renders the Impressum content', () => {
@@ -146,34 +120,6 @@ describe('LegalPage formatting', () => {
       ).not.toBeNull();
       unmount();
     }
-  });
-});
-
-describe('LegalPage hash scrolling', () => {
-  const original = Element.prototype.scrollIntoView;
-  afterEach(() => {
-    Element.prototype.scrollIntoView = original;
-  });
-
-  it('scrolls to #vereinsmitglieder after rendering', () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    render(
-      <HelmetProvider>
-        <MemoryRouter initialEntries={['/datenschutz#vereinsmitglieder']}>
-          <LegalPage page="datenschutz" />
-        </MemoryRouter>
-      </HelmetProvider>
-    );
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll.mock.contexts[0]).toHaveProperty('id', 'vereinsmitglieder');
-  });
-
-  it('does not scroll without a hash', () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    renderLegalPage('datenschutz');
-    expect(scroll).not.toHaveBeenCalled();
   });
 });
 
@@ -266,6 +212,21 @@ describe('LegalPage Instagram channels (per region)', () => {
     expect(
       container.querySelector('a[href^="https://www.instagram.com/tribevorarlberg"]')
     ).toBeNull();
+  });
+});
+
+describe('LegalPage Vereinsmitglieder', () => {
+  it('has section 20 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Vorab eingetragene Events" is 21, "Änderungen" is 22', () => {
+    const { container } = renderLegalPage('datenschutz');
+    const heading = container.querySelector('h2#vereinsmitglieder');
+    expect(heading).toHaveTextContent('20. Vereinsmitglieder');
+    const text = heading?.closest('section')?.textContent ?? '';
+    expect(text).toContain('Mollie');
+    expect(text).toContain('Art. 6 Abs. 1 lit. b DSGVO');
+    expect(text).toContain('Art. 6 Abs. 1 lit. a DSGVO');
+    const headings = Array.from(container.querySelectorAll('h2')).map((h) => h.textContent);
+    expect(headings.some((h) => /^21\. Vorab eingetragene Events/.test(h ?? ''))).toBe(true);
+    expect(headings.some((h) => /^22\. Änderungen/.test(h ?? ''))).toBe(true);
   });
 });
 

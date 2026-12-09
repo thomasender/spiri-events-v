@@ -6,6 +6,7 @@ import {
   dmSnippet,
   isThreadUnread,
   otherUid,
+  richBroadcastHtml,
   threadIdFor,
 } from '../../src/utils/messenger';
 
@@ -66,5 +67,17 @@ describe('buildReportExcerpt', () => {
     }));
     const out = buildReportExcerpt(msgs, (u: string) => (u === 'a' ? 'Anna' : 'Bob'), 3);
     expect(out).toBe('Anna: m7\nBob: m8\nAnna: m9');
+  });
+});
+
+describe('richBroadcastHtml', () => {
+  it('shows formatted text only for a Sammelnachricht (broadcastId only the server can write)', () => {
+    expect(richBroadcastHtml({ text: 'x', html: '<p><b>x</b></p>', broadcastId: 'a_r' })).toBe(
+      '<p><b>x</b></p>'
+    );
+    expect(richBroadcastHtml({ text: 'x', html: '<p><b>x</b></p>' })).toBeNull();
+    expect(richBroadcastHtml({ text: 'x', broadcastId: 'a_r' })).toBeNull();
+    expect(richBroadcastHtml({ text: 'x', html: 3, broadcastId: 'a_r' })).toBeNull();
+    expect(richBroadcastHtml(null)).toBeNull();
   });
 });

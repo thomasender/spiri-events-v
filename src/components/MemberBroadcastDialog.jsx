@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { callable } from '../lib/firebase';
-import { chatTextLength, validateChatText } from '../utils/chat';
+import { uploadBroadcastImage } from '../lib/imageUpload';
+import { useAuth } from '../hooks/useAuth';
 import { DM_MAX_LENGTH } from '../utils/messenger';
 import { broadcastSkipLines } from '../utils/members';
+import { getPlainTextLength, sanitizeHtml, stripHtml } from '../utils/sanitize';
+import RichTextEditorLazy from './RichTextEditorLazy';
+import RichTextView from './RichTextView';
 
 function newRequestId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -28,30 +32,47 @@ function members(n) {
   return `${n} ${n === 1 ? 'Mitglied' : 'Mitglieder'}`;
 }
 
-// Super-Admin only: one text to many members, each as a private message from
-// the admin's own account (adminSendBroadcastDm). Steps: write -> check
-// (dryRun counts) -> send -> result. One request id per dialog, so a double
-// click or a retry never sends twice.
+// Whether the editor's HTML has something to send: text or at least one picture.
+export function broadcastHasContent(html) {
+  const clean = sanitizeHtml(html);
+  return stripHtml(clean).trim() !== '' || /<img\b/i.test(clean);
+}
+
+// Super-Admin only: one formatted text (bold, lists, links, pictures) to many
+// members, each as a private message from the admin's own account
+// (adminSendBroadcastDm; the server sanitises the HTML again). Steps: write ->
+// check (dryRun counts) -> send -> result. One request id per dialog, so a
+// double click or a retry never sends twice. No time limit between two sends.
 export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onClose }) {
-  const [text, setText] = useState('');
+  const { user } = useAuth();
+  const [html, setHtml] = useState('');
   const [step, setStep] = useState('compose');
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [requestId] = useState(newRequestId);
-  const length = chatTextLength(text);
+  const length = getPlainTextLength(html);
+  const hasContent = broadcastHasContent(html);
 
   const call = (dryRun) =>
-    callable('adminSendBroadcastDm')({ recipientUids, text, dryRun, requestId }).then(
-      (r) => r.data
-    );
+    callable('adminSendBroadcastDm')({
+      recipientUids,
+      html,
+      // Plain-text version for older servers; the server derives its own from the HTML.
+      text: stripHtml(html),
+      dryRun,
+      requestId,
+    }).then((r) => r.data);
 
   const check = async () => {
     setError(null);
-    const checked = validateChatText(text, DM_MAX_LENGTH);
-    if (!checked.ok) {
-      setError(checked.error);
+    if (!hasContent) {
+      setError('Die Nachricht ist leer.');
+      return;
+    }
+    if (length > DM_MAX_LENGTH) {
+      setError(`Die Nachricht darf höchstens ${DM_MAX_LENGTH} Zeichen lang sein.`);
       return;
     }
     setBusy(true);
@@ -81,7 +102,6 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
   };
 
   const skipLines = broadcastSkipLines((step === 'done' ? result : preview)?.skipReasons);
-  const waitMinutes = preview?.waitMs > 0 ? Math.ceil(preview.waitMs / 60000) : 0;
 
   return (
     <div className="members-dialog-backdrop" role="presentation">
@@ -101,27 +121,15 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
 
         {step === 'compose' && (
           <>
-            <label>
-              Nachricht
-              <textarea
-                rows={6}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                data-testid="member-broadcast-text"
-              />
-            </label>
-            <p
-              className={`members-broadcast-counter${length > DM_MAX_LENGTH ? ' is-over' : ''}`}
-              data-testid="member-broadcast-counter"
-            >
-              {length} / {DM_MAX_LENGTH} Zeichen
-            </p>
-            {text.trim() && (
-              <div className="members-broadcast-preview" aria-label="Vorschau">
-                <span className="members-broadcast-preview-label">Vorschau</span>
-                <p>{text.trim()}</p>
-              </div>
-            )}
+            <span className="members-broadcast-label">Nachricht</span>
+            <RichTextEditorLazy
+              value={html}
+              onChange={setHtml}
+              placeholder="Deine Nachricht an die Mitglieder…"
+              maxLength={DM_MAX_LENGTH}
+              testId="member-broadcast-text"
+              uploadImage={(file) => uploadBroadcastImage(file, user?.uid)}
+            />
           </>
         )}
 
@@ -129,7 +137,7 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
           <>
             <div className="members-broadcast-preview" aria-label="Vorschau">
               <span className="members-broadcast-preview-label">Vorschau</span>
-              <p>{text.trim()}</p>
+              <RichTextView html={html} />
             </div>
             <p data-testid="member-broadcast-summary">
               Wird an <strong>{members(preview.sent)}</strong> gesendet
@@ -141,12 +149,6 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-            )}
-            {waitMinutes > 0 && (
-              <p className="members-error" role="alert">
-                Du kannst nur alle 10 Minuten eine Sammelnachricht senden. Bitte warte noch{' '}
-                {waitMinutes} {waitMinutes === 1 ? 'Minute' : 'Minuten'}.
-              </p>
             )}
           </>
         )}
@@ -177,7 +179,7 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
                 type="button"
                 className="btn btn-primary"
                 onClick={check}
-                disabled={busy || !text.trim() || length > DM_MAX_LENGTH}
+                disabled={busy || !hasContent || length > DM_MAX_LENGTH}
               >
                 Weiter
               </button>
@@ -197,7 +199,7 @@ export default function MemberBroadcastDialog({ recipientUids, sourceLabel, onCl
                 type="button"
                 className="btn btn-primary"
                 onClick={send}
-                disabled={busy || !preview || preview.sent === 0 || waitMinutes > 0}
+                disabled={busy || !preview || preview.sent === 0}
               >
                 Jetzt an {members(preview?.sent ?? 0)} senden
               </button>

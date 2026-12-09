@@ -30,8 +30,8 @@ vi.mock('../../src/components/EventsSection', () => ({
 
 function makeDemoEvents(
   count = 6,
-  year = new Date().getFullYear(),
-  month = new Date().getMonth() + 2
+  year = nextMonth().getFullYear(),
+  month = nextMonth().getMonth() + 1
 ) {
   const events = [];
   const monthStr = String(month).padStart(2, '0');

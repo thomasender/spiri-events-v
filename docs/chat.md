@@ -214,6 +214,11 @@ Lagerfeuer per active region (above); per-district fires were discussed and drop
   `notifyOnEventChat` is off (profile, default on, switch only visible while the chat is open), when
   the organizer blocked the author in the Postfach, for muted/banned authors, deleted/disabled
   accounts or events that are not approved. Presence is not a criterion.
+- **Push to the organizer** (Trello 6b06b9d4, same trigger, `eventChatPush`): the same checks
+  without the mail switch (`decideEventChatDelivery`), switch `pushOnEventChat` ("Chat zu meinem
+  Event", default on), at most one per event in 15 minutes, runs before the mail. Text: "Neue
+  Nachricht im Event Chat" / "<Name> hat zu „<Titel>“ geschrieben." (no message text).
+  `docs/push-notifications.md`.
 - **Not built, on purpose:** presence ("who is here"). A heartbeat plus a listener per event would
   cost reads for every open event page and gives little for a room that is mostly a message board.
   `useChat` and `useCandleRoom` are still two hooks (no shared abstraction), so the Lagerfeuer cannot regress.
@@ -248,6 +253,10 @@ fromName, excerpt, read, createdAt }`. Only the server creates them (rules: no c
   flag (`off`: nobody, `admins`: only admins). The owner reads, sets `read: true` (nothing else may
   change) and deletes. The document id is the message id, so a retry does not duplicate. No e-mail
   for mentions (decision of the product owner; the organizer mail below is a separate thing).
+  **Push** (Trello 6b06b9d4): right after the bell notice, per person, switch `pushOnMention`
+  ("Markierungen", default on), not rate-limited, not when the person blocked the author, the
+  author is muted or the account is disabled; "<Name> hat dich erwähnt" / "Im Lagerfeuer" or "Im
+  Event Chat zu „<Titel>“", link like the bell (`mentionPush`, `docs/push-notifications.md`).
 - **Bell:** `MentionBell` next to the Postfach in the header (row in the phone menu), fed by
   `useMentionNotifications` (latest 20 + unread count). A click opens `/chat#msg-<id>` or
   `/event/<slug>#msg-<id>`; `useMessageJump` scrolls to the message and highlights it. A message
@@ -255,7 +264,7 @@ fromName, excerpt, read, createdAt }`. Only the server creates them (rules: no c
 - **Purge:** `purgeChatMessages` deletes mention notifications older than 10 days
   (`collectionGroup('mentions')`, single-field index override); account deletion removes the
   `users/{uid}/mentions` subcollection.
-- Not built: e-mail or push for mentions, `@everyone`, mentions in reports.
+- Not built: e-mail for mentions, `@everyone`, mentions in reports.
 
 ## Server (`functions/src/chat.ts`, pure logic in `chatLogic.ts`)
 
@@ -273,5 +282,5 @@ Datenschutzerklärung Abschnitt 14 (+ 2, 3, 4 and 5); the Kerzenraum has its own
 
 ## Not built (ideas)
 
-Push, e-mail for the Lagerfeuer or for mentions. Presence would need a
-heartbeat doc or Realtime Database; Firestore alone is a poor fit.
+Push or e-mail for every Lagerfeuer message (only mentions are pushed), e-mail for mentions.
+Presence would need a heartbeat doc or Realtime Database; Firestore alone is a poor fit.

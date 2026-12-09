@@ -2,15 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  BROADCAST_COOLDOWN_MS,
   BROADCAST_MAX_RECIPIENTS,
   BROADCAST_PACKET_SIZE,
   BROADCAST_TEXT_MAX,
   broadcastDocId,
   broadcastRefusal,
   broadcastTextLength,
-  broadcastWaitMessage,
-  broadcastWaitMs,
   chunk,
   countReasons,
   dmSnippet,
@@ -49,6 +46,7 @@ describe('validateBroadcastRequest', () => {
     expect(validateBroadcastRequest(ok)).toEqual({
       recipientUids: ['a', 'b'],
       text: 'Hallo\nihr',
+      html: null,
       dryRun: false,
       requestId: REQ,
     });
@@ -80,6 +78,45 @@ describe('validateBroadcastRequest', () => {
       500
     );
     expect(validateBroadcastRequest({ ...ok, text: '🎉'.repeat(1000) }).text).toHaveLength(2000);
+  });
+});
+
+describe('validateBroadcastRequest: formatted text', () => {
+  const ok = { recipientUids: ['a'], requestId: REQ };
+  const IMG = 'https://firebasestorage.googleapis.com/v0/b/x/o/users%2Fa%2Fbroadcast%2F1.jpg';
+
+  it('keeps the formatting and derives the plain text from the sanitised html', () => {
+    const req = validateBroadcastRequest({
+      ...ok,
+      html: '<p>Hallo <b>ihr</b></p><ul><li><p>eins</p></li><li><p>zwei</p></li></ul>',
+    });
+    expect(req.html).toBe(
+      '<p>Hallo <strong>ihr</strong></p><ul><li><p>eins</p></li><li><p>zwei</p></li></ul>'
+    );
+    expect(req.text).toBe('Hallo ihr\n\n• eins\n• zwei');
+  });
+
+  it('a picture alone is a message; its plain text is a marker', () => {
+    const req = validateBroadcastRequest({ ...ok, html: `<p><img src="${IMG}" alt="Foto"></p>` });
+    expect(req.html).toBe(`<p><img src="${IMG}" alt="Foto"></p>`);
+    expect(req.text).toBe('[Bild]');
+  });
+
+  it('counts the visible characters, not the markup', () => {
+    const html = `<p><strong>${'x'.repeat(1000)}</strong></p>`;
+    expect(validateBroadcastRequest({ ...ok, html }).html).toBe(html);
+    expect(() => validateBroadcastRequest({ ...ok, html: `<p>${'x'.repeat(1001)}</p>` })).toThrow(
+      'höchstens 1000'
+    );
+  });
+
+  it('refuses html that is empty once cleaned (e.g. only a foreign picture or a script)', () => {
+    expect(() =>
+      validateBroadcastRequest({ ...ok, html: '<p><img src="https://evil.example/x.png"></p>' })
+    ).toThrow('leer');
+    expect(() => validateBroadcastRequest({ ...ok, html: '<script>alert(1)</script>' })).toThrow(
+      'leer'
+    );
   });
 });
 
@@ -117,16 +154,7 @@ describe('broadcastRefusal', () => {
   });
 });
 
-describe('throttle, packets and counters', () => {
-  it('one Sammelnachricht every 10 minutes', () => {
-    const t = 1_000_000_000;
-    expect(broadcastWaitMs(null, t)).toBe(0);
-    expect(broadcastWaitMs(t, t + 60_000)).toBe(BROADCAST_COOLDOWN_MS - 60_000);
-    expect(broadcastWaitMs(t, t + BROADCAST_COOLDOWN_MS)).toBe(0);
-    expect(broadcastWaitMessage(9 * 60_000 + 1)).toContain('10 Minuten');
-    expect(broadcastWaitMessage(30_000)).toContain('1 Minute.');
-  });
-
+describe('packets and counters', () => {
   it('packets stay under the 500-writes limit of a batch (two writes per recipient)', () => {
     expect(BROADCAST_PACKET_SIZE * 2).toBeLessThanOrEqual(500);
     const parts = chunk(
@@ -184,16 +212,21 @@ describe('thread and message writes match the Postfach client', () => {
       broadcastId: 'zed_req',
     });
   });
+
+  it('a formatted message also carries its html', () => {
+    expect(messageWrite('zed', 'Hallo', 'zed_req', NOW, '<p><em>Hallo</em></p>')).toMatchObject({
+      text: 'Hallo',
+      html: '<p><em>Hallo</em></p>',
+    });
+  });
 });
 
 // In-memory deps: records claims, packets and the final log.
-function world(
-  over: Partial<{ role: string | null; mode: unknown; lastSentAt: number | null }> = {}
-) {
+function world(over: Partial<{ role: string | null; mode: unknown }> = {}) {
   const now = 5_000_000_000;
   const logs = new Map<string, BroadcastResult | null>();
-  let lockAt: number | null = over.lastSentAt ?? null;
   const packets: { uid: string; threadExists: boolean }[][] = [];
+  const messages: { text: string; html: string | null }[] = [];
   const finished: BroadcastResult[] = [];
   const active = { email: 'x@y.at', disabled: false, emailVerified: true };
   const recipients: Record<string, RecipientState> = {
@@ -210,24 +243,21 @@ function world(
     readSender: async () => ({ account: { disabled: false, emailVerified: true }, banned: false }),
     readRecipients: async (_s, uids) =>
       new Map(uids.filter((u) => recipients[u]).map((u) => [u, recipients[u]])),
-    readLastSentAt: async () => lockAt,
-    claim: async (docId, _record, nowMs): Promise<ClaimOutcome> => {
+    claim: async (docId): Promise<ClaimOutcome> => {
       if (logs.has(docId)) return { status: 'duplicate', result: logs.get(docId) ?? null };
-      const waitMs = broadcastWaitMs(lockAt, nowMs);
-      if (waitMs > 0) return { status: 'wait', waitMs };
       logs.set(docId, null);
-      lockAt = nowMs;
       return { status: 'claimed' };
     },
-    writePacket: async (_s, packet) => {
+    writePacket: async (_s, packet, message) => {
       packets.push(packet);
+      messages.push(message);
     },
     finish: async (docId, _s, result) => {
       logs.set(docId, result);
       finished.push(result);
     },
   };
-  return { deps, packets, finished, now, expireLock: () => (lockAt = now - BROADCAST_COOLDOWN_MS) };
+  return { deps, packets, messages, finished, now };
 }
 
 const call = (data: Record<string, unknown>, uid = 'admin') => ({
@@ -268,7 +298,6 @@ describe('sendBroadcastHandler', () => {
       sent: 2,
       skipped: 4,
       skipReasons: { no_direct_messages: 1, blocked: 1, self: 1, recipient_inactive: 1 },
-      waitMs: 0,
     });
     expect(w.packets).toEqual([]);
     expect(w.finished).toEqual([]);
@@ -301,23 +330,28 @@ describe('sendBroadcastHandler', () => {
     expect(second).toEqual({ ...first, alreadyProcessed: true });
   });
 
-  it('a second Sammelnachricht within 10 minutes is refused, afterwards allowed', async () => {
+  it('no time limit: a second Sammelnachricht right after the first goes out too', async () => {
     const w = world();
     await sendBroadcastHandler(call({}), w.deps);
-    const dry = await sendBroadcastHandler(
-      call({ dryRun: true, requestId: 'req-other-1' }),
-      w.deps
-    );
-    expect(dry.waitMs).toBe(BROADCAST_COOLDOWN_MS);
-    await expect(sendBroadcastHandler(call({ requestId: 'req-other-1' }), w.deps)).rejects.toThrow(
-      'alle 10 Minuten'
-    );
-    w.expireLock();
+    await expect(
+      sendBroadcastHandler(call({ requestId: 'req-other-1' }), w.deps)
+    ).resolves.toMatchObject({ sent: 2 });
     await expect(
       sendBroadcastHandler(call({ requestId: 'req-other-2' }), w.deps)
-    ).resolves.toMatchObject({
-      sent: 2,
-    });
+    ).resolves.toMatchObject({ sent: 2 });
+    expect(w.packets).toHaveLength(3);
+  });
+
+  it('a formatted message is sanitised on the server and sent with its plain-text version', async () => {
+    const w = world();
+    await sendBroadcastHandler(
+      call({
+        text: 'ignored',
+        html: '<p><strong>Neu</strong> <a href="javascript:alert(1)">hier</a></p><script>x()</script>',
+      }),
+      w.deps
+    );
+    expect(w.messages).toEqual([{ text: 'Neu hier', html: '<p><strong>Neu</strong> hier</p>' }]);
   });
 
   it('refuses a send when nobody can receive it', async () => {

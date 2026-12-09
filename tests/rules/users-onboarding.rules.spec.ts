@@ -447,10 +447,24 @@ describe('push switches and tokens', () => {
       })
     );
     await assertFails(updateDoc(doc(db, 'users/alice'), { pushOnEventStatus: 'yes' }));
+    // Chat topics (Trello 6b06b9d4).
+    await assertSucceeds(
+      updateDoc(doc(db, 'users/alice'), {
+        pushOnDirectMessage: false,
+        pushOnMention: true,
+        pushOnEventChat: false,
+      })
+    );
+    await assertFails(updateDoc(doc(db, 'users/alice'), { pushOnDirectMessage: 'no' }));
+    await assertFails(updateDoc(doc(db, 'users/alice'), { pushOnMention: 1 }));
+    await assertFails(updateDoc(doc(db, 'users/alice'), { pushOnEventChat: null }));
     await assertSucceeds(
       setDoc(doc(env.authenticatedContext('carol').firestore(), 'users/carol'), {
         ...base,
         pushOnReviewMessage: true,
+        pushOnDirectMessage: true,
+        pushOnMention: false,
+        pushOnEventChat: true,
       })
     );
   });

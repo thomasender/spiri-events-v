@@ -40,7 +40,11 @@ import { ALLOWED_ORIGINS } from './allowedOrigins';
 import { DEFAULT_REGION_ID, resolveRegionId } from './regions';
 import { isValidRegionId, type BackfillResult } from './instagram/instagramRegionAccounts';
 import { resolveCredentialsForRegion, runRegionBackfill } from './instagramRegionStore';
-import { canResolveOutdatedPost } from './instagram/instagramPostUpdate';
+import {
+  canResolveOutdatedPost,
+  postPendingUpdateComment,
+  type FeedPostState,
+} from './instagram/instagramPostUpdate';
 import { parseStaffRole, readRoleDoc } from './staffRoles';
 
 if (getApps().length === 0) {
@@ -372,7 +376,12 @@ export const adminPostDailyStory = onCall(
 // so the feed post is no longer outdated. Super-Admins, and moderators of the
 // post's region (Trello 6af4ca87).
 export const markInstagramPostUpdated = onCall(
-  { region: 'europe-west3', cors: ALLOWED_ORIGINS, ...appCheckOptions() },
+  {
+    region: 'europe-west3',
+    cors: ALLOWED_ORIGINS,
+    secrets: [IG_ACCESS_TOKEN, IG_USER_ID],
+    ...appCheckOptions(),
+  },
   async (request): Promise<{ outcome: 'updated' | 'unchanged' }> => {
     logMissingAppCheck('markInstagramPostUpdated', request);
     const uid = request.auth?.uid;
@@ -387,15 +396,52 @@ export const markInstagramPostUpdated = onCall(
         throw new HttpsError('permission-denied', 'Not allowed for this region.');
       }
       if (snap.get('outdated') !== true) return { outcome: 'unchanged' };
+      // Only now (caption fixed by hand) the followers get the update comment
+      // for a new date, time, place or a cancellation (Trello Ug1DbaV3).
+      const db = getFirestore();
+      const commentOutcome = await postPendingUpdateComment(
+        {
+          claimCommentKey(postId, key) {
+            return db.runTransaction(async (tx) => {
+              const postRef = db.collection('instagram_posts').doc(postId);
+              const postSnap = await tx.get(postRef);
+              if (postSnap.get('lastUpdateCommentKey') === key) return false;
+              tx.update(postRef, {
+                lastUpdateCommentKey: key,
+                lastUpdateCommentAt: FieldValue.serverTimestamp(),
+              });
+              return true;
+            });
+          },
+          async isEnabled() {
+            const settings = await db.doc('app_settings/instagram').get();
+            return settings.exists && settings.get('enabled') === true;
+          },
+          resolveCredentials: (regionId) =>
+            resolveCredentialsForRegion(db, regionId, {
+              accessToken: IG_ACCESS_TOKEN.value(),
+              userId: IG_USER_ID.value(),
+            }),
+          fetch,
+          log: (message, data) => logger.info(message, data),
+        },
+        `feed_${eventId}`,
+        (snap.data() ?? {}) as FeedPostState
+      ).catch((err: unknown) => {
+        logger.warn('Update comment failed', { eventId, error: String(err) });
+        return 'comment-failed' as const;
+      });
       await ref.update({
         outdated: false,
         outdatedFields: null,
         captionBaseline: null,
+        pendingUpdateComment: null,
+        pendingUpdateCommentKey: null,
         captionUpdatedBy: uid,
         captionUpdatedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      logger.info('Instagram post marked as updated', { eventId, uid });
+      logger.info('Instagram post marked as updated', { eventId, uid, commentOutcome });
       return { outcome: 'updated' };
     } catch (err) {
       return toHttpsError(err);
