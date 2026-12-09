@@ -109,7 +109,16 @@ function accountReason(
 ): ChatMailSkipReason | null {
   if (!author || author.disabled) return 'author_inactive';
   if (!recipient || recipient.disabled) return 'recipient_inactive';
-  if (!recipient.email) return 'recipient_no_email';
+  return null;
+}
+
+/** The mail-only part: the recipient's switch and an address to mail to. */
+function mailOnlyReason(
+  prefEnabled: boolean,
+  recipient: MailAccount | null
+): ChatMailSkipReason | null {
+  if (!prefEnabled) return 'opted_out';
+  if (!recipient?.email) return 'recipient_no_email';
   return null;
 }
 
@@ -132,13 +141,19 @@ export interface DmMailInput {
   recipient: MailAccount | null;
 }
 
-/** Whether a new private message may trigger a mail; the throttle is checked afterwards. */
-export function decideDmMail(input: DmMailInput): ChatMailDecision {
+/** Everything of DmMailInput but the mail switch: what a push needs as well. */
+export type DmDeliveryInput = Omit<DmMailInput, 'prefEnabled'>;
+
+/**
+ * Whether the recipient may be told about a new private message at all, by
+ * mail or push (Trello 6b06b9d4): flag, block, "keine Privatnachrichten",
+ * muted author, deleted/disabled or unverified accounts. Not the mail switch.
+ */
+export function decideDmDelivery(input: DmDeliveryInput): ChatMailDecision {
   if (input.mode !== 'all' && input.mode !== 'admins') return skip('flag_off');
   if (!input.recipientUid) return skip('invalid_thread');
   if (input.recipientUid === input.authorUid) return skip('self');
   if (!canReceiveChatMention(input.mode, input.recipientIsAdmin)) return skip('not_admin');
-  if (!input.prefEnabled) return skip('opted_out');
   if (typeof input.text !== 'string' || input.text.trim() === '') return skip('empty_text');
   if (input.blocked) return skip('blocked');
   if (!input.recipientAllowsDirectMessages) return skip('no_direct_messages');
@@ -148,6 +163,14 @@ export function decideDmMail(input: DmMailInput): ChatMailDecision {
   // The Postfach needs a verified address, so an unverified one could not open the link.
   if (input.recipient?.emailVerified !== true) return skip('recipient_unverified');
   return { send: true };
+}
+
+/** Whether a new private message may trigger a mail; the throttle is checked afterwards. */
+export function decideDmMail(input: DmMailInput): ChatMailDecision {
+  const delivery = decideDmDelivery(input);
+  if (!delivery.send) return delivery;
+  const mailOnly = mailOnlyReason(input.prefEnabled, input.recipient);
+  return mailOnly ? skip(mailOnly) : delivery;
 }
 
 export type BroadcastSkipReason =
@@ -208,20 +231,33 @@ export interface EventChatMailInput {
   organizer: MailAccount | null;
 }
 
-/** Whether a new Kerzenraum message may mail the organizer; the daily throttle comes after. */
-export function decideEventChatMail(input: EventChatMailInput): ChatMailDecision {
+/** Everything of EventChatMailInput but the mail switch: what a push needs as well. */
+export type EventChatDeliveryInput = Omit<EventChatMailInput, 'prefEnabled'>;
+
+/**
+ * Whether the organizer may be told about a new Kerzenraum message at all, by
+ * mail or push (Trello 6b06b9d4). Not the mail switch, no address needed.
+ */
+export function decideEventChatDelivery(input: EventChatDeliveryInput): ChatMailDecision {
   if (input.mode !== 'all' && input.mode !== 'admins') return skip('flag_off');
   if (!input.organizerUid) return skip('no_organizer');
   if (input.organizerUid === input.authorUid) return skip('author_is_organizer');
   if (input.eventStatus !== 'approved') return skip('event_not_approved');
   if (!canReceiveChatMention(input.mode, input.organizerIsAdmin)) return skip('not_admin');
-  if (!input.prefEnabled) return skip('opted_out');
   if (typeof input.text !== 'string' || input.text.trim() === '') return skip('empty_text');
   if (input.blocked) return skip('blocked');
   if (input.authorBanned) return skip('author_banned');
   const account = accountReason(input.author, input.organizer);
   if (account) return skip(account);
   return { send: true };
+}
+
+/** Whether a new Kerzenraum message may mail the organizer; the daily throttle comes after. */
+export function decideEventChatMail(input: EventChatMailInput): ChatMailDecision {
+  const delivery = decideEventChatDelivery(input);
+  if (!delivery.send) return delivery;
+  const mailOnly = mailOnlyReason(input.prefEnabled, input.organizer);
+  return mailOnly ? skip(mailOnly) : delivery;
 }
 
 /** A mute/ban is active while `until` lies in the future. */

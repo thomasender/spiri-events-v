@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
+  DM_PUSH_THROTTLE_MS,
+  EVENT_CHAT_PUSH_THROTTLE_MS,
   PUSH_THROTTLE_MS,
+  directMessagePush,
+  eventChatPush,
   filterUidsByPushPreference,
+  mentionPush,
+  type MentionPushInput,
   isPushThrottled,
   ownerReviewMessagePush,
   ownerStatusPush,
@@ -128,7 +134,8 @@ describe('ownerReviewMessagePush', () => {
       authorUid: 'jana',
     });
     expect(plan?.uids).toEqual(['owner']);
-    expect(plan?.prefKey).toBe('pushOnReviewMessage');
+    // One switch "Meine Events" for approval, rejection and questions.
+    expect(plan?.prefKey).toBe('pushOnEventStatus');
     expect(plan?.message.body).toBe('Das Team hat eine Frage zu „Klangreise“.');
     expect(JSON.stringify(plan)).not.toContain('0664');
   });
@@ -145,15 +152,16 @@ describe('ownerReviewMessagePush', () => {
 });
 
 describe('filterUidsByPushPreference', () => {
-  it('keeps only explicit opt-ins (default is off)', () => {
+  it('keeps the people with the topic on (member topics default on, team opt-in)', () => {
     const prefs = new Map([
-      ['anna', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushOnEventStatus: true }],
-      ['ben', { ...DEFAULT_NOTIFICATION_PREFERENCES }],
+      ['anna', { ...DEFAULT_NOTIFICATION_PREFERENCES }],
+      ['ben', { ...DEFAULT_NOTIFICATION_PREFERENCES, pushOnEventStatus: false }],
     ]);
     expect(filterUidsByPushPreference(['anna', 'ben', 'carl'], 'pushOnEventStatus', prefs)).toEqual(
       ['anna']
     );
-    expect(filterUidsByPushPreference(['anna'], 'pushOnReviewMessage', prefs)).toEqual([]);
+    expect(filterUidsByPushPreference(['anna'], 'pushOnMention', prefs)).toEqual(['anna']);
+    expect(filterUidsByPushPreference(['anna'], 'pushStaffReview', prefs)).toEqual([]);
   });
 });
 
@@ -238,7 +246,7 @@ describe('staffEditPush', () => {
     ).toEqual({
       uids: ['jana'],
       prefKey: 'pushStaffReview',
-      throttleEventId: 'ev1',
+      throttle: { key: 'ev1', windowMs: PUSH_THROTTLE_MS },
       message: {
         title: 'Update in Klärung',
         body: '„Klangreise“ wurde überarbeitet.',
@@ -283,7 +291,7 @@ describe('replyPushRecipient / staffReplyPush', () => {
       responsibleUid: 'jana',
     });
     expect(plan?.uids).toEqual(['jana']);
-    expect(plan?.throttleEventId).toBe('ev1');
+    expect(plan?.throttle).toEqual({ key: 'ev1', windowMs: PUSH_THROTTLE_MS });
     expect(plan?.message.body).toBe('Neue Antwort zu „Klangreise“.');
   });
 
@@ -307,5 +315,165 @@ describe('push rate limit', () => {
 
   it('keys the marker by event and person', () => {
     expect(pushThrottleDocId('ev1', 'jana')).toBe('ev1_jana');
+  });
+});
+
+describe('directMessagePush', () => {
+  const ok = { send: true } as const;
+
+  it('"Neue Nachricht von <Name>" to the other participant, without the text', () => {
+    expect(
+      directMessagePush({
+        decision: ok,
+        threadId: 'anna_ben',
+        recipientUid: 'ben',
+        authorUid: 'anna',
+        authorName: 'Anna Maria',
+      })
+    ).toEqual({
+      uids: ['ben'],
+      prefKey: 'pushOnDirectMessage',
+      throttle: { key: 'dm-anna_ben', windowMs: DM_PUSH_THROTTLE_MS },
+      message: {
+        title: 'Neue Nachricht von Anna Maria',
+        body: 'Tippe, um sie im Postfach zu lesen.',
+        link: '/postfach/anna',
+        tag: 'dm-anna_ben',
+      },
+    });
+    expect(DM_PUSH_THROTTLE_MS).toBe(5 * 60 * 1000);
+  });
+
+  it('falls back to "Jemand" and shortens long names', () => {
+    const plan = (authorName: string | null) =>
+      directMessagePush({
+        decision: ok,
+        threadId: 'anna_ben',
+        recipientUid: 'ben',
+        authorUid: 'anna',
+        authorName,
+      });
+    expect(plan(null)?.message.title).toBe('Neue Nachricht von Jemand');
+    expect(plan('  ')?.message.title).toBe('Neue Nachricht von Jemand');
+    expect(plan('A'.repeat(200))!.message.title.length).toBeLessThan(90);
+  });
+
+  it('nothing when the shared mail/push checks say no (block, no DMs, banned, ...)', () => {
+    for (const reason of ['blocked', 'no_direct_messages', 'author_banned', 'flag_off'] as const) {
+      expect(
+        directMessagePush({
+          decision: { send: false, reason },
+          threadId: 'anna_ben',
+          recipientUid: 'ben',
+          authorUid: 'anna',
+          authorName: 'Anna',
+        })
+      ).toBeNull();
+    }
+  });
+
+  it('never to the author herself or without recipient', () => {
+    const base = { decision: ok, threadId: 'anna_ben', authorUid: 'anna', authorName: 'A' };
+    expect(directMessagePush({ ...base, recipientUid: 'anna' })).toBeNull();
+    expect(directMessagePush({ ...base, recipientUid: null })).toBeNull();
+  });
+});
+
+describe('eventChatPush', () => {
+  const input = {
+    decision: { send: true } as const,
+    eventId: 'ev1',
+    organizerUid: 'host',
+    authorUid: 'guest',
+    authorName: 'Lena',
+    title: 'Klangreise',
+    slug: 'klangreise',
+  };
+
+  it('goes to the organizer, one per event in 15 minutes', () => {
+    expect(eventChatPush(input)).toEqual({
+      uids: ['host'],
+      prefKey: 'pushOnEventChat',
+      throttle: { key: 'event-chat-ev1', windowMs: EVENT_CHAT_PUSH_THROTTLE_MS },
+      message: {
+        title: 'Neue Nachricht im Event Chat',
+        body: 'Lena hat zu „Klangreise“ geschrieben.',
+        link: '/event/klangreise#kerzenraum',
+        tag: 'event-chat-ev1',
+      },
+    });
+    expect(EVENT_CHAT_PUSH_THROTTLE_MS).toBe(15 * 60 * 1000);
+  });
+
+  it('nothing for the organizer’s own message, without organizer or when the checks say no', () => {
+    expect(eventChatPush({ ...input, authorUid: 'host' })).toBeNull();
+    expect(eventChatPush({ ...input, organizerUid: null })).toBeNull();
+    expect(
+      eventChatPush({ ...input, decision: { send: false, reason: 'event_not_approved' } })
+    ).toBeNull();
+  });
+
+  it('links by id when the event has no slug', () => {
+    expect(eventChatPush({ ...input, slug: null })?.message.link).toBe('/event/ev1#kerzenraum');
+  });
+});
+
+describe('mentionPush', () => {
+  const lagerfeuer: MentionPushInput = {
+    kind: 'lagerfeuer',
+    targetUid: 'ben',
+    authorUid: 'anna',
+    authorName: 'Anna',
+    messageId: 'm1',
+    roomId: 'lagerfeuer',
+    blocked: false,
+    authorBanned: false,
+    targetActive: true,
+  };
+
+  it('Lagerfeuer: names the person and the room, links to the message, no rate limit', () => {
+    expect(mentionPush(lagerfeuer)).toEqual({
+      uids: ['ben'],
+      prefKey: 'pushOnMention',
+      message: {
+        title: 'Anna hat dich erwähnt',
+        body: 'Im Lagerfeuer. Tippe, um die Nachricht zu sehen.',
+        link: '/chat?raum=lagerfeuer#msg-m1',
+        tag: 'mention-lagerfeuer',
+      },
+    });
+  });
+
+  it('Event Chat: names the event and shares the tag with the organizer push', () => {
+    const plan = mentionPush({
+      ...lagerfeuer,
+      kind: 'event',
+      roomId: null,
+      eventId: 'ev1',
+      eventSlug: 'klangreise',
+      eventTitle: 'Klangreise',
+    });
+    expect(plan?.message.body).toBe(
+      'Im Event Chat zu „Klangreise“. Tippe, um die Nachricht zu sehen.'
+    );
+    expect(plan?.message.link).toBe('/event/klangreise#msg-m1');
+    expect(plan?.message.tag).toBe('event-chat-ev1');
+  });
+
+  it('the Weihnachtsfeier room has its own page', () => {
+    const plan = mentionPush({
+      ...lagerfeuer,
+      kind: 'event',
+      roomId: null,
+      eventId: 'weihnachtsfeier',
+    });
+    expect(plan?.message.link).toBe('/weihnachtsfeier#msg-m1');
+  });
+
+  it('nothing for the author, a block, a muted author or an inactive account', () => {
+    expect(mentionPush({ ...lagerfeuer, targetUid: 'anna' })).toBeNull();
+    expect(mentionPush({ ...lagerfeuer, blocked: true })).toBeNull();
+    expect(mentionPush({ ...lagerfeuer, authorBanned: true })).toBeNull();
+    expect(mentionPush({ ...lagerfeuer, targetActive: false })).toBeNull();
   });
 });

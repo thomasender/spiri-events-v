@@ -30,7 +30,7 @@ if (getApps().length === 0) {
 }
 
 export const PUSH_TOKENS_SUBCOLLECTION = 'pushTokens';
-/** Rate-limit markers `{eventId}_{uid}` = { at, expireAt }; server-only (no rule matches). */
+/** Rate-limit markers `{key}_{uid}` = { at, expireAt }; server-only (no rule matches). */
 export const PUSH_THROTTLE_COLLECTION = 'push_throttle';
 
 /** FCM's limit for one sendEachForMulticast call. */
@@ -159,24 +159,25 @@ export interface PushPlanDeps {
   loadPreferences: (uids: string[]) => Promise<Map<string, NotificationPreferenceMap>>;
   push: PushDeps;
   /**
-   * Rate limit: true = this person may get a push for this event now (and the
-   * time is recorded), false = one went out within PUSH_THROTTLE_MS.
+   * Rate limit: true = this person may get a push for this key now (and the
+   * time is recorded), false = one went out within `windowMs`.
    */
-  claimThrottle: (eventId: string, uid: string, nowMs: number) => Promise<boolean>;
+  claimThrottle: (key: string, uid: string, nowMs: number, windowMs: number) => Promise<boolean>;
 }
 
-/** Transaction on push_throttle/{eventId}_{uid}: read the last push, record this one. */
+/** Transaction on push_throttle/{key}_{uid}: read the last push, record this one. */
 async function claimFirestoreThrottle(
-  eventId: string,
+  key: string,
   uid: string,
-  nowMs: number
+  nowMs: number,
+  windowMs: number
 ): Promise<boolean> {
   const db = getFirestore();
-  const ref = db.collection(PUSH_THROTTLE_COLLECTION).doc(pushThrottleDocId(eventId, uid));
+  const ref = db.collection(PUSH_THROTTLE_COLLECTION).doc(pushThrottleDocId(key, uid));
   return db.runTransaction(async (tx) => {
     const at = (await tx.get(ref)).get('at');
     const lastMs = at instanceof Timestamp ? at.toMillis() : null;
-    if (isPushThrottled(lastMs, nowMs)) return false;
+    if (isPushThrottled(lastMs, nowMs, windowMs)) return false;
     tx.set(ref, {
       at: Timestamp.fromMillis(nowMs),
       // For a Firestore TTL policy on `expireAt`, if one is ever set up; harmless without.
@@ -192,18 +193,18 @@ const defaultPlanDeps = (): PushPlanDeps => ({
   claimThrottle: claimFirestoreThrottle,
 });
 
-/** Keeps the uids not rate-limited for this event (all of them when the plan has no limit). */
+/** Keeps the uids not rate-limited for this key (all of them when the plan has no limit). */
 async function applyThrottle(
   plan: PushPlan,
   uids: string[],
   deps: PushPlanDeps,
   nowMs: number
 ): Promise<string[]> {
-  const eventId = plan.throttleEventId;
-  if (!eventId) return uids;
+  const throttle = plan.throttle;
+  if (!throttle) return uids;
   const allowed: string[] = [];
   for (const uid of uids) {
-    if (await deps.claimThrottle(eventId, uid, nowMs)) allowed.push(uid);
+    if (await deps.claimThrottle(throttle.key, uid, nowMs, throttle.windowMs)) allowed.push(uid);
   }
   return allowed;
 }

@@ -1,17 +1,23 @@
 /**
- * Who gets which push notification about the event review (Trello 6afe0f78,
- * docs/push-notifications.md). Pure: no Firestore, no Messaging, so Vitest
- * covers it without an emulator (tests/lib/pushRouting.spec.ts). The wiring
- * lives in notifications.ts / eventRevisionTrigger.ts, the sending in push.ts.
+ * Who gets which push notification (Trello 6afe0f78 event review, 6b06b9d4
+ * Postfach and chat; docs/push-notifications.md). Pure: no Firestore, no
+ * Messaging, so Vitest covers it without an emulator
+ * (tests/lib/pushRouting.spec.ts). The wiring lives in notifications.ts /
+ * eventRevisionTrigger.ts / chat.ts, the sending in push.ts.
  *
  * The decisions reuse the mail routing (notificationRouting.ts decide*,
- * adminEventRouting.ts for the region). Push texts carry the event title only,
+ * adminEventRouting.ts for the region, chatMailNotify.ts decide*Delivery for
+ * the chat). Push texts carry the event title and the sender's name only,
  * never the content of a chat message.
  *
- * Organizer (createdBy), opt-in per kind:
+ * Organizer (createdBy), switch per kind (default on):
  *   - event approved                         pushOnEventStatus
  *   - event rejected                         pushOnEventStatus
- *   - question from the team (review chat)   pushOnReviewMessage
+ *   - question from the team (review chat)   pushOnEventStatus
+ *   - message in the Event Chat of her event pushOnEventChat (1 per event / 15 min)
+ * Members (default on):
+ *   - new private message                    pushOnDirectMessage (1 per conversation / 5 min)
+ *   - @mention in Lagerfeuer / Event Chat    pushOnMention (not limited)
  * Staff, opt-in pushStaffReview:
  *   - new submission (also re-submission): Super-Admins + moderators of the
  *     event's region
@@ -23,8 +29,14 @@ import type { NotificationDecision, EventLifecycleStatus } from './notificationR
 import { eventMailRegionId, moderatorUidsForRegion, type StaffDocEntry } from './adminEventRouting';
 import type { EditAlertKind } from './eventEditNotice';
 import type { NotificationPreferenceMap } from './userPreferences';
+import type { ChatMailDecision } from './chatMailNotify';
 
-export type PushPreferenceKey = 'pushOnEventStatus' | 'pushOnReviewMessage' | 'pushStaffReview';
+export type PushPreferenceKey =
+  | 'pushOnEventStatus'
+  | 'pushStaffReview'
+  | 'pushOnDirectMessage'
+  | 'pushOnMention'
+  | 'pushOnEventChat';
 
 export interface PushMessage {
   title: string;
@@ -40,14 +52,24 @@ export interface PushPlan {
   prefKey: PushPreferenceKey;
   message: PushMessage;
   /**
-   * Rate limit key (the event id) for staff updates: at most one push per event
-   * and person within PUSH_THROTTLE_MS. Absent = no limit.
+   * Rate limit: at most one push per `key` and person within `windowMs`
+   * (marker push_throttle/{key}_{uid}). Absent = no limit.
    */
-  throttleEventId?: string;
+  throttle?: PushThrottle;
+}
+
+export interface PushThrottle {
+  /** The event id for staff updates, `dm-<threadId>`, `event-chat-<eventId>`. */
+  key: string;
+  windowMs: number;
 }
 
 /** Edits and replies: at most one push per event and person in this window. */
 export const PUSH_THROTTLE_MS = 15 * 60 * 1000;
+/** Postfach: at most one push per conversation and recipient in this window. */
+export const DM_PUSH_THROTTLE_MS = 5 * 60 * 1000;
+/** Event Chat: at most one push per event to its organizer in this window. */
+export const EVENT_CHAT_PUSH_THROTTLE_MS = 15 * 60 * 1000;
 
 const TITLE_MAX = 80;
 
@@ -128,7 +150,8 @@ export function ownerReviewMessagePush(input: {
   if (uidOrNull(input.authorUid) === ownerUid) return null;
   return {
     uids: [ownerUid],
-    prefKey: 'pushOnReviewMessage',
+    // One switch "Meine Events" for approval, rejection and questions.
+    prefKey: 'pushOnEventStatus',
     message: {
       title: 'Rückfrage zu deinem Event',
       body: `Das Team hat eine Frage zu ${quotedTitle(decision.event.title, 'deinem Event')}.`,
@@ -191,7 +214,7 @@ export function staffEditPush(input: {
   return {
     uids: [responsible],
     prefKey: 'pushStaffReview',
-    throttleEventId: input.eventId,
+    throttle: { key: input.eventId, windowMs: PUSH_THROTTLE_MS },
     message: {
       title: 'Update in Klärung',
       body: `${quotedTitle(input.title, 'Ein Event')} wurde überarbeitet.`,
@@ -235,7 +258,7 @@ export function staffReplyPush(input: {
   return {
     uids: [recipient],
     prefKey: 'pushStaffReview',
-    throttleEventId: input.eventId,
+    throttle: { key: input.eventId, windowMs: PUSH_THROTTLE_MS },
     message: {
       title: 'Antwort in Klärung',
       body: `Neue Antwort zu ${quotedTitle(input.title, 'einem Event')}.`,
@@ -264,6 +287,142 @@ export function isPushThrottled(
 }
 
 /** Doc id of the rate-limit marker in `push_throttle` (server-only collection). */
-export function pushThrottleDocId(eventId: string, uid: string): string {
-  return `${eventId}_${uid}`;
+export function pushThrottleDocId(key: string, uid: string): string {
+  return `${key}_${uid}`;
+}
+
+// ---- Postfach and chat (Trello 6b06b9d4) ----
+
+const NAME_MAX = 60;
+/** The Weihnachtsfeier page has an Event Chat room without an event doc (src/lib/christmasPage.js). */
+const CHRISTMAS_PAGE_ID = 'weihnachtsfeier';
+
+/** The sender's public name, shortened; "Jemand" without one. */
+function senderName(name: string | null | undefined): string {
+  const clean = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : '';
+  if (!clean) return 'Jemand';
+  return clean.length > NAME_MAX ? `${clean.slice(0, NAME_MAX - 1).trimEnd()}…` : clean;
+}
+
+/**
+ * New private message: the other participant, when the mail rules would let
+ * the message through apart from the mail switch (decideDmDelivery: flag,
+ * block, "keine Privatnachrichten", muted author, deleted/disabled accounts).
+ * One push per conversation and recipient in DM_PUSH_THROTTLE_MS; the tag makes
+ * a newer one replace the older on the device.
+ */
+export function directMessagePush(input: {
+  decision: ChatMailDecision;
+  threadId: string;
+  recipientUid: string | null | undefined;
+  authorUid: string;
+  authorName: string | null | undefined;
+}): PushPlan | null {
+  const recipient = uidOrNull(input.recipientUid);
+  const author = uidOrNull(input.authorUid);
+  if (!input.decision.send || !recipient || !author || recipient === author) return null;
+  return {
+    uids: [recipient],
+    prefKey: 'pushOnDirectMessage',
+    throttle: { key: `dm-${input.threadId}`, windowMs: DM_PUSH_THROTTLE_MS },
+    message: {
+      title: `Neue Nachricht von ${senderName(input.authorName)}`,
+      body: 'Tippe, um sie im Postfach zu lesen.',
+      link: `/postfach/${encodeURIComponent(author)}`,
+      tag: `dm-${input.threadId}`,
+    },
+  };
+}
+
+/**
+ * New message in the Event Chat of an event: its organizer, with the same
+ * exclusions as the organizer mail apart from the mail switch
+ * (decideEventChatDelivery). One push per event in EVENT_CHAT_PUSH_THROTTLE_MS.
+ */
+export function eventChatPush(input: {
+  decision: ChatMailDecision;
+  eventId: string;
+  organizerUid: string | null | undefined;
+  authorUid: string;
+  authorName: string | null | undefined;
+  title: string | null | undefined;
+  slug: string | null | undefined;
+}): PushPlan | null {
+  const organizer = uidOrNull(input.organizerUid);
+  if (!input.decision.send || !organizer || organizer === uidOrNull(input.authorUid)) return null;
+  return {
+    uids: [organizer],
+    prefKey: 'pushOnEventChat',
+    throttle: { key: `event-chat-${input.eventId}`, windowMs: EVENT_CHAT_PUSH_THROTTLE_MS },
+    message: {
+      title: 'Neue Nachricht im Event Chat',
+      body: `${senderName(input.authorName)} hat zu ${quotedTitle(input.title, 'deinem Event')} geschrieben.`,
+      link: `/event/${encodeURIComponent(input.slug || input.eventId)}#kerzenraum`,
+      // Shared with the mention push of the same room: one notice per room on the device.
+      tag: `event-chat-${input.eventId}`,
+    },
+  };
+}
+
+export interface MentionPushInput {
+  kind: 'lagerfeuer' | 'event';
+  targetUid: string;
+  authorUid: string;
+  authorName: string | null | undefined;
+  messageId: string;
+  /** Lagerfeuer: the room (`lagerfeuer` or a region id). */
+  roomId?: string | null;
+  eventId?: string | null;
+  eventSlug?: string | null;
+  eventTitle?: string | null;
+  /** The target blocked the author in the Postfach. */
+  blocked: boolean;
+  /** The author is muted / banned in the chat. */
+  authorBanned: boolean;
+  /** The target's account exists and is not disabled. */
+  targetActive: boolean;
+}
+
+/** Same address as the bell (mentionLink in src/utils/mentions.js). */
+function mentionLink(input: MentionPushInput): string {
+  const anchor = `#msg-${input.messageId}`;
+  if (input.kind === 'event') {
+    if (input.eventId === CHRISTMAS_PAGE_ID) return `/weihnachtsfeier${anchor}`;
+    const slug = input.eventSlug || input.eventId;
+    return slug ? `/event/${encodeURIComponent(slug)}${anchor}` : '/';
+  }
+  return input.roomId
+    ? `/chat?raum=${encodeURIComponent(input.roomId)}${anchor}`
+    : `/chat${anchor}`;
+}
+
+/**
+ * @mention in the Lagerfeuer or an Event Chat, for one person the bell notice
+ * was written for (allowMentions and chat flag are checked there). Not for the
+ * author, a target who blocked the author, a muted author or an inactive
+ * account. Not rate-limited; the tag (per room) replaces the older notice.
+ */
+export function mentionPush(input: MentionPushInput): PushPlan | null {
+  const target = uidOrNull(input.targetUid);
+  if (!target || target === uidOrNull(input.authorUid)) return null;
+  if (input.blocked || input.authorBanned || !input.targetActive) return null;
+  const where =
+    input.kind === 'event'
+      ? input.eventId === CHRISTMAS_PAGE_ID
+        ? 'Im Event Chat der Weihnachtsfeier'
+        : `Im Event Chat zu ${quotedTitle(input.eventTitle, 'einem Event')}`
+      : 'Im Lagerfeuer';
+  return {
+    uids: [target],
+    prefKey: 'pushOnMention',
+    message: {
+      title: `${senderName(input.authorName)} hat dich erwähnt`,
+      body: `${where}. Tippe, um die Nachricht zu sehen.`,
+      link: mentionLink(input),
+      tag:
+        input.kind === 'event'
+          ? `event-chat-${input.eventId ?? ''}`
+          : `mention-${input.roomId || 'lagerfeuer'}`,
+    },
+  };
 }

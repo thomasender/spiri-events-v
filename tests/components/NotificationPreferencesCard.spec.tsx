@@ -250,85 +250,99 @@ describe('NotificationPreferencesCard push section', () => {
     expect(screen.getByTestId('push-unsupported')).toBeInTheDocument();
   });
 
-  it('switching on the first device also switches the topics on', async () => {
+  const pushOn = {
+    ...allOn,
+    pushOnEventStatus: true,
+    pushOnDirectMessage: true,
+    pushOnMention: true,
+    pushOnEventChat: true,
+  };
+
+  it('switching a device on only asks the browser, the topics stay as they are', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const push = pushOf('available');
-    render(<NotificationPreferencesCard preferences={allOn} push={push} onSave={onSave} />);
+    render(<NotificationPreferencesCard preferences={pushOn} push={push} onSave={onSave} />);
     const toggle = screen.getByTestId('push-device-toggle');
     expect(toggle).not.toBeChecked();
-    expect(screen.queryByTestId('notification-pref-pushOnEventStatus')).not.toBeInTheDocument();
     fireEvent.click(toggle);
     await waitFor(() => expect(push.enable).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({ pushOnEventStatus: true, pushOnReviewMessage: true })
-    );
-  });
-
-  it('keeps the chosen topics when a further device is switched on', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    const push = pushOf('available');
-    render(
-      <NotificationPreferencesCard
-        preferences={{ ...allOn, pushOnEventStatus: true, pushOnReviewMessage: false }}
-        push={push}
-        onSave={onSave}
-      />
-    );
-    fireEvent.click(screen.getByTestId('push-device-toggle'));
-    await waitFor(() => expect(push.enable).toHaveBeenCalledTimes(1));
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('saves nothing when the person declines the browser prompt', async () => {
-    const onSave = vi.fn();
-    const push = pushOf(
-      'available',
-      vi.fn().mockResolvedValue({ ok: false, permission: 'denied' })
-    );
-    render(<NotificationPreferencesCard preferences={allOn} push={push} onSave={onSave} />);
-    fireEvent.click(screen.getByTestId('push-device-toggle'));
-    await waitFor(() => expect(push.enable).toHaveBeenCalled());
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it('an active device shows the topics and can be switched off', async () => {
-    const push = pushOf('active');
+  it('shows the topics also on a device without push (they apply to every device)', () => {
     render(
       <NotificationPreferencesCard
-        preferences={{ ...allOn, pushOnEventStatus: true }}
-        push={push}
+        preferences={pushOn}
+        push={pushOf('available')}
         onSave={vi.fn()}
       />
     );
-    expect(screen.getByTestId('push-device-toggle')).toBeChecked();
     expect(screen.getByTestId('notification-pref-pushOnEventStatus')).toBeChecked();
-    expect(screen.getByTestId('notification-pref-pushOnReviewMessage')).not.toBeChecked();
-    fireEvent.click(screen.getByTestId('push-device-toggle'));
-    await waitFor(() => expect(push.disable).toHaveBeenCalledTimes(1));
+    // The former separate "Rückfrage" switch is part of "Meine Events" now.
+    expect(screen.queryByTestId('notification-pref-pushOnReviewMessage')).not.toBeInTheDocument();
   });
 
-  it('only staff see the review switch, and the first device turns it on too', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+  it('chat topics only show while Postfach / chat are open for the person', () => {
     const { unmount } = render(
+      <NotificationPreferencesCard preferences={pushOn} push={pushOf('active')} onSave={vi.fn()} />
+    );
+    expect(screen.getByTestId('notification-pref-pushOnEventStatus')).toBeInTheDocument();
+    expect(screen.queryByTestId('notification-pref-pushOnDirectMessage')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('notification-pref-pushOnMention')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('notification-pref-pushOnEventChat')).not.toBeInTheDocument();
+    unmount();
+
+    render(
       <NotificationPreferencesCard
-        preferences={{ ...allOn, pushOnEventStatus: true }}
+        preferences={pushOn}
+        messengerAvailable
+        chatAvailable
         push={pushOf('active')}
         onSave={vi.fn()}
       />
     );
+    expect(screen.getByTestId('notification-pref-pushOnDirectMessage')).toBeChecked();
+    expect(screen.getByTestId('notification-pref-pushOnMention')).toBeChecked();
+    expect(screen.getByTestId('notification-pref-pushOnEventChat')).toBeChecked();
+  });
+
+  it('a topic can be switched off on its own', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <NotificationPreferencesCard
+        preferences={pushOn}
+        messengerAvailable
+        push={pushOf('active')}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByTestId('notification-pref-pushOnDirectMessage'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ pushOnDirectMessage: false }));
+  });
+
+  it('an active device can be switched off', async () => {
+    const push = pushOf('active');
+    render(<NotificationPreferencesCard preferences={pushOn} push={push} onSave={vi.fn()} />);
+    expect(screen.getByTestId('push-device-toggle')).toBeChecked();
+    fireEvent.click(screen.getByTestId('push-device-toggle'));
+    await waitFor(() => expect(push.disable).toHaveBeenCalledTimes(1));
+  });
+
+  it('only staff see the review switch', () => {
+    const { unmount } = render(
+      <NotificationPreferencesCard preferences={pushOn} push={pushOf('active')} onSave={vi.fn()} />
+    );
     expect(screen.queryByTestId('notification-pref-pushStaffReview')).not.toBeInTheDocument();
     unmount();
-
-    const push = pushOf('available');
-    render(<NotificationPreferencesCard preferences={allOn} isStaff push={push} onSave={onSave} />);
-    fireEvent.click(screen.getByTestId('push-device-toggle'));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        pushOnEventStatus: true,
-        pushOnReviewMessage: true,
-        pushStaffReview: true,
-      })
+    render(
+      <NotificationPreferencesCard
+        preferences={{ ...pushOn, pushStaffReview: true }}
+        isStaff
+        push={pushOf('active')}
+        onSave={vi.fn()}
+      />
     );
+    expect(screen.getByTestId('notification-pref-pushStaffReview')).toBeChecked();
   });
 
   it('moderators (staff without admin rights) get the review switch on an active device', () => {

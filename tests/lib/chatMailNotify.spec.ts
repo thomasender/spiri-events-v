@@ -3,7 +3,9 @@ import {
   DM_MAIL_WINDOW_MS,
   chatMailBaseUrl,
   decideBroadcastRecipient,
+  decideDmDelivery,
   decideDmMail,
+  decideEventChatDelivery,
   decideEventChatMail,
   directMessageUrl,
   dmMailMarkerId,
@@ -181,6 +183,39 @@ describe('decideEventChatMail', () => {
   it('admins-only mode mails admin organizers', () => {
     expect(decideEventChatMail(room({ mode: 'admins', organizerIsAdmin: true }))).toEqual({
       send: true,
+    });
+  });
+});
+
+// The push (Trello 6b06b9d4) shares every exclusion with the mail but the mail switch.
+describe('decideDmDelivery / decideEventChatDelivery', () => {
+  it('do not look at the mail switch or the address', () => {
+    const { prefEnabled: _dm, ...dmInput } = dm({ recipient: { ...active, email: null } });
+    expect(decideDmDelivery(dmInput)).toEqual({ send: true });
+    const { prefEnabled: _room, ...roomInput } = room({
+      organizer: { email: null, disabled: false },
+    });
+    expect(decideEventChatDelivery(roomInput)).toEqual({ send: true });
+  });
+
+  it('keep the shared exclusions', () => {
+    const { prefEnabled: _dm, ...dmInput } = dm();
+    expect(decideDmDelivery({ ...dmInput, blocked: true })).toEqual({
+      send: false,
+      reason: 'blocked',
+    });
+    expect(decideDmDelivery({ ...dmInput, recipientAllowsDirectMessages: false })).toEqual({
+      send: false,
+      reason: 'no_direct_messages',
+    });
+    expect(decideDmDelivery({ ...dmInput, recipient: null })).toEqual({
+      send: false,
+      reason: 'recipient_inactive',
+    });
+    const { prefEnabled: _room, ...roomInput } = room();
+    expect(decideEventChatDelivery({ ...roomInput, authorBanned: true })).toEqual({
+      send: false,
+      reason: 'author_banned',
     });
   });
 });

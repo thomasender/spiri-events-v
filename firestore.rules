@@ -723,11 +723,15 @@ service cloud.firestore {
         && (!('notifyOnEventChat' in data) || data.notifyOnEventChat is bool);
     }
 
-    // Push switches (docs/push-notifications.md); missing means off.
+    // Push switches (docs/push-notifications.md). pushOnReviewMessage is no longer
+    // read (merged into pushOnEventStatus) but stays allowed for existing docs.
     function isValidPushPrefs(data) {
       return (!('pushOnEventStatus' in data) || data.pushOnEventStatus is bool)
         && (!('pushOnReviewMessage' in data) || data.pushOnReviewMessage is bool)
-        && (!('pushStaffReview' in data) || data.pushStaffReview is bool);
+        && (!('pushStaffReview' in data) || data.pushStaffReview is bool)
+        && (!('pushOnDirectMessage' in data) || data.pushOnDirectMessage is bool)
+        && (!('pushOnMention' in data) || data.pushOnMention is bool)
+        && (!('pushOnEventChat' in data) || data.pushOnEventChat is bool);
     }
 
     match /users/{uid} {
@@ -744,6 +748,7 @@ service cloud.firestore {
                        'notifyOnContactMessage', 'notifyOnFavoriteCancelled',
                        'notifyOnDirectMessage', 'notifyOnEventChat',
                        'pushOnEventStatus', 'pushOnReviewMessage', 'pushStaffReview',
+                       'pushOnDirectMessage', 'pushOnMention', 'pushOnEventChat',
                        'notifyNewsletter', 'instagramConsentDefault', 'onboardingDismissed', 'onboardingCompleted', 'placeSelection',
                        'eventFormDefaults', 'savedVenues',
                        'siteOrigin', 'termsAcceptedAt', 'termsVersion', 'createdAt', 'updatedAt']
@@ -807,6 +812,7 @@ service cloud.firestore {
                                   'notifyOnContactMessage', 'notifyOnFavoriteCancelled',
                                   'notifyOnDirectMessage', 'notifyOnEventChat',
                                   'pushOnEventStatus', 'pushOnReviewMessage', 'pushStaffReview',
+                                  'pushOnDirectMessage', 'pushOnMention', 'pushOnEventChat',
                                   'notifyNewsletter', 'instagramConsentDefault', 'onboardingDismissed', 'onboardingCompleted', 'placeSelection',
                                   'eventFormDefaults', 'savedVenues',
                                   'termsAcceptedAt', 'termsVersion', 'updatedAt']);

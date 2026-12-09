@@ -26,18 +26,46 @@ function readPushPayload(event) {
   };
 }
 
+// Safari / iOS (WebKit) revoke the push permission when a push shows no
+// notification, so there every push is shown, even with the app in front.
+function isWebKitPush() {
+  const ua = (self.navigator && self.navigator.userAgent) || '';
+  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|Edg|Android/.test(ua);
+}
+
+// True while a window of the app is visible and focused: the person is in the
+// app and sees the Postfach / bell badges, a push would only interrupt.
+function appIsInFront() {
+  return self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then((windows) =>
+      windows.some(
+        (client) =>
+          client.url.startsWith(self.location.origin) &&
+          client.visibilityState === 'visible' &&
+          client.focused === true
+      )
+    )
+    .catch(() => false);
+}
+
 self.addEventListener('push', (event) => {
   const payload = readPushPayload(event);
   if (!payload) return;
-  // Every push must show a notification (Safari / iOS revoke the permission otherwise).
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      tag: payload.tag,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      lang: 'de',
-      data: { link: payload.link },
+    (isWebKitPush() ? Promise.resolve(false) : appIsInFront()).then((inFront) => {
+      if (inFront) return undefined;
+      return self.registration.showNotification(payload.title, {
+        body: payload.body,
+        tag: payload.tag,
+        // A newer push with the same tag (same conversation / room) replaces the
+        // older notice and still alerts.
+        renotify: Boolean(payload.tag),
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        lang: 'de',
+        data: { link: payload.link },
+      });
     })
   );
 });

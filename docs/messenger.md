@@ -67,6 +67,11 @@ the footer with the link to the notification settings (that is the opt-out).
   status is deliberately not a criterion.
 - Names come from the public profiles (sender name in subject and text). Logs carry ids and the skip
   reason, never message text. Staging links go to `tribe-vbg-staging.web.app`.
+- **Push** (Trello 6b06b9d4, same trigger, `directMessagePush`): the same checks without the mail
+  switch and the address (`decideDmDelivery`), switch `pushOnDirectMessage` ("Private Nachrichten",
+  default on), at most one per conversation and recipient in 5 minutes, runs before the mail.
+  Text "Neue Nachricht von <Name>", no message text, link `/postfach/<sender uid>`.
+  `docs/push-notifications.md`.
 
 ## Sammelnachricht (admin -> many members, `functions/src/adminBroadcast.ts`)
 
@@ -106,10 +111,11 @@ existing `users/{uid}` Storage rule covers it, public read). Each table row also
 
 ## Privacy
 
-Datenschutzerklärung Abschnitt 15 (+ 2, 3, 4 and 5). Keep it true: admins cannot read, not end-to-end
+Datenschutzerklärung Abschnitt 15 (+ 2, 3, 4, 5 and 9). Keep it true: admins cannot read, not end-to-end
 encrypted, 90 days, the notification mail contains an excerpt and goes through Mailgun (section 4),
+the push carries only the sender's name (section 9),
 the team's Sammelnachricht skips "keine Privatnachrichten" and mails like any other private message.
 
 ## Not built (ideas)
 
-Read receipts, search, mute/delete a whole conversation, group chats, push notifications, a mail digest.
+Read receipts, search, mute/delete a whole conversation, group chats, a mail digest.
