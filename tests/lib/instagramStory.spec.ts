@@ -483,3 +483,17 @@ describe('Bodensee stories (regional account)', () => {
     expect(posts.get('story_feldkirch_2026-10-17')).not.toHaveProperty('regionId');
   });
 });
+
+describe('Stories of the further regions', () => {
+  it('uses ids and titles with the region wording ("Stadt " dropped)', () => {
+    expect(storyPostId('Stadt Kempten (Allgäu)', DAY, 1, undefined, 'allgaeu')).toBe(
+      'story_allgaeu_stadtkemptenallgu_2026-10-17'
+    );
+    expect(overviewStoryTitle('Stadt Kempten (Allgäu)', 'Heute', 'allgaeu')).toBe(
+      'Heute in Kempten'
+    );
+    expect(overviewStoryTitle('Landkreis Ravensburg', 'Heute', 'oberschwaben')).toBe(
+      'Heute im Landkreis Ravensburg'
+    );
+  });
+});

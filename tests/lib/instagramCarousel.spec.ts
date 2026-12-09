@@ -845,7 +845,13 @@ describe('Bodensee carousel (regional account)', () => {
     ]);
     expect(carouselBezirkeFor('vorarlberg')).toEqual(CAROUSEL_BEZIRKE);
     expect(carouselBezirkeFor()).toContain('Grenznahe');
-    expect(INSTAGRAM_SCHEDULED_REGION_IDS).toEqual(['vorarlberg', 'bodensee']);
+    expect(INSTAGRAM_SCHEDULED_REGION_IDS).toEqual([
+      'vorarlberg',
+      'bodensee',
+      'allgaeu',
+      'steiermark',
+      'oberschwaben',
+    ]);
   });
 
   it('groups one carousel per Landkreis, with the same splitting as Vorarlberg', () => {
