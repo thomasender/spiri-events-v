@@ -171,7 +171,7 @@ export { syncMollieInvoices } from './mollieInvoices';
 export { sendVerificationEmail } from './sendVerificationEmail';
 export { sendPasswordResetEmailFn } from './sendPasswordResetEmail';
 export { checkEmailAvailability } from './checkEmailAvailability';
-export { adminListMembers, adminUpdateMember } from './adminMembers';
+export { adminListMembers, adminUpdateMember, adminGetMemberView } from './adminMembers';
 export { adminSendBroadcastDm } from './adminBroadcast';
 export { getSuperAdminContacts } from './superAdminContacts';
 export {

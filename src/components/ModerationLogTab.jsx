@@ -23,6 +23,7 @@ import {
   entryAtMillis,
   eventEditPath,
   eventPublicPath,
+  isMemberViewEntry,
   formatLogTime,
   formatShortDate,
   groupLogByEvent,
@@ -178,7 +179,8 @@ export default function ModerationLogTab() {
       <p className="modlog-intro">
         Wer hat wann welches Event genehmigt, abgelehnt, bearbeitet, in den Papierkorb gelegt,
         wiederhergestellt oder gelöscht{multiRegion ? ', über alle Regionen' : ''}. Nur für
-        Super-Admins sichtbar; Moderator:innen arbeiten weiter im Tab „Review“.
+        Super-Admins sichtbar; Moderator:innen arbeiten weiter im Tab „Review“. Auch jede geöffnete
+        „Ansicht als Mitglied“ steht hier.
       </p>
 
       <div className="modlog-toolbar">
@@ -383,7 +385,11 @@ export default function ModerationLogTab() {
                           </span>
                         </td>
                         <td className="modlog-event">
-                          {publicPath ? (
+                          {isMemberViewEntry(entry) ? (
+                            <span className="modlog-event-title" data-testid="modlog-member-view">
+                              Mitglied: {entry.eventTitle || 'Unbekannt'}
+                            </span>
+                          ) : publicPath ? (
                             <Link className="modlog-event-title" to={publicPath}>
                               {entry.eventTitle || 'Ohne Titel'}
                             </Link>
@@ -405,7 +411,8 @@ export default function ModerationLogTab() {
                           )}
                           <EntryDetails entry={entry} />
                         </td>
-                        {multiRegion && (
+                        {multiRegion && !entry.regionId && <td>–</td>}
+                        {multiRegion && entry.regionId && (
                           <td>
                             <button
                               type="button"

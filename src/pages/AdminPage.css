@@ -175,3 +175,9 @@
     flex-shrink: 0;
   }
 }
+
+/* "Ansicht als …": tab of the member's role that is not shown (docs/view-as-member.md). */
+.admin-page-view-as-note {
+  color: var(--text-secondary);
+  font-size: var(--text-95);
+}

@@ -16,6 +16,8 @@ import {
   personOptions,
   querySpecKey,
   sortLogEntries,
+  isMemberViewEntry,
+  actionLabel,
 } from '../../src/utils/moderationLog';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
@@ -249,5 +251,16 @@ describe('groupLogByEvent', () => {
       approvedAt: new Date('2026-11-08T08:00:00Z').getTime(),
     });
     expect(g.e2).toEqual({ submittedAt: null, editedAt: null, approvedAt: null });
+  });
+});
+
+describe('"Ansicht als Mitglied" entries', () => {
+  it('have their own label and no event links', () => {
+    const entry = { action: 'member_view', eventId: '', eventTitle: 'Mia', statusTo: null };
+    expect(isMemberViewEntry(entry)).toBe(true);
+    expect(actionLabel('member_view')).toBe('Ansicht als Mitglied');
+    expect(eventPublicPath(entry)).toBeNull();
+    expect(eventEditPath(entry)).toBeNull();
+    expect(groupLogByEvent([{ ...entry, at: new Date() }])).toEqual({});
   });
 });

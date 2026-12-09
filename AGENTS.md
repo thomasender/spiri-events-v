@@ -202,6 +202,9 @@ two-line "read this when".
   (`eventImportClaim.ts`, `/uebernehmen`, "Meine Events" banner, wizard hint), the preview /
   consent / outreach mail (`importConsent*.ts`, `/vorschau/import/:token`, `/datenschutz-import`), the curator account script,
   or a public event path (JSON list, ICS, prerender/sitemap, Instagram) that must hide them.
+- Read `docs/view-as-member.md` ONLY when you touch "Ansicht als …" (`/admin/ansicht/:uid`,
+  `ViewAsMemberPage`, `useViewAs` / `useAdminIdentity`, `adminGetMemberView`) or add a tab or hook
+  to the AdminPage tree that reads the signed-in person's data.
 - Read `docs/email-testing-protocol.md` ONLY when you test or change transactional
   emails; `docs/mailgun-sender-photo.md` ONLY for the Mailgun sender photo.
 

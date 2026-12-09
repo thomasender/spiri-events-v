@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { useAuth } from './useAuth';
+import { useAdminIdentity } from './useViewAs';
 import { useReviewVisibility } from './useImportVisibility';
 import { filterCuratedForReview } from '../utils/eventImport';
 import { getStaffAccess } from '../utils/staffRoles';
@@ -11,7 +11,7 @@ import { timeToMillis } from '../utils/moderationLog';
 import { latestStaffMessage } from '../utils/rejectionTemplates';
 
 export function useEventsWithMessages() {
-  const { user, role, staffRegionIds } = useAuth();
+  const { user, role, staffRegionIds } = useAdminIdentity();
   const { isSuperAdmin, moderatorsSeeInReview } = useReviewVisibility();
   const regionKey = Array.isArray(staffRegionIds) ? staffRegionIds.join(',') : '';
   const [events, setEvents] = useState([]);

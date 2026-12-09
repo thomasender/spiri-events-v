@@ -22,6 +22,7 @@ import { getEventLocationLabel, isMultiDayEvent } from '../utils/eventFormat';
 import { getEventFallbackImage } from '../utils/eventFallbacks';
 import { getExpiryHint } from '../utils/eventExpiry';
 import EventCoverImage from './EventCoverImage';
+import { useViewAs } from '../hooks/useViewAs';
 import './EventAdminListRow.css';
 
 function formatDate(dateStr) {
@@ -93,6 +94,9 @@ export default function EventAdminListRow({
   onRestore,
   onPermanentDelete,
 }) {
+  // "Ansicht als …" (docs/view-as-member.md): only "Ansehen", no action that
+  // would change something.
+  const readOnly = Boolean(useViewAs()?.readOnly);
   const isRecurring = event.recurrence && event.recurrence !== 'none';
   const recurrenceLabel = getRecurrenceLabel(event);
   const nextOccurrence = isRecurring ? getNextUpcomingOccurrence(event) : null;
@@ -302,7 +306,7 @@ export default function EventAdminListRow({
         >
           <Eye size={16} />
         </Link>
-        {showApprove && (
+        {!readOnly && showApprove && (
           <button
             onClick={() => onApprove?.(event.id)}
             className="btn btn-success btn-sm event-card-action"
@@ -313,7 +317,7 @@ export default function EventAdminListRow({
             <CheckCircle size={16} />
           </button>
         )}
-        {showSubmit && (
+        {!readOnly && showSubmit && (
           <button
             onClick={() => onSubmit?.(event)}
             className="btn btn-primary btn-sm event-card-action"
@@ -324,7 +328,7 @@ export default function EventAdminListRow({
             <Send size={16} />
           </button>
         )}
-        {showRevert && (
+        {!readOnly && showRevert && (
           <button
             onClick={() => onRevert?.(event)}
             className="btn btn-secondary btn-sm event-card-action"
@@ -335,7 +339,7 @@ export default function EventAdminListRow({
             <FileText size={16} />
           </button>
         )}
-        {showReject && (
+        {!readOnly && showReject && (
           <button
             onClick={() => onReject?.(event)}
             className="btn btn-subtle-danger btn-sm event-card-action"
@@ -346,7 +350,7 @@ export default function EventAdminListRow({
             <Ban size={16} />
           </button>
         )}
-        {showDuplicate && (
+        {!readOnly && showDuplicate && (
           <button
             onClick={() => onDuplicate?.(event)}
             className="btn btn-secondary btn-sm event-card-action"
@@ -358,7 +362,7 @@ export default function EventAdminListRow({
             <Copy size={16} />
           </button>
         )}
-        {onRestore && (
+        {!readOnly && onRestore && (
           <button
             onClick={() => onRestore(event)}
             className="btn btn-secondary btn-sm event-card-action"
@@ -369,7 +373,7 @@ export default function EventAdminListRow({
             <RefreshCw size={16} />
           </button>
         )}
-        {!onRestore && showEdit && (
+        {!readOnly && !onRestore && showEdit && (
           <Link
             to={`/admin/edit/${event.id}`}
             state={{ from: fromPath }}
@@ -380,7 +384,7 @@ export default function EventAdminListRow({
             <Edit2 size={16} />
           </Link>
         )}
-        {showDelete && (
+        {!readOnly && showDelete && (
           <button
             onClick={() => (onPermanentDelete ? onPermanentDelete(event) : onDeleteClick?.(event))}
             className="btn btn-subtle-danger btn-sm event-card-action"

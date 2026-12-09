@@ -13,7 +13,7 @@ import { db, auth } from '../lib/firebase';
 import { deleteImageByUrl } from '../lib/imageUpload';
 import { useTrashedEvents } from '../hooks/useTrashedEvents';
 import { buildRestoreUpdate } from '../utils/trashUpdates';
-import { useAuth } from '../hooks/useAuth';
+import { assertWritable, useAdminIdentity, useViewAs } from '../hooks/useViewAs';
 import { getStaffAccess } from '../utils/staffRoles';
 import ConfirmDialog from './ConfirmDialog';
 import RecurringDeleteDialog from './RecurringDeleteDialog';
@@ -56,13 +56,15 @@ async function permanentDeleteEventById(id) {
 
 export default function TrashTab() {
   const { labelFor: regionLabelFor } = useRegionLabels();
-  const { user, role, staffRegionIds } = useAuth();
+  // Inside "Ansicht als …" the member's trash, read only (docs/view-as-member.md).
+  const { user, role, staffRegionIds, readOnly } = useAdminIdentity();
+  const viewAs = useViewAs();
   const access = getStaffAccess(role, staffRegionIds);
   const isAdmin = access.isSuperAdmin;
   const { events: trashedEvents, loading } = useTrashedEvents();
   // Permanent delete stays with the owner and Super-Admins; a
   // Regions-Moderator:in may only restore events of her regions.
-  const canDeleteForever = (evt) => isAdmin || evt.createdBy === user?.uid;
+  const canDeleteForever = (evt) => !readOnly && (isAdmin || evt.createdBy === user?.uid);
 
   const [restoreId, setRestoreId] = useState(null);
   const [restoring, setRestoring] = useState(false);
@@ -75,6 +77,7 @@ export default function TrashTab() {
     if (!restoreId) return;
     setRestoring(true);
     try {
+      assertWritable(viewAs);
       await restoreEventById(restoreId);
       setRestoreId(null);
     } catch (err) {
@@ -88,6 +91,7 @@ export default function TrashTab() {
     if (!permanentDeleteId) return;
     setPermanentDeleting(true);
     try {
+      assertWritable(viewAs);
       await permanentDeleteEventById(permanentDeleteId);
       setPermanentDeleteId(null);
     } catch (err) {
@@ -111,6 +115,7 @@ export default function TrashTab() {
     const { id, occurrenceDate, event: targetEvent } = recurringDeleteTarget;
     setPermanentDeleting(true);
     try {
+      assertWritable(viewAs);
       await refreshToken();
       const ref = doc(db, 'events', id);
       if (targetEvent?.recurrence === 'custom') {
@@ -133,6 +138,7 @@ export default function TrashTab() {
     const { id, occurrenceDate, event: targetEvent } = recurringDeleteTarget;
     setPermanentDeleting(true);
     try {
+      assertWritable(viewAs);
       await refreshToken();
       const ref = doc(db, 'events', id);
       if (targetEvent?.recurrence === 'custom') {
@@ -159,6 +165,7 @@ export default function TrashTab() {
     const { id } = recurringDeleteTarget;
     setPermanentDeleting(true);
     try {
+      assertWritable(viewAs);
       await permanentDeleteEventById(id);
       setRecurringDeleteTarget(null);
     } catch (err) {
@@ -248,7 +255,7 @@ export default function TrashTab() {
                   showStatus
                   showTrashedAt
                   fromPath="/admin?tab=trash"
-                  onRestore={(evt) => setRestoreId(evt.id)}
+                  onRestore={readOnly ? undefined : (evt) => setRestoreId(evt.id)}
                   onPermanentDelete={onPermanentDeleteClick}
                   showDelete={canDeleteForever(event)}
                 />

@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import AdminPage from '../../src/pages/AdminPage';
+import { ViewAsContext } from '../../src/hooks/useViewAs';
 
 const mockAuth = vi.hoisted(() => ({
   user: { uid: 'test-uid' } as { uid: string } | null,
@@ -866,5 +867,88 @@ describe('AdminPage tab groups', () => {
     renderAdmin();
     expect(screen.queryByTestId('admin-group-community')).not.toBeInTheDocument();
     expect(screen.queryByTestId('admin-group-settings')).not.toBeInTheDocument();
+  });
+});
+
+describe('AdminPage inside "Ansicht als …" (read only)', () => {
+  function renderViewAs(
+    subject: { role: string | null; regionIds?: string[] },
+    initialEntries: string[] = ['/admin/ansicht/member-uid']
+  ) {
+    const value = {
+      uid: 'member-uid',
+      role: subject.role,
+      regionIds: subject.regionIds ?? [],
+      displayName: 'Mia',
+      readOnly: true,
+    };
+    return render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={initialEntries}>
+          <Routes>
+            <Route
+              path="/admin/ansicht/:uid"
+              element={
+                <ViewAsContext.Provider value={value}>
+                  <AdminPage />
+                </ViewAsContext.Provider>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+  }
+
+  beforeEach(() => {
+    // The viewer is a Super-Admin; the tabs must follow the member, not her.
+    mockAuth.role = 'Admin';
+  });
+
+  it('shows the tabs of an ordinary member, not those of the Super-Admin', () => {
+    mockUseHasMessages.hasMessages = true;
+    renderViewAs({ role: null });
+    expect(screen.getByTestId('admin-tab-events')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-tab-messages')).toBeInTheDocument();
+    for (const tab of ['review', 'protokoll', 'members', 'analytics', 'moderation', 'theme']) {
+      expect(screen.queryByTestId(`admin-tab-${tab}`)).not.toBeInTheDocument();
+    }
+  });
+
+  it('lists the tabs of a moderator, but shows only a note instead of staff tools', () => {
+    renderViewAs({ role: 'RegionModerator', regionIds: ['tirol'] }, [
+      '/admin/ansicht/member-uid?tab=members',
+    ]);
+    expect(screen.getByTestId('admin-tab-review')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-tab-members')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-tab-analytics')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('members-tab-stub')).not.toBeInTheDocument();
+    expect(screen.getByTestId('view-as-unavailable')).toBeInTheDocument();
+  });
+
+  it('offers no "Neues Event" and no action buttons on the events', () => {
+    mockUseEvents.events = [
+      { id: 'e1', title: 'Yoga', status: 'approved' },
+      { id: 'd1', title: 'Entwurf', status: 'draft' },
+    ];
+    renderViewAs({ role: null });
+    expect(screen.queryByRole('link', { name: /Neues Event/ })).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText('Ansehen').length).toBeGreaterThan(0);
+    for (const label of ['Bearbeiten', 'Event löschen', 'Einreichen', 'Duplizieren']) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    }
+  });
+
+  it("does not read or mark the viewer's own review dot, feedback or team notes", () => {
+    mockReview.count = 3;
+    mockTeamNotes.unread = 2;
+    mockUseHasFeedback.hasFeedback = true;
+    renderViewAs({ role: 'RegionModerator', regionIds: ['tirol'] }, [
+      '/admin/ansicht/member-uid?tab=review',
+    ]);
+    expect(mockReview.markSeen).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('admin-tab-review-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-tab-team-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-tab-feedback')).not.toBeInTheDocument();
   });
 });

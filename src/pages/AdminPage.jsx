@@ -59,7 +59,7 @@ import StaffNotificationsTab from '../components/StaffNotificationsTab';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import ClaimableEventsBanner from '../components/ClaimableEventsBanner';
 import EventStatusMismatchBanner from '../components/EventStatusMismatchBanner';
-import { useAuth } from '../hooks/useAuth';
+import { useAdminIdentity } from '../hooks/useViewAs';
 import { useEvents } from '../hooks/useEvents';
 import { useReviewNotifications } from '../hooks/useReviewNotifications';
 import { useHasMessages, useUnreadMessageCount } from '../hooks/useUnreadMessageCount';
@@ -164,11 +164,33 @@ const PANELS = {
 
 const VALID_TABS = new Set(ADMIN_TABS);
 
+// "Ansicht als …" (docs/view-as-member.md): these panels read the member's
+// data and hide every action. The other tabs of her role are listed, but
+// show only a note: they would show the Super-Admin's own data or tools.
+export const VIEW_AS_PANELS = new Set(['events', 'drafts', 'messages', 'trash']);
+
+function ViewAsUnavailable() {
+  return (
+    <p className="admin-page-view-as-note" data-testid="view-as-unavailable">
+      Diesen Bereich sieht das Mitglied in seiner Verwaltung. In der Ansicht als Mitglied wird er
+      nicht angezeigt.
+    </p>
+  );
+}
+
 export default function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, role, staffRegionIds, loading: authLoading, canCreateEvents } = useAuth();
+  // Inside "Ansicht als …" this is the member (read only), else the signed-in person.
+  const {
+    user,
+    role,
+    staffRegionIds,
+    loading: authLoading,
+    canCreateEvents,
+    readOnly,
+  } = useAdminIdentity();
   // Super-Admin: every tab. Regions-Moderator:in: Review, Nachrichten,
   // Papierkorb, Mitglieder, Helfer and Über uns of her regions (plus her own events). Everyone
   // else: their own events. A tab outside the list is blocked for the URL
@@ -181,13 +203,15 @@ export default function AdminPage() {
   );
   const { count: unreadCount } = useUnreadMessageCount();
   const { hasMessages } = useHasMessages();
-  const { count: unreadFeedbackCount } = useUnreadFeedbackCount(isAdmin);
-  const { hasFeedback } = useHasFeedback(isAdmin);
+  // Feedback, team notes and the review dot belong to the signed-in staff
+  // member: not read inside "Ansicht als …".
+  const { count: unreadFeedbackCount } = useUnreadFeedbackCount(isAdmin && !readOnly);
+  const { hasFeedback } = useHasFeedback(isAdmin && !readOnly);
   const { count: trashedCount } = useTrashedEventsCount();
   // Team notes (moderator applications, new moderators): staff only (Trello 6afc59ed).
   const { unreadCount: teamUnreadCount } = useStaffNotifications(
     user?.uid,
-    allowedTabs.has('team')
+    allowedTabs.has('team') && !readOnly
   );
   const { events } = useEvents(user);
 
@@ -201,7 +225,7 @@ export default function AdminPage() {
   // every waiting event: the dot goes away once Review was opened.
   const { count: reviewCount, markSeen: markReviewSeen } = useReviewNotifications(
     user?.uid,
-    canReview
+    canReview && !readOnly
   );
 
   const visibleTabs = useMemo(() => {
@@ -211,7 +235,7 @@ export default function AdminPage() {
       review: canReview,
       protokoll: isAdmin,
       messages: hasMessages,
-      feedback: isAdmin && hasFeedback,
+      feedback: isAdmin && hasFeedback && !readOnly,
       trash: trashedCount > 0,
       categories: isAdmin,
       theme: isAdmin,
@@ -232,7 +256,16 @@ export default function AdminPage() {
       faq: isAdmin,
       weihnachtsfeier: isAdmin,
     };
-  }, [draftCount, hasMessages, isAdmin, canReview, allowedTabs, hasFeedback, trashedCount]);
+  }, [
+    draftCount,
+    hasMessages,
+    isAdmin,
+    canReview,
+    allowedTabs,
+    hasFeedback,
+    trashedCount,
+    readOnly,
+  ]);
 
   const rawTab = searchParams.get('tab');
   // A known tab this role may not open: wait for the role, then say so.
@@ -244,9 +277,9 @@ export default function AdminPage() {
   }, [rawTab, visibleTabs, forbiddenTab, authLoading]);
 
   useEffect(() => {
-    if (activeTab !== 'review' || reviewCount === 0) return;
+    if (readOnly || activeTab !== 'review' || reviewCount === 0) return;
     markReviewSeen().catch((err) => console.warn('Review seen not saved:', err?.code || err));
-  }, [activeTab, reviewCount, markReviewSeen]);
+  }, [readOnly, activeTab, reviewCount, markReviewSeen]);
 
   const [openGroup, setOpenGroup] = useState(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
@@ -319,18 +352,23 @@ export default function AdminPage() {
           <p>Verwalte deine Events und Nachrichten</p>
         </div>
         {/* Also without a confirmed e-mail: the wizard asks for it only at the end. */}
-        <Link to="/admin/new" className="btn btn-primary">
-          <PlusCircle size={18} aria-hidden="true" />
-          <span>Neues Event</span>
-        </Link>
+        {!readOnly && (
+          <Link to="/admin/new" className="btn btn-primary">
+            <PlusCircle size={18} aria-hidden="true" />
+            <span>Neues Event</span>
+          </Link>
+        )}
       </header>
 
-      {!canCreateEvents && <EmailVerificationBanner />}
+      {/* The banners below are about the signed-in account: not in "Ansicht als …". */}
+      {!readOnly && !canCreateEvents && <EmailVerificationBanner />}
 
       {/* Curated events waiting for this account's confirmed address (docs/event-import.md). */}
-      {activeTab === 'events' && <ClaimableEventsBanner />}
+      {!readOnly && activeTab === 'events' && <ClaimableEventsBanner />}
 
-      {hashEventId && <EventStatusMismatchBanner key={hashEventId} eventId={hashEventId} />}
+      {!readOnly && hashEventId && (
+        <EventStatusMismatchBanner key={hashEventId} eventId={hashEventId} />
+      )}
 
       <div
         className="admin-page-tabs"
@@ -387,7 +425,7 @@ export default function AdminPage() {
                         className={`admin-page-group-item${activeTab === t.id ? ' admin-page-group-item--active' : ''}`}
                         onClick={() => {
                           setOpenGroup(null);
-                          if (t.id === 'theme') navigate('/admin/theme-editor');
+                          if (t.id === 'theme' && !readOnly) navigate('/admin/theme-editor');
                           else setTab(t.id);
                         }}
                         data-testid={`admin-tab-${t.id}`}
@@ -428,7 +466,8 @@ export default function AdminPage() {
             aria-labelledby={`admin-tab-${id}-btn`}
             hidden={activeTab !== id}
           >
-            {activeTab === id && <Panel />}
+            {activeTab === id &&
+              (readOnly && !VIEW_AS_PANELS.has(id) ? <ViewAsUnavailable /> : <Panel />)}
           </div>
         ) : null
       )}

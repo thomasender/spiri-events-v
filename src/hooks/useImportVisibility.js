@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { useAuth } from './useAuth';
+import { useAdminIdentity } from './useViewAs';
 import { getStaffAccess } from '../utils/staffRoles';
 
 // `app_settings/importVisibility` = { moderatorsSeeInReview: boolean } (missing = false).
@@ -21,7 +21,8 @@ export function useModeratorsSeeInReview(enabled = true) {
 
 /** The viewer-specific options for `filterCuratedForReview`. */
 export function useReviewVisibility(enabled = true) {
-  const { role, staffRegionIds } = useAuth();
+  // Inside "Ansicht als …" the member's role (docs/view-as-member.md).
+  const { role, staffRegionIds } = useAdminIdentity();
   const isSuperAdmin = getStaffAccess(role, staffRegionIds).isSuperAdmin;
   // A Super-Admin sees everything; the doc is only needed for moderators.
   const moderatorsSeeInReview = useModeratorsSeeInReview(enabled && !isSuperAdmin);

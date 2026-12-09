@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from './useAuth';
+import { useAdminIdentity } from './useViewAs';
 import { getStaffAccess } from '../utils/staffRoles';
 import { staffEventQuerySpecs, subscribeEventQueries } from '../lib/staffEventQueries';
 
 // Same scope as useTrashedEvents (role decides: all / own regions + own / own).
 export function useTrashedEventsCount() {
-  const { user, role, staffRegionIds } = useAuth();
+  const { user, role, staffRegionIds } = useAdminIdentity();
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const regionKey = Array.isArray(staffRegionIds) ? staffRegionIds.join(',') : '';

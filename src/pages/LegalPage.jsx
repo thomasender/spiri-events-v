@@ -129,7 +129,8 @@ Nach der Freigabe sind die Angaben zum Event, einschließlich Veranstalter-Name 
 - Bereitstellung der App-Funktionalität
 - Sicherstellung des ordnungsgemäßen Betriebs und der Sicherheit, einschließlich der Server-Protokolle (siehe Abschnitt 9)
 - Veröffentlichung der freigegebenen Event-Angaben, auch in Kalenderdateien und im Kalender-Abo (siehe Abschnitt 13)
-- Abzeichen für Vereinsmitglieder an ihrem Profilbild, nur mit Einwilligung (siehe Abschnitt 18)`,
+- Abzeichen für Vereinsmitglieder an ihrem Profilbild, nur mit Einwilligung (siehe Abschnitt 18)
+- Hilfe bei Fragen und Problemen (Support): Super-Admins des Vereins können sich die Verwaltung eines Mitglieds (Events, Entwürfe, Profil und Favoriten) ansehen, nur lesend und ohne etwas zu ändern. Vom Postfach sehen sie dabei nur die Zahl der Unterhaltungen, mit wem und wann zuletzt geschrieben wurde und ob etwas ungelesen ist, nie den Inhalt von Nachrichten (siehe Abschnitt 15). Jede solche Ansicht wird mit Person und Zeitpunkt protokolliert`,
       },
       {
         heading: '4. Keine Weitergabe an Dritte',
@@ -374,6 +375,7 @@ Derzeit ist technisch nur Instagram angebunden (Meta Platforms Ireland Limited, 
 
 *Wer kann die Nachrichten lesen?*
 - Nur die beiden Beteiligten. **Die Administrator:innen können Privatnachrichten nicht lesen.**
+- In der Support-Ansicht (siehe Abschnitt 3) sehen Super-Admins nur, mit wem Sie wann zuletzt geschrieben haben und ob etwas ungelesen ist, keine Nachrichtentexte
 - Melden eine Person eine Unterhaltung, werden die letzten Nachrichten dieser Unterhaltung (bis zu sechs) als Kopie an die Administrator:innen übermittelt, damit diese über Maßnahmen entscheiden können. Nur diese Kopie ist für sie lesbar. Bei einer Meldung erhalten die Administrator:innen eine E-Mail, die keine Nachrichtentexte enthält
 - Bitte schicken Sie keine sensiblen Daten, insbesondere keine Gesundheitsdaten (Art. 9 DSGVO). Die Nachrichten werden zwar nur für die Beteiligten freigegeben, sind aber nicht Ende-zu-Ende-verschlüsselt: Der Betreiber (Google Cloud Firestore) speichert sie in lesbarer Form auf den Servern
 

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useEvents } from '../hooks/useEvents';
 import { useEventsWithMessages } from '../hooks/useEventsWithMessages';
-import { useAuth } from '../hooks/useAuth';
+import { useAdminIdentity } from '../hooks/useViewAs';
 import { PlusCircle, Calendar } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import RecurringDeleteDialog from './RecurringDeleteDialog';
@@ -30,8 +30,8 @@ const STATUS_FILTERS = [
 export default function EventList() {
   const { labelFor: regionLabelFor } = useRegionLabels();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { role } = useAuth();
+  // Inside "Ansicht als …" the member's events, read only (docs/view-as-member.md).
+  const { user, role, readOnly } = useAdminIdentity();
   const {
     events,
     loading,
@@ -312,7 +312,7 @@ export default function EventList() {
       </div>
       <h2>{title}</h2>
       <p>{message}</p>
-      {showCreateButton && (
+      {showCreateButton && !readOnly && (
         <Link to="/admin/new" className="btn btn-primary">
           <PlusCircle size={18} />
           <span>Event erstellen</span>
@@ -342,9 +342,11 @@ export default function EventList() {
               Gelöschte Events findest du im Papierkorb. Dort kannst du sie innerhalb von 30 Tagen
               wiederherstellen.
             </p>
-            <Link to="/admin?tab=trash" className="btn btn-secondary">
-              Zum Papierkorb
-            </Link>
+            {!readOnly && (
+              <Link to="/admin?tab=trash" className="btn btn-secondary">
+                Zum Papierkorb
+              </Link>
+            )}
           </>
         ) : (
           <p>Dein Papierkorb ist leer.</p>
@@ -385,10 +387,12 @@ export default function EventList() {
             <h1>Event-Verwaltung</h1>
             <p>Verwalte deine Events und Genehmigungen</p>
           </div>
-          <Link to="/admin/new" className="btn btn-primary">
-            <PlusCircle size={18} />
-            <span>Neues Event</span>
-          </Link>
+          {!readOnly && (
+            <Link to="/admin/new" className="btn btn-primary">
+              <PlusCircle size={18} />
+              <span>Neues Event</span>
+            </Link>
+          )}
         </div>
 
         <section className="event-list-section">
@@ -481,10 +485,12 @@ export default function EventList() {
           <h1>Meine Events</h1>
           <p>Verwalte deine Events</p>
         </div>
-        <Link to="/admin/new" className="btn btn-primary">
-          <PlusCircle size={18} />
-          <span>Neues Event</span>
-        </Link>
+        {!readOnly && (
+          <Link to="/admin/new" className="btn btn-primary">
+            <PlusCircle size={18} />
+            <span>Neues Event</span>
+          </Link>
+        )}
       </div>
 
       <section className="event-list-section">

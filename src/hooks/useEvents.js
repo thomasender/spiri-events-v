@@ -26,6 +26,7 @@ import { deleteImageByUrl } from '../lib/imageUpload';
 import { compareEventsByDateTime } from '../utils/eventSort';
 import { watchSlowLoad } from '../utils/networkStatus';
 import { useAuth } from './useAuth';
+import { assertWritable, useViewAs } from './useViewAs';
 import { auth } from '../lib/firebase';
 import { getApp } from 'firebase/app';
 import { ensureCategoryExists } from '../utils/ensureCategoryExists';
@@ -81,6 +82,8 @@ function normalizeEvents(events) {
 
 export function useEvents(user) {
   const { regions: registry } = useRegions();
+  // Inside "Ansicht als …" (read only) every write below is refused.
+  const viewAs = useViewAs();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -300,19 +303,26 @@ export function useEvents(user) {
     return newRef.id;
   };
 
+  const guard =
+    (fn) =>
+    async (...args) => {
+      assertWritable(viewAs);
+      return fn(...args);
+    };
+
   return {
     events,
     loading,
-    addEvent,
-    updateEvent,
-    deleteEvent,
-    restoreEvent,
-    permanentDeleteEvent,
-    duplicateEvent,
-    submitForReview,
-    revertToDraft,
-    unpublishEvent,
-    approveEvent: (eventId) => approveEventAsAdmin(eventId, user.uid),
+    addEvent: guard(addEvent),
+    updateEvent: guard(updateEvent),
+    deleteEvent: guard(deleteEvent),
+    restoreEvent: guard(restoreEvent),
+    permanentDeleteEvent: guard(permanentDeleteEvent),
+    duplicateEvent: guard(duplicateEvent),
+    submitForReview: guard(submitForReview),
+    revertToDraft: guard(revertToDraft),
+    unpublishEvent: guard(unpublishEvent),
+    approveEvent: guard((eventId) => approveEventAsAdmin(eventId, user.uid)),
   };
 }
 
