@@ -16,6 +16,21 @@ import {
 } from './staffRoles';
 import { DEFAULT_REGION_ID, DIRECTORY_REGIONS, isRegionId } from './regions';
 import { ALLOWED_ORIGINS } from './allowedOrigins';
+import { MODERATION_LOG_COLLECTION } from './moderationLog';
+import {
+  buildFavoriteRows,
+  buildMailboxMetadata,
+  buildMemberViewLogEntry,
+  mailboxPartnerUids,
+  memberViewStaff,
+  pickMemberProfile,
+  type MailboxMetadata,
+  type MailboxThread,
+  type MemberViewFavorite,
+  type MemberViewLogEntry,
+  type MemberViewProfile,
+  type MemberViewStaff,
+} from './memberView';
 
 if (getApps().length === 0) {
   initializeApp();
@@ -433,6 +448,99 @@ export async function updateMemberHandler(
   return { ok: true };
 }
 
+// ── "Ansicht als …" (docs/view-as-member.md) ─────────────────────────────
+
+export interface MemberViewResult {
+  profile: MemberViewProfile;
+  staff: MemberViewStaff;
+  favorites: MemberViewFavorite[];
+  mailbox: MailboxMetadata;
+}
+
+export interface MemberViewDeps {
+  readRoleDoc: (uid: string) => Promise<Doc | null>;
+  getAuthUser: (uid: string) => Promise<AuthRecord | null>;
+  readDocs: (paths: string[]) => Promise<Map<string, Doc>>;
+  listFavoriteIds: (uid: string) => Promise<string[]>;
+  /** Only participants, lastMessageAt, lastMessageBy and readAt are read. */
+  listThreads: (uid: string) => Promise<MailboxThread[]>;
+  writeLog: (entry: MemberViewLogEntry) => Promise<void>;
+}
+
+/**
+ * Super-Admin only: what the support view of one member needs that the
+ * rules do not let a Super-Admin read (private profile, favourites, Postfach
+ * metadata). Every call is written to moderation_log first; without that
+ * entry nothing is returned.
+ */
+export async function memberViewHandler(
+  request: { auth?: { uid?: string } | null; data?: unknown },
+  deps: MemberViewDeps
+): Promise<MemberViewResult> {
+  const actorUid = request.auth?.uid;
+  await assertSuperAdmin(actorUid, deps.readRoleDoc);
+  const data = (request.data ?? {}) as { uid?: unknown };
+  if (typeof data.uid !== 'string' || !data.uid || data.uid.includes('/')) {
+    throw new HttpsError('invalid-argument', 'uid is required.');
+  }
+  const uid = data.uid;
+  const user = await deps.getAuthUser(uid);
+  if (!user) throw new HttpsError('not-found', 'Member not found.');
+
+  const docs = await deps.readDocs([
+    `users/${uid}`,
+    `users/${uid}/publicProfile/data`,
+    `users/${actorUid}/publicProfile/data`,
+  ]);
+  const profile = pickMemberProfile(
+    user,
+    docs.get(`users/${uid}`) ?? null,
+    docs.get(`users/${uid}/publicProfile/data`) ?? null
+  );
+  const actorName = (docs.get(`users/${actorUid}/publicProfile/data`)?.displayName ?? null) as
+    string | null;
+
+  try {
+    await deps.writeLog(
+      buildMemberViewLogEntry({
+        actorUid: actorUid as string,
+        actorName: typeof actorName === 'string' && actorName ? actorName : null,
+        subjectUid: uid,
+        subjectName: profile.displayName || profile.email || uid,
+      })
+    );
+  } catch (err) {
+    logger.error('adminGetMemberView: log entry failed', { uid, err });
+    throw new HttpsError('internal', 'Could not record the view.');
+  }
+
+  const [favoriteIds, threads, roleDoc] = await Promise.all([
+    deps.listFavoriteIds(uid),
+    deps.listThreads(uid),
+    deps.readRoleDoc(uid),
+  ]);
+  const eventDocs = await deps.readDocs(favoriteIds.map((id) => `events/${id}`));
+  const events = new Map<string, Doc>();
+  for (const id of favoriteIds) {
+    const d = eventDocs.get(`events/${id}`);
+    if (d) events.set(id, d);
+  }
+  const partners = mailboxPartnerUids(uid, threads);
+  const partnerDocs = await deps.readDocs(partners.map((p) => `users/${p}/publicProfile/data`));
+  const partnerNames = new Map<string, string>();
+  for (const p of partners) {
+    const name = partnerDocs.get(`users/${p}/publicProfile/data`)?.displayName;
+    if (typeof name === 'string' && name.trim()) partnerNames.set(p, name.trim());
+  }
+
+  return {
+    profile,
+    staff: memberViewStaff(roleDoc, user.customClaims),
+    favorites: buildFavoriteRows(favoriteIds, events),
+    mailbox: buildMailboxMetadata(uid, threads, partnerNames),
+  };
+}
+
 const listMembersDeps: ListMembersDeps = {
   readRoleDoc,
   async listAuthUsers() {
@@ -499,5 +607,45 @@ export const adminUpdateMember = onCall(
   async (request): Promise<{ ok: true }> => {
     logMissingAppCheck('adminUpdateMember', request);
     return updateMemberHandler(request, updateMemberDeps);
+  }
+);
+
+const memberViewDeps: MemberViewDeps = {
+  readRoleDoc,
+  async getAuthUser(uid) {
+    try {
+      return await getAuth().getUser(uid);
+    } catch (err) {
+      if ((err as { code?: string })?.code === 'auth/user-not-found') return null;
+      throw err;
+    }
+  },
+  readDocs: listMembersDeps.readDocs,
+  async listFavoriteIds(uid) {
+    const snap = await getFirestore().collection(`users/${uid}/favorites`).select().get();
+    return snap.docs.map((d) => d.id);
+  },
+  async listThreads(uid) {
+    // select(): the message summary (lastMessageText) is not even loaded.
+    const snap = await getFirestore()
+      .collection('dm_threads')
+      .where('participants', 'array-contains', uid)
+      .select('participants', 'lastMessageAt', 'lastMessageBy', 'readAt')
+      .get();
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  },
+  async writeLog(entry) {
+    await getFirestore()
+      .collection(MODERATION_LOG_COLLECTION)
+      .add({ at: FieldValue.serverTimestamp(), ...entry });
+  },
+};
+
+// Super-Admin support view "Ansicht als …": read only, logged in moderation_log.
+export const adminGetMemberView = onCall(
+  { region: 'europe-west3', cors: ALLOWED_ORIGINS, ...appCheckOptions() },
+  async (request): Promise<MemberViewResult> => {
+    logMissingAppCheck('adminGetMemberView', request);
+    return memberViewHandler(request, memberViewDeps);
   }
 );

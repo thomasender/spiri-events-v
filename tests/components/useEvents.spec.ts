@@ -44,6 +44,8 @@ vi.mock('../../src/utils/ensureCategoryExists', () => ({ ensureCategoryExists: v
 import { updateDoc } from 'firebase/firestore';
 import { useEvents } from '../../src/hooks/useEvents';
 import { registerInstagramCropDraft } from '../../src/lib/instagramCropDrafts';
+import { createElement, type ReactNode } from 'react';
+import { ViewAsContext, READ_ONLY_MESSAGE } from '../../src/hooks/useViewAs';
 
 const user = { uid: 'owner' };
 
@@ -153,5 +155,38 @@ describe('approveEvent and regionId', () => {
     const { result } = renderHook(() => useEvents(user));
     await expect(result.current.approveEvent('e1')).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalled();
+  });
+});
+
+describe('useEvents inside "Ansicht als …" (read only)', () => {
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      ViewAsContext.Provider,
+      { value: { uid: 'owner', role: null, regionIds: [], readOnly: true } },
+      children
+    );
+
+  it("reads the member's events but refuses every write", async () => {
+    mockStore.snapshotDocs = [{ id: 'e1', data: { title: 'Yoga', createdBy: 'owner' } }];
+    vi.mocked(updateDoc).mockClear();
+    const { result } = renderHook(() => useEvents(user), { wrapper });
+    expect(result.current.events.map((e) => e.id)).toEqual(['e1']);
+    const writes = [
+      () => result.current.addEvent({ title: 'T' }),
+      () => result.current.updateEvent('e1', { title: 'X' }),
+      () => result.current.deleteEvent('e1'),
+      () => result.current.restoreEvent('e1'),
+      () => result.current.permanentDeleteEvent('e1'),
+      () => result.current.duplicateEvent('e1'),
+      () => result.current.submitForReview('e1'),
+      () => result.current.revertToDraft('e1'),
+      () => result.current.unpublishEvent('e1'),
+      () => result.current.approveEvent('e1'),
+    ];
+    for (const write of writes) {
+      await expect(write()).rejects.toThrow(READ_ONLY_MESSAGE);
+    }
+    expect(mockStore.addDoc).not.toHaveBeenCalled();
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 });

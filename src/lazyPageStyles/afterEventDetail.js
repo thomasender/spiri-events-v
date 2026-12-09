@@ -68,3 +68,6 @@ import '../pages/ImportPreviewPage.css';
 // ChristmasPage (and its admin tab in AdminPage)
 import '../components/ChristmasTab.css';
 import '../pages/ChristmasPage.css';
+
+// ViewAsMemberPage ("Ansicht als …", docs/view-as-member.md)
+import '../components/ViewAsMember.css';

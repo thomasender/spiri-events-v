@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState, useMemo } from 'react';
 import { PlusCircle, FileText } from 'lucide-react';
 import { useEvents } from '../hooks/useEvents';
-import { useAuth } from '../hooks/useAuth';
+import { useAdminIdentity } from '../hooks/useViewAs';
 import EventAdminListRow from './EventAdminListRow';
 import ConfirmDialog from './ConfirmDialog';
 import RecurringDeleteDialog from './RecurringDeleteDialog';
@@ -12,7 +12,8 @@ import { getNextUpcomingOccurrence } from '../utils/eventOccurrences';
 import { buildCustomDeleteOccurrenceUpdate } from '../utils/customSeriesUpdates';
 
 export default function DraftsTab() {
-  const { user } = useAuth();
+  // Inside "Ansicht als …" the member's drafts, read only (docs/view-as-member.md).
+  const { user, readOnly } = useAdminIdentity();
   const { events, loading, deleteEvent, updateEvent, submitForReview, duplicateEvent } =
     useEvents(user);
   const [deleteId, setDeleteId] = useState(null);
@@ -159,10 +160,12 @@ export default function DraftsTab() {
             <h1>Entwürfe</h1>
             <p>Verwalte deine noch nicht eingereichten Events</p>
           </div>
-          <Link to="/admin/new" className="btn btn-primary">
-            <PlusCircle size={18} />
-            <span>Neues Event</span>
-          </Link>
+          {!readOnly && (
+            <Link to="/admin/new" className="btn btn-primary">
+              <PlusCircle size={18} />
+              <span>Neues Event</span>
+            </Link>
+          )}
         </div>
 
         <div className="event-list-empty" data-testid="drafts-empty-state">
@@ -174,10 +177,12 @@ export default function DraftsTab() {
             Hier landen alle Events, die du als Entwurf gespeichert, aber noch nicht zur Genehmigung
             eingereicht hast. Du kannst sie hier duplizieren, weiter bearbeiten oder einreichen.
           </p>
-          <Link to="/admin/new" className="btn btn-primary">
-            <PlusCircle size={18} />
-            <span>Event erstellen</span>
-          </Link>
+          {!readOnly && (
+            <Link to="/admin/new" className="btn btn-primary">
+              <PlusCircle size={18} />
+              <span>Event erstellen</span>
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -190,10 +195,12 @@ export default function DraftsTab() {
           <h1>Entwürfe</h1>
           <p>Verwalte deine noch nicht eingereichten Events</p>
         </div>
-        <Link to="/admin/new" className="btn btn-primary">
-          <PlusCircle size={18} />
-          <span>Neues Event</span>
-        </Link>
+        {!readOnly && (
+          <Link to="/admin/new" className="btn btn-primary">
+            <PlusCircle size={18} />
+            <span>Neues Event</span>
+          </Link>
+        )}
       </div>
 
       <section className="event-list-section">

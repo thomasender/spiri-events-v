@@ -108,12 +108,24 @@ beforeEach(() => {
 describe('MembersTab', () => {
   it('renders nothing for non-admins', () => {
     state.role = 'User';
-    const { container } = render(<MembersTab />);
+    const { container } = render(<MembersTab />, { wrapper: MemoryRouter });
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('offers Super-Admins "Ansicht als" per member, moderators not', () => {
+    const { unmount } = render(<MembersTab />, { wrapper: MemoryRouter });
+    const links = screen.getAllByTestId('member-view-as');
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute('href')).toMatch(/^\/admin\/ansicht\//);
+    unmount();
+    state.role = 'RegionModerator';
+    state.staffRegionIds = ['vorarlberg'];
+    render(<MembersTab />, { wrapper: MemoryRouter });
+    expect(screen.queryByTestId('member-view-as')).not.toBeInTheDocument();
+  });
+
   it('lists members and filters by search and region', () => {
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     expect(screen.getAllByTestId('member-row')).toHaveLength(2);
 
     fireEvent.change(screen.getByLabelText('Mitglieder suchen'), { target: { value: 'bernd@' } });
@@ -131,7 +143,7 @@ describe('MembersTab', () => {
   it('sets the Vereinsmitgliedschaft from the row and filters club members', async () => {
     state.members = [member('anna', { clubMember: true }), member('bernd')];
     state.updateMember.mockResolvedValue(undefined);
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     const toggles = screen.getAllByTestId('member-club-toggle') as HTMLInputElement[];
     expect(toggles.map((t) => t.checked)).toEqual([true, false]);
     fireEvent.click(screen.getByLabelText('bernd ist Vereinsmitglied'));
@@ -166,7 +178,7 @@ describe('MembersTab', () => {
 
   it('saves edits through updateMember and blocks a listing without category', async () => {
     state.updateMember.mockResolvedValue(undefined);
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByLabelText('bernd bearbeiten'));
     const dialog = screen.getByTestId('member-edit-dialog');
 
@@ -191,7 +203,7 @@ describe('MembersTab', () => {
       member('neu', { createdAt: '2026-06-01T00:00:00.000Z' }),
       member('mitte', { createdAt: '2025-12-01T00:00:00.000Z' }),
     ];
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     const rows = screen.getAllByTestId('member-row');
     expect(rows.map((r) => within(r).getByText(/@x\.at/).textContent)).toEqual([
       'neu@x.at',
@@ -202,7 +214,7 @@ describe('MembersTab', () => {
 
   it('shows Instagram sharing and handle instead of Bezirke and Kategorien', () => {
     state.members = [member('anna', { instagramConsent: true, instagramHandle: '@anna.yoga' })];
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).toContain('Teilen erlaubt');
     expect(headers).toContain('Instagram-Name');
@@ -226,7 +238,7 @@ describe('MembersTab: Sammelnachricht', () => {
   };
 
   it('counts the ticked members on the button, which is disabled without a choice', () => {
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     const button = screen.getByTestId('members-broadcast');
     expect(button).toBeDisabled();
     expect(button).toHaveTextContent(/^Nachricht senden$/);
@@ -238,7 +250,7 @@ describe('MembersTab: Sammelnachricht', () => {
   it('uses the chosen list without ticks, and the ticked members win when both are set', async () => {
     state.lists = [{ id: 'l1', name: 'Newsletter', memberUids: ['anna', 'bernd', 'carla'] }];
     state.broadcastResult.mockReturnValue(dryRun);
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.change(screen.getByLabelText('Liste wählen'), { target: { value: 'l1' } });
     expect(screen.getByTestId('members-broadcast')).toHaveTextContent('Nachricht senden (3)');
 
@@ -258,7 +270,7 @@ describe('MembersTab: Sammelnachricht', () => {
     state.broadcastResult.mockImplementation((data: Record<string, unknown>) =>
       data.dryRun ? dryRun : { ...dryRun, dryRun: false, broadcastId: 'me_x', sent: 1, skipped: 1 }
     );
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByLabelText('anna auswählen'));
     fireEvent.click(screen.getByLabelText('bernd auswählen'));
     fireEvent.click(screen.getByTestId('members-broadcast'));
@@ -296,7 +308,7 @@ describe('MembersTab: Sammelnachricht', () => {
 
   it('sends formatted text, shows it formatted in the preview, and never asks to wait', async () => {
     state.broadcastResult.mockReturnValue(dryRun);
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByLabelText('anna auswählen'));
     fireEvent.click(screen.getByTestId('members-broadcast'));
     const dialog = screen.getByTestId('member-broadcast-dialog');
@@ -322,7 +334,7 @@ describe('MembersTab: Sammelnachricht', () => {
         }
       );
     });
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByLabelText('anna auswählen'));
     fireEvent.click(screen.getByTestId('members-broadcast'));
     const dialog = screen.getByTestId('member-broadcast-dialog');
@@ -375,7 +387,7 @@ describe('MembersTab for a Regions-Moderator:in', () => {
   });
 
   it('shows the member list of her region without e-mail, lists or exports', () => {
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     expect(screen.getAllByTestId('member-row')).toHaveLength(1);
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).not.toContain('E-Mail');
@@ -395,7 +407,7 @@ describe('MembersTab for a Regions-Moderator:in', () => {
 
   it('saves only the directory fields and explains a refused change', async () => {
     state.updateMember.mockRejectedValueOnce({ code: 'functions/permission-denied' });
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByLabelText('Tina bearbeiten'));
     const dialog = screen.getByTestId('member-edit-dialog');
     expect(within(dialog).getByLabelText('Name')).toHaveAttribute('readonly');
@@ -430,11 +442,12 @@ describe('MembersTab with several active regions', () => {
         }
       >
         <MembersTab />
-      </RegionContext.Provider>
+      </RegionContext.Provider>,
+      { wrapper: MemoryRouter }
     );
 
   it('has no region filter with a single active region', () => {
-    render(<MembersTab />);
+    render(<MembersTab />, { wrapper: MemoryRouter });
     expect(screen.queryByTestId('members-region-filter')).not.toBeInTheDocument();
   });
 

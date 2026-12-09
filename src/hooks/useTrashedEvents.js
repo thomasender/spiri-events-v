@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from './useAuth';
+import { useAdminIdentity } from './useViewAs';
 import { getStaffAccess } from '../utils/staffRoles';
 import { staffEventQuerySpecs, subscribeEventQueries } from '../lib/staffEventQueries';
 
@@ -8,7 +8,7 @@ import { staffEventQuerySpecs, subscribeEventQueries } from '../lib/staffEventQu
  * plus her own, everyone else their own.
  */
 export function useTrashedEvents() {
-  const { user, role, staffRegionIds } = useAuth();
+  const { user, role, staffRegionIds } = useAdminIdentity();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const regionKey = Array.isArray(staffRegionIds) ? staffRegionIds.join(',') : '';

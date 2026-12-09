@@ -49,6 +49,7 @@ import lazyWithReload from './lib/lazyWithReload';
 // else loads on demand so the first visit downloads less JavaScript.
 const LoginPage = lazyWithReload(() => import('./pages/LoginPage'));
 const AdminPage = lazyWithReload(() => import('./pages/AdminPage'));
+const ViewAsMemberPage = lazyWithReload(() => import('./pages/ViewAsMemberPage'));
 const EventFormPage = lazyWithReload(() => import('./pages/EventFormPage'));
 const LegalPage = lazyWithReload(() => import('./pages/LegalPage'));
 const ProfilePage = lazyWithReload(() => import('./pages/ProfilePage'));
@@ -241,6 +242,17 @@ function AppLayout() {
                   <ProtectedRoute>
                     <SuperAdminRoute>
                       <ThemeEditorPage />
+                    </SuperAdminRoute>
+                  </ProtectedRoute>
+                }
+              />
+              {/* "Ansicht als …": a member's Verwaltung, read only (docs/view-as-member.md). */}
+              <Route
+                path="/admin/ansicht/:uid"
+                element={
+                  <ProtectedRoute>
+                    <SuperAdminRoute>
+                      <ViewAsMemberPage />
                     </SuperAdminRoute>
                   </ProtectedRoute>
                 }

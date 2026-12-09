@@ -26,7 +26,9 @@ block). Independent of the chat flag. Enforced in the rules (`messengerAccessibl
 | `dm_notify/{threadId}_{recipient}` | `lastMailAt`: mail throttle, written by Functions only, no client access (rules)       |
 
 - **Privacy:** only the two participants read. Admins can NOT read threads or messages (no staff rule),
-  only `dm_reports`. Membership is read off the thread id (`threadId.split('_')`), so no `get()`.
+  only `dm_reports`. The Super-Admin support view "Ansicht als …" gets only metadata (count, partner
+  name, last message time, unread) through the callable `adminGetMemberView`, never text
+  (`docs/view-as-member.md`). Membership is read off the thread id (`threadId.split('_')`), so no `get()`.
 - **Send** = one batch: message + thread summary (`update`, or `create` with a `dm_starters` write).
   The message rule checks via `getAfter` that the summary got the same `request.time`; the summary
   update enforces a 2 s cooldown. A block or "no private messages" of the recipient and a chat

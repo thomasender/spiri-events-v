@@ -91,6 +91,14 @@ describe('LegalPage formatting', () => {
     expect(headings[8]).toMatch(/^9\. Firebase/);
   });
 
+  it('explains the read-only support view of Super-Admins without message texts', () => {
+    const { container } = renderLegalPage('datenschutz');
+    const text = container.textContent ?? '';
+    expect(text).toContain('Hilfe bei Fragen und Problemen (Support)');
+    expect(text).toContain('nie den Inhalt von Nachrichten');
+    expect(text).toContain('In der Support-Ansicht (siehe Abschnitt 3)');
+  });
+
   it('renders the Impressum content', () => {
     const { container } = renderLegalPage('impressum');
     expect(screen.getByText('Impressum')).toBeInTheDocument();

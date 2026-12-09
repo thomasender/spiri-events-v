@@ -13,6 +13,7 @@ import {
   X,
   CalendarDays,
   MessageCircle,
+  Eye,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAdminMembers } from '../hooks/useAdminMembers';
@@ -778,6 +779,18 @@ export default function MembersTab() {
                           >
                             <CalendarDays size={14} aria-hidden="true" />
                           </button>
+                          {isAdmin && (
+                            // Super-Admin support view, read only (docs/view-as-member.md).
+                            <Link
+                              to={`/admin/ansicht/${encodeURIComponent(m.uid)}`}
+                              className="btn btn-secondary"
+                              aria-label={`Ansicht als ${m.displayName || m.email}`}
+                              title="Ansicht als (nur lesen)"
+                              data-testid="member-view-as"
+                            >
+                              <Eye size={14} aria-hidden="true" />
+                            </Link>
+                          )}
                           <button
                             type="button"
                             className="btn btn-secondary"

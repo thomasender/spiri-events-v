@@ -19,7 +19,15 @@ export const ACTION_META = {
   clarification: { label: 'Rückfrage gestellt', tone: 'info' },
   submitted: { label: 'Eingereicht', tone: 'neutral' },
   status: { label: 'Status geändert', tone: 'neutral' },
+  // Not about an event: a Super-Admin opened "Ansicht als …" of a member
+  // (adminGetMemberView, docs/view-as-member.md). Member name in eventTitle.
+  member_view: { label: 'Ansicht als Mitglied', tone: 'neutral' },
 };
+
+/** Entry of an opened "Ansicht als …" (no event behind it). */
+export function isMemberViewEntry(entry) {
+  return entry?.action === 'member_view';
+}
 
 export const ACTION_OPTIONS = Object.entries(ACTION_META).map(([id, meta]) => ({
   id,
