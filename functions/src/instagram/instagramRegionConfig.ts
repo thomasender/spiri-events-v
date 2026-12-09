@@ -31,7 +31,13 @@ export type CarouselBezirk = (typeof CAROUSEL_BEZIRKE)[number];
  * order. Another region is added here (after checking its wording below); it
  * still posts only once instagram_private/region_{id} holds a usable account.
  */
-export const INSTAGRAM_SCHEDULED_REGION_IDS: readonly string[] = [DEFAULT_REGION_ID, 'bodensee'];
+export const INSTAGRAM_SCHEDULED_REGION_IDS: readonly string[] = [
+  DEFAULT_REGION_ID,
+  'bodensee',
+  'allgaeu',
+  'steiermark',
+  'oberschwaben',
+];
 
 export function isScheduledInstagramRegion(regionId: unknown): regionId is string {
   return typeof regionId === 'string' && INSTAGRAM_SCHEDULED_REGION_IDS.includes(regionId);
@@ -62,10 +68,19 @@ function hasKindWord(name: string): boolean {
   return /^(Landkreis|Region|Städteregion|Regionalverband) /.test(name) || /kreis$/i.test(name);
 }
 
-/** Human-readable name: "Umgebung", "Dornbirn", "Landkreis Lindau", "Bodenseekreis". */
+/** An independent city ("Stadt Memmingen"): no Landkreis/Bezirk word on the cover. */
+function isCity(bezirk: string): boolean {
+  return bezirk.startsWith('Stadt ');
+}
+
+/**
+ * Human-readable name: "Umgebung", "Dornbirn", "Landkreis Lindau", "Bodenseekreis".
+ * A leading "Stadt " is dropped ("Stadt Memmingen" -> "Memmingen"): the cities are
+ * independent Bezirke, "im Landkreis Stadt Memmingen" would be wrong.
+ */
 export function bezirkLabel(bezirk: string, regionId: string = DEFAULT_REGION_ID): string {
   if (regionId === DEFAULT_REGION_ID) return bezirk === 'Grenznahe' ? 'Umgebung' : bezirk;
-  return withoutBracket(bezirk);
+  return withoutBracket(bezirk).replace(/^Stadt /, '');
 }
 
 /**
@@ -82,7 +97,8 @@ export function bezirkInPhrase(bezirk: string, regionId: string = DEFAULT_REGION
 
 /**
  * Cover wording: "im Bezirk Dornbirn" (the kind word before the name), "in der
- * Umgebung"; names that carry their kind ("Landkreis Konstanz") keep it.
+ * Umgebung"; names that carry their kind ("Landkreis Konstanz") keep it; cities
+ * ("Stadt Memmingen") read "in Memmingen".
  */
 export function bezirkCoverPhrase(bezirk: string, regionId: string = DEFAULT_REGION_ID): string {
   if (regionId === DEFAULT_REGION_ID) {
@@ -90,6 +106,7 @@ export function bezirkCoverPhrase(bezirk: string, regionId: string = DEFAULT_REG
   }
   const label = bezirkLabel(bezirk, regionId);
   if (hasKindWord(label)) return `im ${label}`;
+  if (isCity(bezirk)) return `in ${label}`;
   return `im ${subdivisionLabelOf(regionId)} ${label}`;
 }
 
