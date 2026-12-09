@@ -1213,3 +1213,48 @@ describe('CalendarPage — place + radius and the Bezirk / Landkreis filter', ()
     expect(screen.queryByRole('button', { name: /km/ })).not.toBeInTheDocument();
   });
 });
+
+describe('CalendarPage — welcome pop-up on deintribe', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    const future = new Date();
+    future.setDate(future.getDate() + 3);
+    const date = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`;
+    mockUseCategories.value = ['Yoga', 'Breathwork', 'Meditation'];
+    mockUseAllEvents.events = mockUseCategories.value.map((category) => ({
+      id: `evt-${category}`,
+      title: category,
+      category,
+      date,
+      time: '18:00',
+    }));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('never shows on other hosts (here: localhost)', async () => {
+    renderPage();
+    await waitFor(() => expect(getPressedChips()).toEqual([]));
+    expect(screen.queryByTestId('welcome-dialog')).toBeNull();
+  });
+
+  it('first visit: opens, applies the bubbles to the same category filter, remembers it', async () => {
+    vi.stubEnv('VITE_WELCOME_HOST', 'deintribe.at');
+    renderPage();
+    const dialog = await screen.findByTestId('welcome-dialog');
+    fireEvent.click(dialog.querySelector('.welcome-chip[data-category="Meditation"]')!);
+    fireEvent.click(screen.getByTestId('welcome-dialog-apply'));
+    expect(screen.queryByTestId('welcome-dialog')).toBeNull();
+    expect(getPressedChips()).toEqual(['Meditation']);
+    expect(window.localStorage.getItem('tribe:onboardingSeen')).toBe('1');
+  });
+
+  it('stays closed once seen', async () => {
+    vi.stubEnv('VITE_WELCOME_HOST', 'deintribe.at');
+    window.localStorage.setItem('tribe:onboardingSeen', '1');
+    renderPage();
+    await waitFor(() => expect(document.querySelectorAll('.filter-chip--category').length).toBe(3));
+    expect(screen.queryByTestId('welcome-dialog')).toBeNull();
+  });
+});

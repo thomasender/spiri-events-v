@@ -33,6 +33,7 @@ import {
   writeLastPageSlug,
   writeLastRegion,
 } from '../utils/regionRouting';
+import { shouldShowWelcome, welcomeHostname } from '../utils/welcomeDialog';
 
 /**
  * Region context for the whole app. The URL (`/tirol`, `/tirol/verzeichnis`)
@@ -156,7 +157,8 @@ export default function RegionProvider({ children }) {
       activeCount: activeRegions(allRegions).length,
       multiRegionHint: regionModeHint === REGION_MODE_META_MULTI,
       regionModeUnknown: regionModeHint === REGION_MODE_META_UNKNOWN,
-      chooserSeen: readRegionChooserSeen(),
+      // On deintribe the welcome pop-up asks "Wo suchst du?" on `/` instead (first visit).
+      chooserSeen: readRegionChooserSeen() || shouldShowWelcome(welcomeHostname(), pathname),
       hasPlaceSelection: Boolean(placeSelection),
       lastRegion: readLastRegion(),
       regions: allRegions,

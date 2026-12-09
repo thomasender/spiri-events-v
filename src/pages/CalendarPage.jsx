@@ -21,6 +21,7 @@ import EventsSection from '../components/EventsSection';
 import LoginPromptModal from '../components/LoginPromptModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import SeoMeta from '../components/SeoMeta';
+import WelcomeDialog from '../components/WelcomeDialog';
 import { getEventOccurrences } from '../utils/eventOccurrences';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { getCalendarCategories } from '../utils/calendarCategories';
@@ -57,6 +58,14 @@ import {
   Share,
 } from 'lucide-react';
 import { useRegionTexts } from '../hooks/useRegionTexts';
+import { writeRegionChooserSeen } from '../utils/regionRouting';
+import {
+  isWelcomeHost,
+  shouldShowWelcome,
+  welcomeHostname,
+  welcomePlaceFilter,
+  writeOnboardingSeen,
+} from '../utils/welcomeDialog';
 import { useCandleRoomNews } from '../hooks/useCandleRoom';
 import './CalendarPage.css';
 import { trackEventOpen, trackFilter } from '../lib/analyticsEvents';
@@ -201,6 +210,8 @@ export default function CalendarPage() {
     combinedRegions,
     placeSelection,
     radiusFilter,
+    setPlaceSelection,
+    setRegion,
   } = useRegion();
   const candleNews = useCandleRoomNews();
   // Load saved state exactly once per mount. Reading it inside the render body
@@ -560,6 +571,66 @@ export default function CalendarPage() {
   // events that still carry an `event.categoryColor` override win over the
   // registry; everyone else uses the registry color for their category name.
   const categoryColorByName = colorByName;
+
+  // Welcome pop-up (deintribe only, first visit on `/`, see utils/welcomeDialog.js). Opened
+  // in the browser once the events are there, never in the prerendered page. The footer's
+  // "Interessen ändern" opens it again (router state `openWelcome`).
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const welcomeChecked = useRef(false);
+  useEffect(() => {
+    if (loading || welcomeChecked.current) return;
+    welcomeChecked.current = true;
+    if (shouldShowWelcome(welcomeHostname(), location.pathname)) setWelcomeOpen(true);
+  }, [loading, location.pathname]);
+  const reopenWelcome = Boolean(location.state?.openWelcome);
+  useEffect(() => {
+    if (!reopenWelcome || !isWelcomeHost(welcomeHostname())) return;
+    setWelcomeOpen(true);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [reopenWelcome, navigate, location.pathname, location.search]);
+
+  const closeWelcome = useCallback(() => {
+    writeOnboardingSeen();
+    // With two or more regions the pop-up takes the place of the "Wo suchst du?" chooser.
+    if (activeRegionList.length >= 2) writeRegionChooserSeen();
+    setWelcomeOpen(false);
+  }, [activeRegionList.length]);
+
+  const applyWelcome = ({ categories: picked, place }) => {
+    setSelectedCategories(picked);
+    const { orte, selection } = welcomePlaceFilter(place, {
+      regionId,
+      regionBezirke,
+      activeCount: activeRegionList.length,
+    });
+    if (orte) {
+      setSelectedOrte(orte);
+      setMoreFiltersOpen(true);
+    }
+    closeWelcome();
+    if (selection) {
+      setPlaceSelection(selection);
+      const currentSlug = combinedView ? combinedView.slug : regionId;
+      if (selection.regionId && selection.regionId !== currentSlug) {
+        setRegion(selection.regionId, '/');
+        return;
+      }
+    }
+    // After the scroll lock is lifted (the dialog's cleanup runs on this render).
+    window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      filterPanelRef.current?.scrollIntoView({
+        block: 'start',
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      });
+    });
+  };
+
+  const showAllFromWelcome = () => {
+    setSelectedCategories([]);
+    setSelectedOrte([]);
+    closeWelcome();
+  };
 
   return (
     <div className="calendar-page">
@@ -939,6 +1010,15 @@ export default function CalendarPage() {
           setRegenerateConfirmOpen(false);
           calendarToken.regenerate();
         }}
+      />
+      <WelcomeDialog
+        open={welcomeOpen}
+        categories={categories}
+        colorByName={categoryColorByName}
+        initialCategories={selectedCategories}
+        onApply={applyWelcome}
+        onShowAll={showAllFromWelcome}
+        onClose={closeWelcome}
       />
     </div>
   );
