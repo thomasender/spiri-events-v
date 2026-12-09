@@ -8,12 +8,13 @@ Web Push via Firebase Cloud Messaging (FCM) for the event review (Trello 6afe0f7
 Postfach, @mentions and the Event Chat of one's own events (Trello 6b06b9d4). Not for every
 Lagerfeuer message, favourites or campaigns. E-mail stays the reliable channel and is unchanged.
 
-## Switched off until a VAPID key exists
+## The VAPID key switches it on
 
-Everything hangs on the build variable `VITE_FIREBASE_VAPID_KEY`. While it is empty (today):
-no push part in the profile, no permission prompt, no token, the Messaging SDK is never
-loaded (`pushSupportState` returns `'disabled'`, `PushTokenRefresh` does nothing). The
-functions still run their push step, but nobody has a token or an opt-in, so nothing is sent.
+Everything hangs on the build variable `VITE_FIREBASE_VAPID_KEY` (production) /
+`STAGING_VITE_FIREBASE_VAPID_KEY` (staging); both are set in GitHub since 2026-11-19. If a build ever
+has it empty: no push part in the profile, no permission prompt, no token, the Messaging SDK is never
+loaded (`pushSupportState` returns `'disabled'`, `PushTokenRefresh` does nothing). The functions still
+run their push step, but nobody has a token or an opt-in, so nothing is sent.
 
 ## How it is built
 
