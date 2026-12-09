@@ -141,7 +141,11 @@ migration marker · 6 (moved) · 7 Emails · 8 SEO and prerender · 9 ICS feed �
   `shouldOpenRegionChooser` in `regionRouting.js`; while the `regions` collection is still loading
   it relies on `<meta name="tribe-region-mode" content="multi">`, which the prerendered `/` carries
   only with two or more active regions, so a first-time visitor never sees the Vorarlberg calendar
-  flash first (Trello eFPKzCr7). Switching a region on or off therefore rebuilds Hosting at once
+  flash first (Trello eFPKzCr7). On the deintribe.* domains the welcome pop-up
+  (`WelcomeDialog.jsx`, `utils/welcomeDialog.js`, first visit on `/` only) takes the chooser's
+  place there: it counts as "chooser seen" while it is pending and writes that flag when it closes
+  (two or more active regions). With one active region its place only sets the Bezirk filter.
+  Switching a region on or off therefore rebuilds Hosting at once
   (`onRegionWriteTriggerBuild`, no debounce); until that deploy is live (about 3 to 5 minutes) the
   old `/` still carries the old hint and a first-time visitor can see the flash.
   Builds without the prerender (staging, dev) ship the plain `index.html` with `content="unknown"`:

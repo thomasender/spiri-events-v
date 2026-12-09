@@ -14,6 +14,7 @@ import './PlaceSearch.css';
  * `emptyText` replaces the "no place found" texts (a region-only search has no place hint).
  * `onNeedIndex`: called when the person starts using the field (focus, typing, and as an
  * early hint on hover / touch), so the parent loads the place list only then.
+ * `icon`: the symbol in the field (default the magnifier).
  */
 export default function PlaceSearch({
   index,
@@ -23,6 +24,7 @@ export default function PlaceSearch({
   label = 'Ort oder Region',
   placeholder,
   emptyText = null,
+  icon: Icon = Search,
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -98,7 +100,7 @@ export default function PlaceSearch({
         {label}
       </label>
       <div className="place-search-field">
-        <Search size={18} className="place-search-icon" aria-hidden="true" />
+        <Icon size={18} className="place-search-icon" aria-hidden="true" />
         <input
           id={`${id}-input`}
           ref={inputRef}

@@ -1,0 +1,420 @@
+/* Welcome pop-up (deintribe only, see utils/welcomeDialog.js). The bubbles are the calendar's
+   own .filter-chip .filter-chip--category (CalendarPage.css); only what the pop-up needs on top
+   of them lives here. */
+
+.welcome-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background-color: var(--modal-overlay);
+}
+
+.welcome-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-calendar);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  text-align: left;
+  animation: welcomeDialogIn 200ms ease-out;
+}
+
+.welcome-dialog:focus {
+  outline: none;
+}
+
+@keyframes welcomeDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-dialog-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.welcome-dialog-close:hover {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.welcome-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.welcome-dialog-eyebrow {
+  margin: 0 0 calc(-1 * var(--space-4));
+  font-family: var(--font-body);
+  font-size: var(--text-75);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.welcome-dialog-title {
+  margin: 0;
+  padding-right: var(--space-8);
+  font-family: var(--font-heading);
+  font-size: var(--text-250);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.welcome-dialog-interests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.welcome-dialog-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.welcome-dialog-sentence-text {
+  font-family: var(--font-heading);
+  font-size: var(--text-175);
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+/* Bubbles: 44px touch target, white when off with a dot in the category colour. */
+.welcome-dialog .welcome-chip {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--text-95);
+  background-color: var(--bg-calendar);
+  color: var(--text-secondary);
+}
+
+.welcome-dialog .welcome-chip[aria-pressed='true'],
+.welcome-dialog .welcome-chip[aria-pressed='true']:hover {
+  background-color: var(--category-color);
+  color: #ffffff;
+}
+
+/* Light category colours: white text would stay below 4.5:1. */
+.welcome-dialog .welcome-chip--dark-text[aria-pressed='true'],
+.welcome-dialog .welcome-chip--dark-text[aria-pressed='true']:hover {
+  color: var(--text-primary);
+}
+
+.welcome-chip-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: var(--category-color);
+}
+
+.welcome-chip[aria-pressed='true'] .welcome-chip-dot {
+  display: none;
+}
+
+.welcome-dialog-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--accent-primary);
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: var(--accent-primary-strong);
+  font-family: var(--font-body);
+  font-size: var(--text-95);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.welcome-dialog-more-icon {
+  transition: transform 0.2s ease;
+}
+
+.welcome-dialog-more[aria-expanded='true'] .welcome-dialog-more-icon {
+  transform: rotate(180deg);
+}
+
+.welcome-dialog-rest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+}
+
+.welcome-dialog-rest[hidden] {
+  display: none;
+}
+
+/* The calendar hides its Alle / Keine buttons on phones; here they stay. */
+.welcome-dialog .welcome-dialog-quick-actions {
+  display: flex;
+  padding-top: 0;
+}
+
+.welcome-dialog .welcome-dialog-quick-actions button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+}
+
+.welcome-dialog-rest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2-5);
+}
+
+.welcome-dialog-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.welcome-dialog-where {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.welcome-dialog-subtitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-180);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.welcome-dialog-place-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.welcome-dialog-place {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.welcome-dialog-place .place-search {
+  max-width: none;
+  margin: 0;
+}
+
+/* Invisible label "Ort" (screen readers still read it). */
+.welcome-dialog-place .place-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.welcome-dialog-place .place-search-field .place-search-input {
+  min-height: 52px;
+  background-color: var(--bg-calendar);
+}
+
+.welcome-dialog-place .place-search-field .place-search-input:focus {
+  border-color: var(--accent-primary);
+}
+
+.welcome-dialog-nearby {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 0 var(--space-5);
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--bg-calendar);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-95);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.welcome-dialog-nearby[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-soft);
+  color: var(--accent-primary-strong);
+}
+
+.welcome-dialog-nearby:disabled {
+  cursor: progress;
+}
+
+.welcome-dialog-chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  font-size: var(--text-95);
+  color: var(--text-secondary);
+}
+
+.welcome-dialog-hint {
+  margin: 0;
+  font-size: var(--text-88);
+  color: var(--text-secondary);
+}
+
+.welcome-dialog-hint:empty {
+  display: none;
+}
+
+.welcome-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.welcome-dialog .welcome-dialog-apply {
+  width: 100%;
+  min-height: 56px;
+  font-size: var(--text-105);
+  border: none;
+  cursor: pointer;
+}
+
+.welcome-dialog-all {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-95);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.welcome-dialog-legal {
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-2);
+  margin: 0;
+  font-size: var(--text-70);
+  color: var(--text-secondary);
+}
+
+.welcome-dialog-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-secondary);
+}
+
+.welcome-dialog-close:focus-visible,
+.welcome-dialog-more:focus-visible,
+.welcome-dialog-nearby:focus-visible,
+.welcome-dialog-apply:focus-visible,
+.welcome-dialog-all:focus-visible,
+.welcome-dialog-legal a:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Phones: bottom sheet, the main button stays visible at the bottom. */
+@media (max-width: 640px) {
+  .welcome-dialog-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .welcome-dialog {
+    width: 100%;
+    max-height: 90vh;
+    padding: var(--space-8) var(--space-5) 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .welcome-dialog-title {
+    font-size: var(--text-200);
+  }
+
+  .welcome-dialog-sentence-text {
+    font-size: var(--text-140);
+  }
+
+  .welcome-dialog-subtitle {
+    font-size: var(--text-150);
+  }
+
+  .welcome-dialog-place-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .welcome-dialog-nearby {
+    width: 100%;
+  }
+
+  .welcome-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--space-5));
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border);
+    background-color: var(--bg-calendar);
+  }
+
+  .welcome-dialog-legal {
+    position: static;
+    margin-top: calc(-1 * var(--space-7));
+    padding: var(--space-1) 0 var(--space-2);
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-dialog {
+    animation: none;
+  }
+
+  .welcome-dialog-more-icon {
+    transition: none;
+  }
+}
