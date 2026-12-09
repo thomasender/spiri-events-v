@@ -204,7 +204,7 @@ describe('MembersTab', () => {
     state.members = [member('anna', { instagramConsent: true, instagramHandle: '@anna.yoga' })];
     render(<MembersTab />);
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
-    expect(headers).toContain('Instagram teilen');
+    expect(headers).toContain('Teilen erlaubt');
     expect(headers).toContain('Instagram-Name');
     expect(headers).not.toContain('Bezirke');
     expect(headers).not.toContain('Kategorien');
@@ -380,7 +380,7 @@ describe('MembersTab for a Regions-Moderator:in', () => {
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
     expect(headers).not.toContain('E-Mail');
     expect(headers).toEqual(expect.arrayContaining(['Name', 'Benutzername', 'Registriert']));
-    expect(headers).toEqual(expect.arrayContaining(['Instagram teilen', 'Instagram-Name']));
+    expect(headers).toEqual(expect.arrayContaining(['Teilen erlaubt', 'Instagram-Name']));
     expect(screen.getByText('@tina.yoga')).toBeInTheDocument();
     expect(screen.queryByLabelText('Liste wählen')).not.toBeInTheDocument();
     expect(screen.queryByTestId('members-export-csv')).not.toBeInTheDocument();

@@ -43,7 +43,7 @@ const STEP_COPY = [
   {
     title: 'Bist du auf Social Media?',
     text: (channel) =>
-      `Wenn wir deine Events auf ${channel ? `unseren Social-Media-Kanälen (derzeit Instagram: ${channel})` : 'unseren Social-Media-Kanälen (derzeit Instagram)'} vorstellen, markieren wir dich gern mit deinem Instagram-Namen.`,
+      `Wenn deine Events an anderen Orten geteilt werden (z. B. Social Media, Partner-Webseiten, Telegram- und WhatsApp-Gruppen), markieren wir dich auf Instagram${channel ? ` (${channel})` : ''} gern mit deinem Instagram-Namen.`,
     hint: 'Beides ist freiwillig und lässt sich jederzeit in deinem Profil ändern.',
   },
 ];
@@ -638,8 +638,8 @@ export default function ProfileOnboarding({ profile, uid, defaultName = '', onSa
                   />
                   <span className="notification-preference-text">
                     <span className="notification-preference-name">
-                      Ihr dürft meine Events auf euren Social-Media-Kanälen (derzeit Instagram)
-                      vorstellen
+                      Mein Event darf an anderen Orten geteilt werden (z. B. Social Media,
+                      Partner-Webseiten, Telegram- und WhatsApp-Gruppen)
                     </span>
                     <span className="notification-preference-description">
                       Wenn du das Häkchen setzt, ist es bei jedem neuen Event schon vorausgewählt.

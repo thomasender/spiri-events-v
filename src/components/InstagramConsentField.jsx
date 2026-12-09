@@ -117,11 +117,8 @@ export default function InstagramConsentField({
           data-testid="instagram-consent-checkbox"
         />
         <span>
-          Mein Event darf auf{' '}
-          {channel
-            ? `unseren Social-Media-Kanälen (derzeit Instagram: ${channel})`
-            : 'unseren Social-Media-Kanälen (derzeit Instagram)'}{' '}
-          veröffentlicht werden (
+          Mein Event darf an anderen Orten geteilt werden (z. B. Social Media, Partner-Webseiten,
+          Telegram- und WhatsApp-Gruppen) (
           <Link
             to="/datenschutz#social-media"
             target="_blank"
@@ -130,8 +127,8 @@ export default function InstagramConsentField({
           >
             Details
           </Link>
-          ). Mein Instagram-Profil darf dabei markiert und als Co-Autor (Collab) zum Beitrag
-          eingeladen werden.
+          ). Auf Instagram{channel ? ` (${channel})` : ''} darf mein Instagram-Profil dabei markiert
+          und als Co-Autor (Collab) zum Beitrag eingeladen werden.
         </span>
       </label>
       <p className="instagram-consent-hint" data-testid="instagram-consent-hint">

@@ -556,7 +556,7 @@ export default function EventForm({ event }) {
     }
     if (instagramConsent && !event?.instagramConsent && instagramImageCandidates.length === 0) {
       newErrors.instagramImage =
-        'Für das Teilen auf Social Media brauchst du ein Foto. Bitte lade ein Titelbild hoch oder deaktiviere „auf Instagram teilen“';
+        'Zum Teilen deines Events brauchst du ein Foto. Bitte lade ein Titelbild hoch oder nimm das Häkchen „Mein Event darf an anderen Orten geteilt werden“ heraus';
     }
     return newErrors;
   };

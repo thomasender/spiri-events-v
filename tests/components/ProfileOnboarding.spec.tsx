@@ -334,17 +334,17 @@ describe('ProfileOnboarding Instagram step names the region channel', () => {
 
   it('keeps the Vorarlberg handle', async () => {
     expect(await textFor(regions[0])).toContain(
-      'auf unseren Social-Media-Kanälen (derzeit Instagram: @tribevorarlberg)'
+      'an anderen Orten geteilt werden (z. B. Social Media, Partner-Webseiten, Telegram- und WhatsApp-Gruppen), markieren wir dich auf Instagram (@tribevorarlberg)'
     );
   });
   it("shows another region's handle", async () => {
     const text = await textFor(regions[1]);
-    expect(text).toContain('auf unseren Social-Media-Kanälen (derzeit Instagram: @tribetirol)');
+    expect(text).toContain('markieren wir dich auf Instagram (@tribetirol)');
     expect(text).not.toContain('@tribevorarlberg');
   });
   it('names only Instagram as current channel without a handle', async () => {
     const text = await textFor(regions[2]);
-    expect(text).toContain('auf unseren Social-Media-Kanälen (derzeit Instagram) vorstellen');
+    expect(text).toContain('markieren wir dich auf Instagram gern mit deinem Instagram-Namen');
     expect(text).not.toContain('@tribevorarlberg');
   });
 });

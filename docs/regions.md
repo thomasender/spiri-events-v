@@ -555,7 +555,7 @@ is a code change (see section 13).
   account is done manually outside the app. `regionInstagramAccount(region)`
   (`src/utils/regions.js`) returns the stored name, `@tribevorarlberg` for Vorarlberg
   when none is stored (code default, no migration), else null (wording then says "unserem
-  Instagram-Kanal" without a name). Used by the event form consent box (event's region),
+  Instagram-Kanal" without a name). The consent box itself is worded channel-neutral ("Mein Event darf an anderen Orten geteilt werden"); the name only appears in the Instagram line. Used by the event form consent box (event's region),
   the profile card, the regional "Über uns" (link, region mode only) and the Datenschutz
   section 12 and the Impressum "Onlinepräsenzen": generic wording plus the same collapsed list
   "Unsere Instagram-Kanäle (n)" ("Region: @name", scales to many regions), only once at least two
