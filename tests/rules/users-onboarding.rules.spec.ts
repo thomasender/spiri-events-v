@@ -100,6 +100,13 @@ describe('users/{uid}.placeSelection', () => {
     await assertSucceeds(updateDoc(doc(db, 'users/alice'), { placeSelection: null }));
   });
 
+  it('a radius of 0 km ("only this place") is fine', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'users/alice'), { placeSelection: { ...valid, radiusKm: 0 } })
+    );
+  });
+
   it('a place without a region is fine (outside every region)', async () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertSucceeds(
@@ -109,7 +116,7 @@ describe('users/{uid}.placeSelection', () => {
 
   it.each([
     ['an unknown region', { regionId: 'narnia' }],
-    ['a radius of 0', { radiusKm: 0 }],
+    ['a negative radius', { radiusKm: -1 }],
     ['a radius above 200 km', { radiusKm: 500 }],
     ['an impossible latitude', { lat: 91 }],
     ['an impossible longitude', { lon: 181 }],

@@ -37,54 +37,56 @@
 }
 
 .place-picker-radius legend {
-  margin-bottom: var(--space-1-5);
+  margin-bottom: var(--space-1);
   padding: 0;
   font-size: var(--text-90);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
-.place-picker-radius-options {
+.place-picker-radius-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.place-picker-radius-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 72px;
+/* Native range input in the brand colour; 44px high so it is easy to grab on a phone. */
+.place-picker-slider {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 var(--space-3-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--text-95);
+  margin: 0;
+  accent-color: var(--accent-primary-hover);
   cursor: pointer;
 }
 
-.place-picker-radius-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
+.place-picker-radius-value {
+  flex: 0 0 auto;
+  min-width: 5.5em;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: var(--text-95);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
-.place-picker-radius-option:focus-within {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 1px;
-}
-
-.place-picker-radius-option--on {
-  border-color: var(--accent-primary-hover);
-  background: var(--accent-primary-hover);
-  color: #fff;
-}
-
-.place-picker-radius:disabled .place-picker-radius-option {
+.place-picker-radius:disabled .place-picker-slider,
+.place-picker-radius:disabled .place-picker-radius-value {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.place-picker-map-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-90);
+  color: var(--text-secondary);
+}
+
+.place-picker-map-hint:empty {
+  margin: 0;
 }
 
 .place-picker-apply {
@@ -109,4 +111,54 @@
 .place-picker .place-search {
   max-width: none;
   margin: var(--space-2) 0 0;
+}
+
+/* The map needs the whole width of the pop-up. */
+.place-picker--map {
+  max-width: none;
+}
+
+/* Place field and "Meinen Standort verwenden" side by side (as in the welcome pop-up). The
+   button's explanation and status messages take a line of their own below. */
+.place-picker-place-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: var(--space-2);
+}
+
+.place-picker-place-row .place-search {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.place-picker-place-row .locate-region {
+  display: contents;
+}
+
+.place-picker-place-row > .locate-region > .locate-region-button {
+  flex: 0 0 auto;
+  min-height: 48px;
+}
+
+.place-picker-place-row .locate-region-consent,
+.place-picker-place-row .locate-region-status {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+.place-picker-place-row .locate-region-consent {
+  margin-top: var(--space-2);
+}
+
+.place-picker-place-row .locate-region-status:not(:empty) {
+  margin-top: var(--space-1-5);
+}
+
+@media (max-width: 480px) {
+  .place-picker-place-row > .locate-region > .locate-region-button {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
 }

@@ -20,6 +20,11 @@
   box-shadow: 0 12px 32px rgba(22, 24, 25, 0.22);
 }
 
+/* With the map (PlacePicker `withMap`) the pop-up is a little wider. */
+.region-picker--map {
+  width: min(800px, 100%);
+}
+
 .region-picker:focus {
   outline: none;
 }

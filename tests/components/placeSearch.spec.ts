@@ -253,6 +253,16 @@ describe('filterEventsByRadius', () => {
     expect(ids).not.toContain('noPosAway');
   });
 
+  it('0 km keeps only the events at the place itself (plus online ones)', () => {
+    const atPlace = { id: 'atPlace', lat: 47.5031, lng: 9.7471, regionId: 'vorarlberg' };
+    const ids = filterEventsByRadius([...events, atPlace], {
+      ...bregenz,
+      km: 0,
+      regionId: 'vorarlberg',
+    }).map((e) => e.id);
+    expect(ids).toEqual(['online', 'noPosHome', 'atPlace']);
+  });
+
   it('is safe with bad input', () => {
     expect(filterEventsByRadius(null as never, { ...bregenz, km: 10 })).toEqual([]);
   });

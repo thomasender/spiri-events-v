@@ -208,7 +208,7 @@ service cloud.firestore {
             && d.placeSelection.lon is number
             && d.placeSelection.lon >= -180 && d.placeSelection.lon <= 180
             && d.placeSelection.radiusKm is number
-            && d.placeSelection.radiusKm >= 1 && d.placeSelection.radiusKm <= 200
+            && d.placeSelection.radiusKm >= 0 && d.placeSelection.radiusKm <= 200
             && d.placeSelection.source in ['search', 'device']
             && d.placeSelection.updatedAt is number
             && (d.placeSelection.get('regionId', null) == null

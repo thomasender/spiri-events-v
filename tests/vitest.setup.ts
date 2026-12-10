@@ -32,6 +32,13 @@ vi.mock('../src/lib/eventClaim', () => ({
   findCuratedMatches: async () => ({ matches: [] }),
 }));
 
+// Leaflet does not run in jsdom: the map of the pop-up "Wo bist du?" is an empty stand-in.
+// PlacePickerProgressive.spec.tsx mocks it itself to drive tap / radius changes.
+vi.mock('../src/components/PlaceMapLazy', async () => {
+  const { createElement } = await import('react');
+  return { default: () => createElement('div', { 'data-testid': 'place-map' }) };
+});
+
 // jsdom has no canvas: the confetti after submitting an event gets an inert stand-in.
 // Specs that test the confetti mock 'canvas-confetti' themselves.
 vi.mock('canvas-confetti', () => {

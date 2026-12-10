@@ -91,12 +91,14 @@ export function buildPublicEventQueryPlan({
 // One degree of latitude is about 111 km; the band is rounded outwards to 2 decimals so
 // it stays stable and never cuts the radius (the client filter keeps the exact circle).
 const KM_PER_DEGREE_LAT = 111;
+// A radius of 0 km ("only this place") still needs a band around the place (rounding).
+const MIN_BAND_KM = 1;
 
 function radiusLatitudeQuery(radius) {
   const lat = Number(radius?.lat);
   const km = Number(radius?.km);
-  if (!Number.isFinite(lat) || !Number.isFinite(km) || km <= 0) return null;
-  const span = km / KM_PER_DEGREE_LAT;
+  if (!Number.isFinite(lat) || !Number.isFinite(km) || km < 0) return null;
+  const span = Math.max(km, MIN_BAND_KM) / KM_PER_DEGREE_LAT;
   const min = Math.floor((lat - span) * 100) / 100;
   const max = Math.ceil((lat + span) * 100) / 100;
   return {

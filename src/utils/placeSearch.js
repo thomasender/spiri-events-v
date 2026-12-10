@@ -12,6 +12,10 @@ export const MAX_PLACE_RESULTS = 8;
 // How far from the region centre the Ort of an event with a legacy pseudo-Bezirk ("Grenznahe")
 // may lie (see eventPosition).
 export const LEGACY_NAMESAKE_KM = 40;
+// A radius of 0 km means "only this place": an event counts when it lies at the place itself.
+// The chosen place is rounded to 3 decimals (up to about 70 m off), so "at the place" allows
+// this much (two places of the list are rarely that close).
+export const SAME_PLACE_KM = 0.25;
 const EARTH_RADIUS_KM = 6371;
 
 /** Great-circle distance in km between two lat/lon points (degrees). */
@@ -250,7 +254,8 @@ export function storedEventPosition(event) {
  * Radius filter of the calendar: online events always stay; an event with a stored position
  * stays when it lies within `km` of the centre; an event WITHOUT a position (written before
  * positions existed, or no place found) stays only when it belongs to `regionId`, i.e. exactly
- * what the region filter showed before.
+ * what the region filter showed before. `km` 0 = only events at the place itself
+ * (SAME_PLACE_KM).
  */
 export function filterEventsByRadius(events, { lat, lon, km, regionId = null }) {
   if (!Array.isArray(events)) return [];
@@ -258,6 +263,6 @@ export function filterEventsByRadius(events, { lat, lon, km, regionId = null }) 
     if (event.isOnline) return true;
     const pos = storedEventPosition(event);
     if (!pos) return regionId ? event.regionId === regionId : true;
-    return haversineKm(lat, lon, pos.lat, pos.lng) <= km;
+    return haversineKm(lat, lon, pos.lat, pos.lng) <= Math.max(km, SAME_PLACE_KM);
   });
 }
