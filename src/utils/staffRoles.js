@@ -111,6 +111,7 @@ export const ADMIN_TABS = [
   'instagram',
   'analytics',
   'funfacts',
+  'releasenotes',
   'mailgun',
   'ledger',
   'moderation',

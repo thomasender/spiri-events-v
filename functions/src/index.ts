@@ -167,6 +167,7 @@ export {
 export { onEventWriteTriggerBuild, onRegionWriteTriggerBuild } from './triggerBuild';
 export { onEventCreatedEnsureUniqueSlug } from './eventSlugUniqueness';
 export { scheduledBuildTrigger } from './scheduledBuildTrigger';
+export { ingestReleaseNote } from './releaseNotes';
 export { syncMollieInvoices } from './mollieInvoices';
 export { sendVerificationEmail } from './sendVerificationEmail';
 export { sendPasswordResetEmailFn } from './sendPasswordResetEmail';

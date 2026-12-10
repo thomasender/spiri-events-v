@@ -62,6 +62,7 @@ beforeEach(async () => {
       byStaff: true,
     });
     await setDoc(doc(db, 'app_stats/fun_facts'), { events: { published: 3 } });
+    await setDoc(doc(db, 'release_notes/2026-W50'), { summary: 'Neu', items: [], empty: true });
   });
 });
 
@@ -151,6 +152,32 @@ describe('moderation_log', () => {
     await assertFails(setDoc(doc(db, 'moderation_log/m2'), { action: 'approved' }));
     await assertFails(updateDoc(doc(db, 'moderation_log/m1'), { action: 'rejected' }));
     await assertFails(deleteDoc(doc(db, 'moderation_log/m1')));
+  });
+});
+
+describe('release_notes (tab "Was ist neu?")', () => {
+  it('lets Super-Admins read and list it', async () => {
+    const db = env.authenticatedContext('adminDoc').firestore();
+    await assertSucceeds(getDoc(doc(db, 'release_notes/2026-W50')));
+    await assertSucceeds(getDocs(collection(db, 'release_notes')));
+  });
+
+  it('hides it from region moderators, organizers and anonymous visitors', async () => {
+    for (const db of [
+      env.authenticatedContext('tirolMod').firestore(),
+      env.authenticatedContext('owner').firestore(),
+      env.unauthenticatedContext().firestore(),
+    ]) {
+      await assertFails(getDoc(doc(db, 'release_notes/2026-W50')));
+      await assertFails(getDocs(collection(db, 'release_notes')));
+    }
+  });
+
+  it('blocks client writes, even for Super-Admins', async () => {
+    const db = env.authenticatedContext('adminDoc').firestore();
+    await assertFails(setDoc(doc(db, 'release_notes/2026-W51'), { summary: 'x' }));
+    await assertFails(updateDoc(doc(db, 'release_notes/2026-W50'), { summary: 'y' }));
+    await assertFails(deleteDoc(doc(db, 'release_notes/2026-W50')));
   });
 });
 
