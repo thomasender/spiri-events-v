@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy } from 'react';
 import './PlaceMap.css';
 
-// Leaflet and the map are their own chunk: loaded when the pop-up "Wo bist du?" opens,
+// MapLibre and the map are their own chunk: loaded when the pop-up "Wo bist du?" opens,
 // never on the calendar itself.
 const PlaceMap = lazy(() => import('./PlaceMap.jsx'));
 

@@ -4,6 +4,7 @@ import {
   MIN_HANDLE_PX,
   MIN_VIEW_KM,
   circleBounds,
+  circlePolygon,
   clampDragKm,
   handlePosition,
   metresPerPixel,
@@ -112,5 +113,23 @@ describe('circleBounds', () => {
 describe('COUNTRY_VIEWS', () => {
   it('has a first view for every country of the domains', () => {
     expect(Object.keys(COUNTRY_VIEWS).sort()).toEqual(['AT', 'CH', 'DE']);
+  });
+});
+
+describe('circlePolygon (the radius circle drawn on the map)', () => {
+  it('is a closed ring of [lon, lat] points, all the radius away from the centre', () => {
+    const ring = circlePolygon(BREGENZ.lat, BREGENZ.lon, 25, 32);
+    expect(ring).toHaveLength(33);
+    expect(ring[32]).toEqual(ring[0]);
+    for (const [lon, lat] of ring) {
+      expect(haversineKm(BREGENZ.lat, BREGENZ.lon, lat, lon)).toBeCloseTo(25, 0);
+    }
+  });
+
+  it('shrinks to the centre at 0 km', () => {
+    for (const [lon, lat] of circlePolygon(BREGENZ.lat, BREGENZ.lon, 0, 8)) {
+      expect(lat).toBeCloseTo(BREGENZ.lat, 9);
+      expect(lon).toBeCloseTo(BREGENZ.lon, 9);
+    }
   });
 });

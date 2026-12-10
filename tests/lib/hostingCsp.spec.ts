@@ -38,9 +38,12 @@ describe('Content-Security-Policy', () => {
     expect(directive('script-src')).toContain("'self'");
   });
 
-  it('loads the map tiles of "Wo bist du?" from OpenStreetMap (images only)', () => {
-    expect(directive('img-src')).toContain('https://tile.openstreetmap.org');
-    expect(directive('connect-src')).not.toContain('https://tile.openstreetmap.org');
+  it('loads the map of "Wo bist du?" (style, vector tiles, fonts) from VersaTiles only', () => {
+    expect(directive('connect-src')).toContain('https://tiles.versatiles.org');
+    expect(csp).not.toContain('tile.openstreetmap.org');
+    // The map's worker is served from our own origin: no blob: / data: workers.
+    expect(csp).not.toMatch(/worker-src/);
+    expect(directive('script-src')).not.toContain('blob:');
   });
 
   it('does not open script-src to everything', () => {
