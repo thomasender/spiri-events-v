@@ -33,6 +33,7 @@ import {
   startViewRegions,
   writeLastPageSlug,
   writeLastRegion,
+  clearLastRegion,
 } from '../utils/regionRouting';
 import { shouldShowWelcome, welcomeHostname } from '../utils/welcomeDialog';
 import { countryForHost } from '../utils/placeExamples';
@@ -111,6 +112,15 @@ export default function RegionProvider({ children }) {
     if (!isRegionSlug(slug)) return;
     writeLastRegion(slug);
     setStoredSlug(slug);
+  }, []);
+
+  // "Alle Events ansehen": forget the remembered region and place so `/` shows the neutral
+  // country-wide calendar (fM1HxaAR).
+  const forgetRegion = useCallback(() => {
+    clearLastRegion();
+    setStoredSlug(null);
+    writePlaceSelection(null);
+    setPlaceSelectionState(null);
   }, []);
 
   // `selection` null forgets the place. A selection that comes from the profile keeps its own
@@ -261,6 +271,7 @@ export default function RegionProvider({ children }) {
       loading,
       setRegion,
       rememberRegion,
+      forgetRegion,
       setEventRegion,
       placeSelection,
       setPlaceSelection,
@@ -283,6 +294,7 @@ export default function RegionProvider({ children }) {
     regionModeHint,
     setRegion,
     rememberRegion,
+    forgetRegion,
     setEventRegion,
     placeSelection,
     setPlaceSelection,

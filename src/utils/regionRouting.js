@@ -471,6 +471,15 @@ export function readLastRegion(storage) {
   }
 }
 
+export function clearLastRegion(storage) {
+  try {
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+    store?.removeItem(LAST_REGION_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function writeLastRegion(slug, storage) {
   if (!isRegionSlug(slug)) return;
   try {

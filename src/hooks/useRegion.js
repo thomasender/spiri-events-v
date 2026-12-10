@@ -41,6 +41,7 @@ export const DEFAULT_REGION_CONTEXT = Object.freeze({
   loading: false,
   setRegion: noop,
   rememberRegion: noop,
+  forgetRegion: noop,
   setEventRegion: noop,
   placeSelection: null,
   setPlaceSelection: noop,

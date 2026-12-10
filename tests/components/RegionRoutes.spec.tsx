@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STATIC_REGIONS, mergeRegions } from '../../src/utils/regions';
@@ -373,6 +373,28 @@ describe('neutral start calendar on / before anything was chosen', () => {
     renderAt('/');
     expect(probe()).toBe('vorarlberg');
     expect(headerTitle()).toBe('Dein Vorarlberger Kalender');
+  });
+
+  it('forgetRegion ("Alle Events ansehen") drops the remembered region for the neutral view', () => {
+    mocks.regions = { regions: WITH_TIROL, loading: false };
+    window.localStorage.setItem(LAST_REGION_STORAGE_KEY, 'tirol');
+    let forget: () => void = () => {};
+    function Forget() {
+      forget = useRegion().forgetRegion;
+      return null;
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <RegionProvider>
+          <RegionProbe />
+          <Forget />
+        </RegionProvider>
+      </MemoryRouter>
+    );
+    expect(probe()).toBe('tirol');
+    act(() => forget());
+    expect(probe()).toBe('vorarlberg national');
+    expect(window.localStorage.getItem(LAST_REGION_STORAGE_KEY)).toBeNull();
   });
 
   it('a remembered region still wins', () => {
