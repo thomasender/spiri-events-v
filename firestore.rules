@@ -2605,6 +2605,131 @@ service cloud.firestore {
       allow delete: if isAdminOrEmulatorAdmin();
     }
 
+    // ── "Tribe verbindet." experience reports (Trello 6b1933de) ─────────
+    // A signed-in member writes one doc per report. Nothing is public: only the
+    // author, Super-Admins and the Regions-Moderator:in of the report's region
+    // read it. Staff approve / reject / shorten (Phase 3+ publish only approved
+    // reports with consent). The author may withdraw the consents and delete.
+    // `cardPath` (the sharing card in Storage) is written only by the callable
+    // createCommunityStoryCard (Admin SDK). Answer keys: KEEP IN SYNC with
+    // STORY_ANSWERS in src/utils/communityStories.js.
+    function isValidStoryAnswers(role, answers) {
+      return answers is list
+        && answers.size() <= 6
+        && ((role == 'organizer'
+             && answers.hasOnly(['bookings', 'visibility', 'newParticipants',
+                                 'cooperations', 'network', 'filledEvent']))
+            || (role == 'participant'
+                && answers.hasOnly(['metPeople', 'likeMinded', 'community',
+                                    'inspiringEvents', 'newMethods', 'newImpulses'])));
+    }
+
+    function isStoryStaff(regionId) {
+      return isAdminOrEmulatorAdmin() || isRegionModeratorFor(regionId);
+    }
+
+    match /community_stories/{storyId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.uid == request.auth.uid
+                      || isStoryStaff(resource.data.regionId));
+
+      allow create: if isAuthenticated()
+                    && request.resource.data.keys().hasOnly(
+                      ['uid', 'role', 'answers', 'text', 'displayMode', 'firstName', 'photoURL',
+                       'regionId', 'consentPlatform', 'consentInstagram', 'status', 'createdAt']
+                    )
+                    && request.resource.data.keys().hasAll(
+                      ['uid', 'role', 'answers', 'text', 'displayMode', 'regionId',
+                       'consentPlatform', 'consentInstagram', 'status', 'createdAt']
+                    )
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.role in ['organizer', 'participant']
+                    && isValidStoryAnswers(request.resource.data.role, request.resource.data.answers)
+                    // Client limit is 500 characters; emoji count differently in rules.
+                    && request.resource.data.text is string
+                    && request.resource.data.text.size() <= 1000
+                    && (request.resource.data.answers.size() > 0
+                        || request.resource.data.text.size() > 0)
+                    && request.resource.data.displayMode in ['anonymous', 'firstName']
+                    // A first name only with "mit Vorname", never for "anonym".
+                    && (request.resource.data.displayMode == 'firstName'
+                        ? (request.resource.data.firstName is string
+                           && request.resource.data.firstName.size() >= 1
+                           && request.resource.data.firstName.size() <= 40)
+                        : (!('firstName' in request.resource.data)
+                           || request.resource.data.firstName == null))
+                    // The photo only with "mit Vorname" and only from our storage / Google.
+                    && (!('photoURL' in request.resource.data)
+                        || request.resource.data.photoURL == null
+                        || (request.resource.data.displayMode == 'firstName'
+                            && request.resource.data.photoURL is string
+                            && request.resource.data.photoURL.size() <= 1000
+                            && request.resource.data.photoURL.matches(
+                              '^(https://(firebasestorage\\.googleapis\\.com|[a-z0-9-]+\\.googleusercontent\\.com)|http://(127\\.0\\.0\\.1|localhost):[0-9]+)/.*'
+                            )))
+                    && isValidRegionId(request.resource.data.regionId)
+                    && request.resource.data.consentPlatform is bool
+                    && request.resource.data.consentInstagram is bool
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt == request.time
+                    // Rate limit: the marker is written in the same batch.
+                    && getAfter(/databases/$(database)/documents/community_story_limits/$(request.auth.uid))
+                         .data.lastStoryAt == request.time;
+
+      // Staff: approve / reject / shorten the text. Shortening only: the text may
+      // not grow, and nothing else (author, consents, region, card) changes.
+      allow update: if isAuthenticated()
+                    && isStoryStaff(resource.data.regionId)
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['status', 'text', 'reviewedBy', 'reviewedAt'])
+                    && request.resource.data.status in ['pending', 'approved', 'rejected']
+                    && request.resource.data.reviewedBy == request.auth.uid
+                    && request.resource.data.reviewedAt == request.time
+                    && request.resource.data.text is string
+                    && request.resource.data.text.size() <= resource.data.text.size()
+                    && (request.resource.data.text.size() > 0
+                        || request.resource.data.answers.size() > 0);
+
+      // Author: withdraw a consent (true -> false), never grant one afterwards.
+      allow update: if isAuthenticated()
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['consentPlatform', 'consentInstagram'])
+                    && (request.resource.data.consentPlatform == false
+                        || request.resource.data.consentPlatform == resource.data.consentPlatform)
+                    && (request.resource.data.consentInstagram == false
+                        || request.resource.data.consentInstagram == resource.data.consentInstagram);
+
+      allow delete: if isAuthenticated()
+                    && (resource.data.uid == request.auth.uid
+                        || isStoryStaff(resource.data.regionId));
+    }
+
+    // Rate-limit marker of the reports: one per minute, five per day.
+    match /community_story_limits/{uid} {
+      function storyDay() {
+        return int(request.time.toMillis() / 86400000);
+      }
+      function isValidStoryLimit() {
+        return isAuthenticated()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['lastStoryAt', 'day', 'count'])
+          && request.resource.data.lastStoryAt == request.time
+          && request.resource.data.day == storyDay();
+      }
+
+      allow get: if isAuthenticated() && request.auth.uid == uid;
+      allow create: if isValidStoryLimit() && request.resource.data.count == 1;
+      allow update: if isValidStoryLimit()
+                    && request.time > resource.data.lastStoryAt + duration.value(60, 's')
+                    && ((resource.data.day == request.resource.data.day
+                         && request.resource.data.count == resource.data.count + 1
+                         && request.resource.data.count <= 5)
+                        || (resource.data.day != request.resource.data.day
+                            && request.resource.data.count == 1));
+      allow delete: if isAuthenticated() && request.auth.uid == uid;
+    }
+
     // Feedback collection: anyone can submit anonymous feedback (with optional
     // name, email, and screenshot). Only admins can read / update / delete.
     match /feedback/{feedbackId} {
