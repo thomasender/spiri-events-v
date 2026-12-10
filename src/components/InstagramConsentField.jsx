@@ -6,7 +6,6 @@ import {
   normalizeExtraHandles,
   normalizeInstagramHandle,
 } from '../utils/instagramHandle';
-import { useRegionInstagramAccount } from '../hooks/useRegion';
 
 /**
  * Opt-in checkbox for posting an event on the Instagram channel and tagging
@@ -24,9 +23,7 @@ export default function InstagramConsentField({
   extraHandles,
   onExtraHandlesChange,
   forOrganizer = false,
-  regionId,
 }) {
-  const channel = useRegionInstagramAccount(regionId);
   const profileHandle = normalizeInstagramHandle(instagramHandle);
   const overrideHandle = normalizeInstagramHandle(handleOverride);
   const handle = overrideHandle || profileHandle;
@@ -127,8 +124,7 @@ export default function InstagramConsentField({
           >
             Details
           </Link>
-          ). Auf Instagram{channel ? ` (${channel})` : ''} darf mein Instagram-Profil dabei markiert
-          und als Co-Autor (Collab) zum Beitrag eingeladen werden.
+          ).
         </span>
       </label>
       <p className="instagram-consent-hint" data-testid="instagram-consent-hint">
