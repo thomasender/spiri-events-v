@@ -5,7 +5,7 @@ export const DONATION_POPUP_ENABLED = true;
 export const DONATION_POPUP_STORAGE_KEY = 'donation-popup-last-shown';
 export const DONATION_POPUP_CLICKED_KEY = 'donation-popup-donate-clicked';
 export const DONATION_POPUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
-export const DONATION_POPUP_DELAY_MS = 20000;
+export const DONATION_POPUP_DELAY_MS = 50000;
 export const DONATION_POPUP_PREVIEW_PARAM = 'spendenpopup';
 
 // Pages where asking for a donation would be noise or redundant.

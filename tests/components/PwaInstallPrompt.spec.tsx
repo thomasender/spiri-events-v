@@ -9,7 +9,7 @@ import { _resetPwaInstallStateForTests } from '../../src/hooks/usePwaInstall';
 
 const STORAGE_KEY = 'pwa-install-pref';
 const MOBILE_QUERY = '(max-width: 800px)';
-const DELAY = 15000;
+const DELAY = 30000;
 
 // Fake only the timer APIs the component uses. Vitest 4's default
 // vi.useFakeTimers() also fakes `performance`, whose clock Vitest's runner

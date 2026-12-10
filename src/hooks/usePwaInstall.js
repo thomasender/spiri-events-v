@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { trackEvent, EVENTS } from '../lib/analytics';
 
 const STORAGE_KEY = 'pwa-install-pref';
-export const PWA_POPUP_DELAY_MS = 15000;
+export const PWA_POPUP_DELAY_MS = 30000;
 export const PWA_MOBILE_QUERY = '(max-width: 800px)';
 const IOS_USER_AGENT = /iPhone|iPad|iPod/i;
 
