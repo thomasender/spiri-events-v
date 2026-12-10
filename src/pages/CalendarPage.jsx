@@ -28,7 +28,7 @@ import { getCalendarCategories } from '../utils/calendarCategories';
 import { compareEventsByDateTime } from '../utils/eventSort';
 import { isOccurrencePast } from '../utils/pastEvents';
 import { computeFacetCounts } from '../utils/filterFacetCounts';
-import { orderCategoriesWeekly } from '../utils/weeklyCategoryOrder';
+import { categoryOrderScope, orderCategoriesWeekly } from '../utils/weeklyCategoryOrder';
 import { resolveEventColor } from '../utils/categoryColors';
 import {
   monthKeyToDate,
@@ -214,6 +214,7 @@ export default function CalendarPage() {
     setPlaceSelection,
     setRegion,
     forgetRegion,
+    loading: regionsLoading,
   } = useRegion();
   const candleNews = useCandleRoomNews();
   // Load saved state exactly once per mount. Reading it inside the render body
@@ -298,15 +299,25 @@ export default function CalendarPage() {
   }, [regionBezirke]);
   // Only offer categories that currently have events (see calendarCategories.js), most events
   // first in an order that is updated once a week (weeklyCategoryOrder.js, Trello 3zDnQaN2).
-  const orderScope = combinedView?.slug || regionId || 'default';
+  // Per region / combined view / neutral country start view; no snapshot while the events or
+  // the region config still load (it would freeze a fallback region's order for the week).
+  const orderScope = categoryOrderScope({ regionId, isNational, combinedView, combinedRegions });
   const categories = useMemo(
     () =>
       orderCategoriesWeekly(
         getCalendarCategories(registryCategories, events, selectedCategories),
         regionalEvents,
-        { scope: orderScope, ready: !loading }
+        { scope: orderScope, ready: !loading && !regionsLoading }
       ),
-    [registryCategories, events, selectedCategories, regionalEvents, orderScope, loading]
+    [
+      registryCategories,
+      events,
+      selectedCategories,
+      regionalEvents,
+      orderScope,
+      loading,
+      regionsLoading,
+    ]
   );
 
   const [activeHeroPair, setActiveHeroPair] = useState(0);

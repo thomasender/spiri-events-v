@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  categoryOrderScope,
   isoWeekKey,
   orderCategoriesWeekly,
   WEEKLY_CATEGORY_ORDER_KEY,
@@ -98,5 +99,27 @@ describe('orderCategoriesWeekly', () => {
     expect(
       orderCategoriesWeekly(CATEGORIES, berlin, { now: WEDNESDAY, storage, scope: 'vorarlberg' })[0]
     ).toBe('Kakao');
+  });
+});
+
+describe('categoryOrderScope', () => {
+  it('follows the region, the combined view and the neutral country start view', () => {
+    expect(categoryOrderScope({ regionId: 'vorarlberg' })).toBe('vorarlberg');
+    expect(categoryOrderScope({ regionId: 'allgaeu' })).toBe('allgaeu');
+    expect(
+      categoryOrderScope({
+        regionId: 'vorarlberg',
+        isNational: true,
+        combinedView: { slug: 'oesterreich' },
+      })
+    ).toBe('oesterreich');
+    // Neutral start view: regionId is only the Vorarlberg fallback.
+    expect(
+      categoryOrderScope({
+        regionId: 'vorarlberg',
+        isNational: true,
+        combinedRegions: [{ country: 'CH' }, { country: 'LI' }, { country: 'CH' }],
+      })
+    ).toBe('start:CH+LI');
   });
 });

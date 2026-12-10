@@ -13,7 +13,22 @@ import { sortCategoriesByCount } from './filterFacetCounts';
 // category that is not in the remembered order (new this week) goes to the end; ties keep
 // the incoming (registry) order.
 
-export const WEEKLY_CATEGORY_ORDER_KEY = 'weeklyCategoryOrder:v1';
+// v2: v1 shared one snapshot between Vorarlberg and the neutral country-wide start view.
+export const WEEKLY_CATEGORY_ORDER_KEY = 'weeklyCategoryOrder:v2';
+
+/**
+ * Snapshot key of the calendar the visitor looks at: the combined view's slug, the neutral
+ * country-wide start view per country (`start:AT`; there `regionId` is only the Vorarlberg
+ * fallback), otherwise the region. Every region keeps its own order (Trello 3zDnQaN2).
+ */
+export function categoryOrderScope({ regionId, isNational, combinedView, combinedRegions } = {}) {
+  if (combinedView?.slug) return combinedView.slug;
+  if (isNational) {
+    const countries = [...new Set((combinedRegions || []).map((r) => r?.country).filter(Boolean))];
+    return `start:${countries.sort().join('+') || 'all'}`;
+  }
+  return regionId || 'default';
+}
 
 /** ISO week of `date` in local time, e.g. "2026-W50". */
 export function isoWeekKey(date = new Date()) {
