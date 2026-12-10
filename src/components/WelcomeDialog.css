@@ -371,8 +371,66 @@
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
+  .welcome-dialog {
+    gap: var(--space-4);
+    max-height: 100dvh;
+    padding-top: var(--space-6);
+  }
+
+  .welcome-dialog-body {
+    gap: var(--space-4);
+  }
+
+  .welcome-dialog-eyebrow {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  .welcome-dialog-interests {
+    gap: var(--space-2);
+  }
+
+  .welcome-dialog-sentence {
+    gap: var(--space-1-5);
+  }
+
+  /* Same size as the bubbles on the start page (.filter-chip). */
+  .welcome-dialog .welcome-chip,
+  .welcome-dialog .welcome-dialog-more {
+    min-height: 0;
+    padding: var(--space-1-5) var(--space-3-5);
+    font-size: var(--text-88);
+    line-height: 1.2;
+  }
+
+  .welcome-dialog-rest-chips {
+    gap: var(--space-1-5);
+  }
+
+  .welcome-dialog-where {
+    gap: var(--space-2);
+  }
+
+  .welcome-dialog-place-row {
+    gap: var(--space-2);
+  }
+
+  .welcome-dialog-place .place-search-field .place-search-input,
+  .welcome-dialog-nearby {
+    min-height: 44px;
+  }
+
+  .welcome-dialog .welcome-dialog-apply {
+    min-height: 48px;
+  }
+
+  .welcome-dialog-all,
+  .welcome-dialog-legal a {
+    min-height: 32px;
+  }
+
   .welcome-dialog-title {
     font-size: var(--text-200);
+    line-height: 1.05;
   }
 
   .welcome-dialog-sentence-text {
@@ -403,7 +461,7 @@
 
   .welcome-dialog-legal {
     position: static;
-    margin-top: calc(-1 * var(--space-7));
+    margin-top: calc(-1 * var(--space-4));
     padding: var(--space-1) 0 var(--space-2);
     text-align: center;
   }
