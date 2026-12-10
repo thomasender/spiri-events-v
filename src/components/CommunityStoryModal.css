@@ -1,0 +1,237 @@
+/* "Tribe verbindet." modal (CommunityStoryModal) and the card preview (StoryCardPreview).
+   Builds on .feedback-modal (FeedbackModal.css) for size, header text and footer. */
+
+.story-modal {
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+}
+
+.story-modal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-2);
+  color: var(--accent-primary);
+  font-size: var(--text-85);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.story-modal-title {
+  margin: 0 0 var(--space-5);
+  padding-right: var(--space-10);
+  font-family: var(--font-heading);
+  font-size: var(--text-150);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.story-modal-fieldset {
+  border: none;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+}
+
+.story-modal-fieldset legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-90);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.story-modal-roles,
+.story-modal-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.story-chip {
+  padding: var(--space-2) var(--space-3-5);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-90);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.story-chip:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+}
+
+.story-chip--role {
+  font-weight: 600;
+  padding: var(--space-2-5) var(--space-5);
+}
+
+.story-chip--active {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: white;
+}
+
+.story-chip:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.story-modal-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-90);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.story-modal-option input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.story-modal-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.story-modal-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.story-modal-name {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.story-modal-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: var(--space-4);
+}
+
+.story-modal-done h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-150);
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+}
+
+.story-modal-done p {
+  color: var(--text-secondary);
+  font-size: var(--text-95);
+  line-height: 1.5;
+  margin-bottom: var(--space-4);
+}
+
+.story-modal-close-done {
+  margin-top: var(--space-5);
+}
+
+.story-card-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.story-card-preview--loading {
+  flex-direction: row;
+  justify-content: center;
+  min-height: 160px;
+  color: var(--text-secondary);
+  font-size: var(--text-90);
+}
+
+.story-card-preview--loading .spin {
+  animation: spin 0.8s linear infinite;
+}
+
+.story-card-preview-image {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.story-card-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.story-card-preview-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  text-decoration: none;
+}
+
+.story-card-preview-error {
+  color: var(--error);
+  font-size: var(--text-90);
+  margin: 0;
+}
+
+/* Profile card "Meine Erfahrungen" (MyCommunityStoriesCard). */
+.my-stories-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.my-stories-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.my-stories-meta {
+  margin: 0;
+  font-size: var(--text-85);
+  color: var(--text-secondary);
+}
+
+.my-stories-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: var(--text-95);
+}
+
+.my-stories-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.my-stories-delete {
+  color: var(--error);
+}

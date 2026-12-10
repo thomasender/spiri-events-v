@@ -10,6 +10,7 @@ import NotificationPreferencesCard from '../components/NotificationPreferencesCa
 import DirectMessageSetting from '../components/messenger/DirectMessageSetting';
 import InstagramConsentCard from '../components/InstagramConsentCard';
 import DeleteAccountSection from '../components/DeleteAccountSection';
+import MyCommunityStoriesCard from '../components/MyCommunityStoriesCard';
 import { RegionPickButton } from '../components/RegionSwitcher';
 import SeoMeta from '../components/SeoMeta';
 import './ProfilePage.css';
@@ -106,6 +107,8 @@ export default function ProfilePage() {
           checked={profile?.instagramConsentDefault === true}
           onSave={handlePreferencesSave}
         />
+
+        <MyCommunityStoriesCard uid={user.uid} />
 
         <ChangeEmailForm
           currentEmail={user.email}

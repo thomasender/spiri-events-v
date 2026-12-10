@@ -625,6 +625,18 @@ export function useAuth() {
     }
 
     try {
+      // "Tribe verbindet." reports and their rate-limit marker. The cards live under
+      // users/{uid}/ (emptied above); onCommunityStoryDeleted removes them as well.
+      const stories = await getDocs(
+        query(collection(db, 'community_stories'), where('uid', '==', uid))
+      );
+      await Promise.all(stories.docs.map((s) => deleteDoc(s.ref)));
+      await deleteDoc(doc(db, 'community_story_limits', uid));
+    } catch (err) {
+      console.warn('Failed to delete community stories:', err);
+    }
+
+    try {
       const batch = writeBatch(db);
       // Deleting the parent doc does not delete subcollections.
       const favorites = await getDocs(collection(db, 'users', uid, 'favorites'));

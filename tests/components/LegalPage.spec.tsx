@@ -215,7 +215,7 @@ describe('LegalPage Instagram channels (per region)', () => {
 });
 
 describe('LegalPage Vereinsmitglieder', () => {
-  it('has section 20 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Änderungen" is 21', () => {
+  it('has section 20 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Änderungen" is 22', () => {
     const { container } = renderLegalPage('datenschutz');
     const heading = container.querySelector('h2#vereinsmitglieder');
     expect(heading).toHaveTextContent('20. Vereinsmitglieder');
@@ -224,7 +224,7 @@ describe('LegalPage Vereinsmitglieder', () => {
     expect(text).toContain('Art. 6 Abs. 1 lit. b DSGVO');
     expect(text).toContain('Art. 6 Abs. 1 lit. a DSGVO');
     const headings = Array.from(container.querySelectorAll('h2')).map((h) => h.textContent);
-    expect(headings.some((h) => /^21\. Änderungen/.test(h ?? ''))).toBe(true);
+    expect(headings.some((h) => /^22\. Änderungen/.test(h ?? ''))).toBe(true);
   });
 });
 

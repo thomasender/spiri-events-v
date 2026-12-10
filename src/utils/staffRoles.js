@@ -107,6 +107,7 @@ export const ADMIN_TABS = [
   'helpers',
   'donors',
   'members',
+  'stories',
   'chat',
   'instagram',
   'analytics',
@@ -132,6 +133,8 @@ const MODERATOR_TABS = [
   'helpers',
   'about',
   'team',
+  // "Erfahrungen" (Tribe verbindet.): only the reports of her regions.
+  'stories',
 ];
 const ORGANIZER_TABS = ['events', 'drafts', 'messages', 'trash'];
 

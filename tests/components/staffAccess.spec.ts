@@ -57,6 +57,7 @@ describe('allowedAdminTabs', () => {
         'members',
         'messages',
         'review',
+        'stories',
         'team',
         'trash',
       ].sort()

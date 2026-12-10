@@ -37,6 +37,7 @@ import '../components/HelpersTab.css';
 import '../components/DonorEditDialog.css';
 import '../components/DonorsTab.css';
 import '../components/MembersTab.css';
+import '../components/CommunityStoriesTab.css';
 import '../components/InstagramTab.css';
 import '../components/AnalyticsTab.css';
 import '../components/FunFactsTab.css';
