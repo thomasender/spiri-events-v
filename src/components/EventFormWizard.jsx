@@ -1792,25 +1792,6 @@ export default function EventFormWizard() {
         regionId={eventRegionId}
       />
 
-      {savedVenueChoices.length > 0 && !formData.isOnline && (
-        <div className="form-group">
-          <label htmlFor="saved-venues">Frühere Orte</label>
-          <select
-            id="saved-venues"
-            value=""
-            onChange={handleSavedVenuePick}
-            data-testid="saved-venues-select"
-          >
-            <option value="">Früheren Ort übernehmen...</option>
-            {savedVenueChoices.map((venue, index) => (
-              <option key={`${venue.city}|${venue.place}`} value={index}>
-                {venueLabel(venue)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
       <div className="form-row">
         {useGemeinden ? (
           <CityField
@@ -1893,6 +1874,25 @@ export default function EventFormWizard() {
           {errors.place && <span className="error-text">{errors.place}</span>}
         </div>
       </div>
+
+      {savedVenueChoices.length > 0 && !formData.isOnline && (
+        <div className="form-group">
+          <label htmlFor="saved-venues">Frühere Orte</label>
+          <select
+            id="saved-venues"
+            value=""
+            onChange={handleSavedVenuePick}
+            data-testid="saved-venues-select"
+          >
+            <option value="">Früheren Ort übernehmen...</option>
+            {savedVenueChoices.map((venue, index) => (
+              <option key={`${venue.city}|${venue.place}`} value={index}>
+                {venueLabel(venue)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {(onlineGate.offered || formData.isOnline) && (
         <div className="form-group">
