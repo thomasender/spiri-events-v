@@ -1224,7 +1224,7 @@ export default function EventFormWizard() {
         ? Number(formData.feeMax)
         : null,
     priceCurrency: formData.contribution === 'fee' ? formData.priceCurrency : null,
-    feeNote: formData.contribution === 'fee' ? formData.feeNote.trim().slice(0, 12) : '',
+    feeNote: formData.contribution === 'fee' ? formData.feeNote.trim().slice(0, 21) : '',
     firstSessionFree: formData.contribution === 'fee' && formData.firstSessionFree === true,
     description: formData.description,
     link: normalizeLink(formData.link),
@@ -2069,7 +2069,7 @@ export default function EventFormWizard() {
                 id="feeNote"
                 name="feeNote"
                 type="text"
-                maxLength={12}
+                maxLength={21}
                 value={formData.feeNote}
                 onChange={handleChange}
                 placeholder="z.B. Einzelstunde"

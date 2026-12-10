@@ -81,6 +81,11 @@ describe('pickDefaults', () => {
     expect(d.isOnline).toBeUndefined();
   });
 
+  it('keeps a price note of up to 21 characters', () => {
+    const note = 'a'.repeat(21);
+    expect(pickDefaults({ ...filled, feeNote: note + 'b' }).feeNote).toBe(note);
+  });
+
   it('forgets fee values when the event is free', () => {
     const d = pickDefaults({ ...filled, contribution: 'free' });
     expect(d).toMatchObject({ contribution: 'free', fee: null, firstSessionFree: false });
