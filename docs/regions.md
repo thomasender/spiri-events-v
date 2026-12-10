@@ -152,7 +152,9 @@ migration marker · 6 (moved) · 7 Emails · 8 SEO and prerender · 9 ICS feed �
   not open yet included, under the neutral header and never Vorarlberg's (`startViewRegions` in
   `regionRouting.js`; the provider sets `isNational` with those regions as `combinedRegions` and no
   `combinedView`; the Bezirk / Landkreis chips list only districts with events). Only with two or
-  more active regions.
+  more active regions. The weekly category order (`weeklyCategoryOrder.js`, 3zDnQaN2) keeps its
+  own snapshot per region, per combined view and for this view per country (`start:AT`), never
+  under the Vorarlberg fallback `regionId`.
   Switching a region on or off therefore rebuilds Hosting at once
   (`onRegionWriteTriggerBuild`, no debounce); until that deploy is live (about 3 to 5 minutes) the
   old `/` still carries the old hint and a first-time visitor can see the flash.

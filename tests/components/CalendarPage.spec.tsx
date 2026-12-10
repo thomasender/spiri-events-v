@@ -1,6 +1,6 @@
 import { EVENTS } from '../../src/lib/analytics';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { DEFAULT_REGION_CONTEXT, RegionContext } from '../../src/hooks/useRegion';
@@ -1014,6 +1014,94 @@ describe('CalendarPage — regions (ticket 14)', () => {
     await waitFor(() => {
       expect(titles().join('|')).toContain('StmkGraz');
     });
+  });
+});
+
+describe('CalendarPage — category chip order per region', () => {
+  const regionOf = (slug: string) => ({
+    ...STATIC_REGIONS.find((r) => r.id === slug)!,
+    active: true,
+  });
+  const allRegions = [regionOf('vorarlberg'), regionOf('steiermark'), regionOf('zuerich')];
+  const austria = allRegions.filter((r) => r.country === 'AT');
+
+  // Neutral country-wide start view (zjQxOON1): isNational without a combined view, while
+  // `regionId` stays the Vorarlberg fallback.
+  function renderView(regionId: string, { neutralStart = false } = {}) {
+    const value = {
+      ...DEFAULT_REGION_CONTEXT,
+      region: allRegions.find((r) => r.id === regionId)!,
+      regionId,
+      regions: allRegions,
+      allRegions,
+      isNational: neutralStart,
+      combinedView: null,
+      combinedRegions: neutralStart ? austria : [],
+    };
+    return render(
+      <MemoryRouter>
+        <HelmetProvider>
+          <RegionContext.Provider value={value}>
+            <CalendarPage />
+          </RegionContext.Provider>
+        </HelmetProvider>
+      </MemoryRouter>
+    );
+  }
+
+  const chipOrder = () =>
+    Array.from(document.querySelectorAll('.filter-chip--category')).map((c) =>
+      c.getAttribute('data-category')
+    );
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 9, 10, 0)); // Wednesday, ISO week 50
+    const ev = (id: string, category: string, regionId: string, bezirk: string) => ({
+      id,
+      title: id,
+      date: '2026-12-15',
+      time: '18:00',
+      category,
+      regionId,
+      bezirk,
+    });
+    // Vorarlberg: Yoga leads. Steiermark: Tanz leads (and dominates Austria as a whole).
+    mockUseAllEvents.events = [
+      ev('v1', 'Yoga', 'vorarlberg', 'Bregenz'),
+      ev('v2', 'Yoga', 'vorarlberg', 'Dornbirn'),
+      ev('v3', 'Tanz', 'vorarlberg', 'Bregenz'),
+      ev('s1', 'Tanz', 'steiermark', 'Graz (Stadt)'),
+      ev('s2', 'Tanz', 'steiermark', 'Graz (Stadt)'),
+      ev('s3', 'Tanz', 'steiermark', 'Leoben'),
+      ev('s4', 'Yoga', 'steiermark', 'Leoben'),
+    ];
+    mockUseCategories.value = ['Tanz', 'Yoga'];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('puts each region’s strongest category first', () => {
+    renderView('vorarlberg');
+    expect(chipOrder()).toEqual(['Yoga', 'Tanz']);
+    cleanup();
+    renderView('steiermark');
+    expect(chipOrder()).toEqual(['Tanz', 'Yoga']);
+  });
+
+  it('keeps Vorarlberg’s own order after the country-wide start view was shown', () => {
+    renderView('vorarlberg', { neutralStart: true }).unmount();
+    renderView('vorarlberg');
+    expect(chipOrder()).toEqual(['Yoga', 'Tanz']);
+  });
+
+  it('gives the country-wide start view its own order, not Vorarlberg’s', () => {
+    renderView('vorarlberg').unmount();
+    renderView('vorarlberg', { neutralStart: true });
+    expect(chipOrder()).toEqual(['Tanz', 'Yoga']);
   });
 });
 
