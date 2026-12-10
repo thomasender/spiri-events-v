@@ -258,6 +258,7 @@ describe('LegalPage Nutzungsbedingungen', () => {
       'Keine Verpflichtung zum Betrieb',
       'Inhalte von anderen und keine Empfehlung',
       'Deine Inhalte und deine Verantwortung',
+      'Einräumung von Nutzungsrechten und Verbreitung über Partnernetzwerke',
       'Respektvolles Miteinander',
       'Moderation, Sperre und Ausschluss',
       'Haftung',
@@ -288,6 +289,50 @@ describe('LegalPage Nutzungsbedingungen', () => {
     const link = screen.getAllByRole('link', { name: 'Datenschutzerklärung' })[0];
     expect(link).toHaveAttribute('href', '/datenschutz');
     expect(link).not.toHaveAttribute('target');
+  });
+
+  it('grants sharing with partners only with the per-event consent, without placeholders', () => {
+    const { container } = renderLegalPage('nutzungsbedingungen');
+    const section = container.querySelector('h2#nutzungsrechte')?.closest('section');
+    expect(section).toHaveTextContent(/^6\. Einräumung von Nutzungsrechten/);
+    const text = section?.textContent ?? '';
+    expect(text).toContain('einfache Sublizenzen');
+    expect(text).toContain('nur für Veranstaltungen, bei denen du dem Teilen zugestimmt hast');
+    expect(text).toContain('nicht automatisch entfernt');
+    expect(text).not.toMatch(/\[X\]|Partner-Übersicht|Veranstaltungseinstellungen/);
+  });
+
+  it('every deep link between the legal pages has a target on the linked page', () => {
+    const pages = ['datenschutz', 'nutzungsbedingungen', 'impressum'] as const;
+    const links: string[] = [];
+    for (const page of pages) {
+      const { container, unmount } = renderLegalPage(page);
+      container
+        .querySelectorAll('a[href^="/"]')
+        .forEach((a) => links.push(a.getAttribute('href') ?? ''));
+      unmount();
+    }
+    const deep = links.filter((href) => href.includes('#'));
+    expect(deep).toContain('/datenschutz#partner');
+    for (const href of new Set(deep)) {
+      const [path, id] = href.slice(1).split('#');
+      const { container, unmount } = renderLegalPage(path as (typeof pages)[number]);
+      expect(container.querySelector(`#${id}`), href).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it('Datenschutz: partner sharing needs consent (lit. a), the partner list names only Instagram', () => {
+    const { container } = renderLegalPage('datenschutz');
+    const partner = container.querySelector('h3#partner');
+    expect(partner).toHaveTextContent('Aktuelle Partner und Kanäle');
+    const text = partner?.closest('section')?.textContent ?? '';
+    expect(text).toContain('Weitergabe von Veranstaltungsdaten an Kooperationspartner');
+    expect(text).toContain(
+      'nur, wenn Sie beim jeweiligen Event dem Teilen zugestimmt haben. Rechtsgrundlage dafür ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO)'
+    );
+    expect(text).toContain('unser Instagram-Kanal @tribevorarlberg');
+    expect(text).toContain('derzeit nicht angebunden');
   });
 
   it('Datenschutz and Impressum point to the Nutzungsbedingungen; the Haftungsausschluss stays', () => {
