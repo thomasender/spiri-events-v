@@ -257,7 +257,8 @@ describe('Instagram channel named after the event region', () => {
     expect(label()).toContain(
       'Mein Event darf an anderen Orten geteilt werden (z. B. Social Media, Partner-Webseiten, Telegram- und WhatsApp-Gruppen)'
     );
-    expect(label()).toContain('Auf Instagram (@tribevorarlberg) darf mein Instagram-Profil');
+    expect(label()).not.toContain('Co-Autor');
+    expect(label()).not.toContain('Collab');
   });
 
   it('links to section 12 of the privacy policy', () => {
@@ -269,15 +270,10 @@ describe('Instagram channel named after the event region', () => {
     );
   });
 
-  it('names the handle of the event region', () => {
+  it('does not mention tagging or collab in the checkbox label, for any region', () => {
     renderField('tirol');
-    expect(label()).toContain('Auf Instagram (@tribetirol) darf mein Instagram-Profil');
-  });
-
-  it('names no account for a region without a handle; the box stays usable', () => {
-    renderField('wien');
-    expect(label()).toContain('Auf Instagram darf mein Instagram-Profil');
-    expect(label()).not.toContain('@tribevorarlberg');
+    expect(label()).not.toContain('markiert');
+    expect(label()).not.toContain('Auf Instagram');
     expect(screen.getByTestId('instagram-consent-checkbox')).not.toBeDisabled();
   });
 
