@@ -4,6 +4,7 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import PwaInstallPrompt, { PWA_OPEN_REQUEST_EVENT } from '../../src/components/PwaInstallPrompt';
 import Footer from '../../src/components/Footer';
+import { setWelcomeDialogOpen } from '../../src/hooks/useWelcomePending';
 import { _resetPwaInstallStateForTests } from '../../src/hooks/usePwaInstall';
 
 const STORAGE_KEY = 'pwa-install-pref';
@@ -136,6 +137,25 @@ describe('PwaInstallPrompt', () => {
     expect(screen.getByTestId('pwa-install-sheet')).toBeInTheDocument();
     expect(screen.getByTestId('pwa-install-install')).toBeInTheDocument();
     expect(screen.getByTestId('pwa-install-later')).toBeInTheDocument();
+  });
+
+  it('starts its timer only after the welcome dialog was closed', () => {
+    act(() => setWelcomeDialogOpen(true));
+    renderWithRouter(<PwaInstallPrompt />);
+    fireBeforeInstallPrompt();
+    act(() => {
+      vi.advanceTimersByTime(DELAY * 3);
+    });
+    expect(screen.queryByTestId('pwa-install-sheet')).not.toBeInTheDocument();
+    act(() => setWelcomeDialogOpen(false));
+    act(() => {
+      vi.advanceTimersByTime(DELAY - 1000);
+    });
+    expect(screen.queryByTestId('pwa-install-sheet')).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1001);
+    });
+    expect(screen.getByTestId('pwa-install-sheet')).toBeInTheDocument();
   });
 
   it('does not render when pref is already "dismissed"', () => {

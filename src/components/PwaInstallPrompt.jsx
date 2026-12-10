@@ -4,6 +4,7 @@ import { X, Smartphone } from 'lucide-react';
 import { EVENTS, trackEvent } from '../lib/analytics';
 import { usePwaInstall, PWA_POPUP_DELAY_MS, isIOSDevice } from '../hooks/usePwaInstall';
 import { useRegionTexts } from '../hooks/useRegionTexts';
+import { useWelcomePending } from '../hooks/useWelcomePending';
 import './PwaInstallPrompt.css';
 
 // Custom event the Footer (and any other caller) dispatches to ask the popup
@@ -50,6 +51,8 @@ export default function PwaInstallPrompt() {
     dismissPermanently,
   } = usePwaInstall();
   const isIOS = isIOSDevice();
+  // The timer only starts once the "Wo suchst du?" welcome dialog is out of the way.
+  const welcomePending = useWelcomePending();
   const [open, setOpen] = useState(false);
   // Which UI to render when open. 'native' = the installable-prompt flow.
   // 'ios' = the manual Share-menu steps for iOS Safari.
@@ -64,7 +67,7 @@ export default function PwaInstallPrompt() {
   // Auto-popup eligible when the base conditions hold and we have something
   // to show: iOS uses the manual steps, everyone else needs the captured
   // beforeinstallprompt event that backs the native install button.
-  const autoPopupEligible = baseEligible && (isIOS || installAvailable);
+  const autoPopupEligible = baseEligible && !welcomePending && (isIOS || installAvailable);
 
   const closePopup = useCallback(() => {
     setOpen(false);

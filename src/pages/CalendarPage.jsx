@@ -22,6 +22,7 @@ import LoginPromptModal from '../components/LoginPromptModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import SeoMeta from '../components/SeoMeta';
 import WelcomeDialog from '../components/WelcomeDialog';
+import { setWelcomeDialogOpen } from '../hooks/useWelcomePending';
 import { getEventOccurrences } from '../utils/eventOccurrences';
 import { copyToClipboard } from '../utils/copyToClipboard';
 import { getCalendarCategories } from '../utils/calendarCategories';
@@ -615,6 +616,11 @@ export default function CalendarPage() {
     setWelcomeOpen(true);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [reopenWelcome, navigate, location.pathname, location.search]);
+
+  useEffect(() => {
+    setWelcomeDialogOpen(welcomeOpen);
+    return () => setWelcomeDialogOpen(false);
+  }, [welcomeOpen]);
 
   const closeWelcome = useCallback(() => {
     writeOnboardingSeen();
