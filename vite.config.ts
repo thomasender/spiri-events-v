@@ -38,7 +38,9 @@ export default defineConfig({
         // woff2 only: every browser with service-worker support reads woff2,
         // so precaching the .woff fallbacks just downloaded ~1 MB nobody uses.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
-        globIgnores: ['**/index.html'],
+        // The map of "Wo bist du?" (MapLibre, ~300 kB gzip) needs the network anyway: it is
+        // loaded when the pop-up opens, not precached for every visitor.
+        globIgnores: ['**/index.html', '**/assets/PlaceMap-*'],
         // Web Push (docs/push-notifications.md): `push` + `notificationclick`
         // handlers live in public/push-sw.js and are pulled into the generated
         // worker, so there is one service worker and autoUpdate stays as it is.

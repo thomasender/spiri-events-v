@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import PlacePicker from '../../src/components/PlacePicker';
 
@@ -26,14 +27,28 @@ vi.mock('../../src/lib/placeData', async () => {
   };
 });
 vi.mock('../../src/components/PlaceSearch', () => ({
-  default: ({ onChoose }: { onChoose: (e: unknown) => void }) => (
-    <button onClick={() => onChoose({ name: 'Bregenz', lat: 47.5, lon: 9.7 })}>pick</button>
+  default: ({
+    onChoose,
+    fieldAction,
+  }: {
+    onChoose: (e: unknown) => void;
+    fieldAction?: ReactNode;
+  }) => (
+    <div data-testid="place-field">
+      <button onClick={() => onChoose({ name: 'Bregenz', lat: 47.5, lon: 9.7 })}>pick</button>
+      {fieldAction}
+    </div>
   ),
 }));
 vi.mock('../../src/components/LocateRegionButton', () => ({
-  default: () => <button type="button">Meinen Standort verwenden</button>,
+  default: ({ showTrigger = true }: { showTrigger?: boolean }) =>
+    showTrigger ? <button type="button">Meinen Standort verwenden</button> : null,
+  LocateTrigger: () => (
+    <button type="button" aria-label="Meinen Standort verwenden" data-testid="locate-icon" />
+  ),
+  useLocateRegion: () => ({}),
 }));
-// Leaflet does not run in jsdom: the map is a stand-in that reports a tap / a radius change.
+// MapLibre (WebGL) does not run in jsdom: the map is a stand-in that reports a tap / a radius change.
 const mapMock = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
 vi.mock('../../src/components/PlaceMapLazy', () => ({
   default: (props: Record<string, unknown>) => {
@@ -132,7 +147,6 @@ describe('PlacePicker radius slider and location button', () => {
     render(<PlacePicker withMap onApply={onApply} />);
     const onPick = mapMock.props?.onPick as (lat: number, lon: number) => Promise<void>;
     await act(() => onPick(47.43, 9.76));
-    expect(screen.getByTestId('place-picker-chosen')).toHaveTextContent('Dornbirn');
     expect(mapMock.props?.centre).toEqual({ lat: 47.413, lon: 9.744 });
     fireEvent.click(screen.getByTestId('place-picker-apply'));
     expect(onApply).toHaveBeenLastCalledWith(
@@ -144,7 +158,54 @@ describe('PlacePicker radius slider and location button', () => {
     render(<PlacePicker withMap onApply={() => {}} />);
     const onPick = mapMock.props?.onPick as (lat: number, lon: number) => Promise<void>;
     await act(() => onPick(40, 0));
-    expect(screen.queryByTestId('place-picker-chosen')).toBeNull();
+    expect(mapMock.props?.centre).toBeNull();
+    expect(screen.getByTestId('place-picker-apply')).toBeDisabled();
     expect(screen.getByText(/keinen Ort in unserer Liste/)).toBeInTheDocument();
+  });
+});
+
+describe('PlacePicker: chosen place and location button', () => {
+  const phone = (matches: boolean) => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: matches && query.includes('max-width'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  };
+
+  it('without the map the chosen place is shown as text', () => {
+    render(<PlacePicker onApply={() => {}} />);
+    fireEvent.click(screen.getByText('pick'));
+    expect(screen.getByTestId('place-picker-chosen')).toHaveTextContent('Bregenz');
+  });
+
+  it('with the map the chosen place is not repeated as text (the map shows it)', () => {
+    render(<PlacePicker withMap onApply={() => {}} />);
+    fireEvent.click(screen.getByText('pick'));
+    expect(mapMock.props?.centre).toEqual({ lat: 47.5, lon: 9.7 });
+    expect(screen.queryByTestId('place-picker-chosen')).toBeNull();
+    expect(screen.queryByText('Bregenz')).toBeNull();
+  });
+
+  it('on a phone, with the map, the location button is only a symbol inside the place field', () => {
+    phone(true);
+    render(<PlacePicker withMap onApply={() => {}} />);
+    const buttons = screen.getAllByRole('button', { name: 'Meinen Standort verwenden' });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveTextContent('');
+    expect(screen.getByTestId('place-field')).toContainElement(buttons[0]);
+  });
+
+  it('on a wide screen, or without the map, it stays the labelled button next to the field', () => {
+    phone(false);
+    const { unmount } = render(<PlacePicker withMap onApply={() => {}} />);
+    expect(screen.queryByTestId('locate-icon')).toBeNull();
+    expect(screen.getByText('Meinen Standort verwenden')).toBeInTheDocument();
+    unmount();
+    phone(true);
+    render(<PlacePicker onApply={() => {}} />);
+    expect(screen.queryByTestId('locate-icon')).toBeNull();
+    expect(screen.getByText('Meinen Standort verwenden')).toBeInTheDocument();
   });
 });

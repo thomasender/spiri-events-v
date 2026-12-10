@@ -136,14 +136,21 @@ migration marker · 6 (moved) · 7 Emails · 8 SEO and prerender · 9 ICS feed �
   `SAME_PLACE_KM` in `placeSearch.js`), then press "Übernehmen". Button and event count say
   "nur Bregenz" instead of "Bregenz · 0 km" (`selectionLabel`, `placeRadiusHint`).
   **Map, only in the pop-up "Wo bist du?"** (`RegionPickerModal`, PlacePicker `withMap`; Trello
-  6b1927e2): an OpenStreetMap map (`PlaceMap.jsx`, Leaflet without a React wrapper, its own lazy
-  chunk via `PlaceMapLazy.jsx`, loaded when the pop-up opens; tiles from
-  `https://tile.openstreetmap.org`, in the CSP `img-src`, attribution "© OpenStreetMap-Mitwirkende"
-  on the map, Datenschutz section 17). A tap chooses the nearest place of the bundled list
-  (`nearestPlace`, 30 km, saved as source `search`); "Übernehmen" is still needed. A circle shows
-  the radius; its handle on the edge and two fingers change it (Leaflet's two-finger zoom is off,
-  zoom with +/-, the map fits the circle after each change); slider, handle and fingers share one
-  state. Pure maths in `src/utils/mapRadius.js`. The first-visit chooser and the welcome pop-up have
+  6b1927e2): an OpenStreetMap map in the "Shortbread" vector tile schema (`PlaceMap.jsx`, MapLibre GL
+  without a React wrapper, its own lazy chunk via `PlaceMapLazy.jsx`, loaded when the pop-up opens;
+  style "colorful", vector tiles, fonts and sprites from the free, keyless VersaTiles server
+  `https://tiles.versatiles.org` (terms: versatiles.org/terms; operator Michael Kreil, Berlin), in
+  the CSP `connect-src`; the MapLibre worker is bundled and served from our origin via
+  `setWorkerUrl`, so no `blob:` worker; attribution "© OpenStreetMap contributors" + "VersaTiles"
+  on the map, Datenschutz section 17; without WebGL a short note replaces the map). A tap chooses
+  the nearest place of the bundled list (`nearestPlace`, 30 km, saved as source `search`);
+  "Übernehmen" is still needed. The chosen place is not repeated as text in this pop-up (the map
+  shows it), and on a phone (<= 480px) "Meinen Standort verwenden" is only a symbol at the right
+  end of the place field (`LocateTrigger iconOnly` in `PlaceSearch` `fieldAction`; same state as
+  the explanation below via `useLocateRegion`). A circle shows the radius; its handle on the edge
+  and two fingers change it (the map's two-finger zoom is off, zoom with +/-, the map fits the
+  circle after each change); slider, handle and fingers share one state. Pure maths in
+  `src/utils/mapRadius.js` (zoom there is of 256 px tiles = MapLibre zoom + 1). The first-visit chooser and the welcome pop-up have
   no map. Components: `PlacePicker.jsx` (the two steps), `PlaceSearch.jsx`
   (WAI-ARIA combobox, search as you type), `LocateRegionButton.jsx` (opt-in location, callback
   `onLocate`), shown by `RegionChooser.jsx` (required blocking pop-up "Wo suchst du?" over the calendar (dimmed backdrop, page behind inert and not scrollable, so not even the header is usable) on `/` and

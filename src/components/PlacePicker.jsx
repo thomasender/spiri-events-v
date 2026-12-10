@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { usePlaceIndexOnDemand } from '../hooks/usePlaceIndexOnDemand';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useRegion } from '../hooks/useRegion';
 import { buildRegionEntries, loadGeoShapes, loadPlaceIndex } from '../lib/placeData';
 import { locatePosition } from '../utils/geoRegion';
@@ -15,7 +16,7 @@ import {
   normalizeSelection,
   regionIdForEntry,
 } from '../utils/placeSelection';
-import LocateRegionButton from './LocateRegionButton';
+import LocateRegionButton, { LocateTrigger, useLocateRegion } from './LocateRegionButton';
 import PlaceMapLazy from './PlaceMapLazy';
 import PlaceSearch from './PlaceSearch';
 import './PlacePicker.css';
@@ -23,6 +24,8 @@ import './PlacePicker.css';
 const PROGRESSIVE_DEFAULT_RADIUS_KM = 20;
 // A tap on the map takes the nearest place of the list within this distance.
 const MAP_PICK_MAX_KM = 30;
+// Phones: the location button is only a symbol inside the place field (pop-up with map).
+const PHONE_QUERY = '(max-width: 480px)';
 
 /** "25 km", or "nur Bregenz" for 0 km (only events in the place itself, plus online ones). */
 function radiusText(km, label) {
@@ -42,6 +45,8 @@ function radiusText(km, label) {
  * `withMap` (only the pop-up "Wo bist du?"): an OpenStreetMap map below the slider. A tap
  * there chooses the nearest place of the list (like a typed one, source 'search'); the circle
  * shows the radius, its handle and two fingers change it, on the same state as the slider.
+ * With the map the chosen place is not repeated as text (the map shows it), and on a phone
+ * "Meinen Standort verwenden" is only a symbol at the right end of the place field.
  */
 export default function PlacePicker({
   onApply,
@@ -121,6 +126,9 @@ export default function PlacePicker({
     });
     return true;
   };
+  const locateController = useLocateRegion(onLocate);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const locateInField = withMap && phone;
 
   const apply = () => {
     const selection = normalizeSelection({ ...draft, radiusKm: shownRadius });
@@ -128,7 +136,6 @@ export default function PlacePicker({
   };
 
   const regionName = draft?.regionId ? allRegions.find((r) => r.id === draft.regionId)?.name : null;
-
   const shownText = radiusText(shownRadius, draft?.label);
 
   return (
@@ -142,8 +149,15 @@ export default function PlacePicker({
           regionEntries={regionEntries}
           onChoose={chooseEntry}
           onNeedIndex={requestIndex}
+          fieldAction={
+            locateInField ? <LocateTrigger controller={locateController} iconOnly /> : null
+          }
         />
-        <LocateRegionButton onLocate={onLocate} />
+        <LocateRegionButton
+          onLocate={onLocate}
+          controller={locateController}
+          showTrigger={!locateInField}
+        />
       </div>
       {failed && (
         <p className="place-picker-error" role="alert">
@@ -151,7 +165,7 @@ export default function PlacePicker({
         </p>
       )}
 
-      {draft && (
+      {draft && !withMap && (
         <p className="place-picker-chosen" data-testid="place-picker-chosen">
           <MapPin size={16} aria-hidden="true" />
           <span>

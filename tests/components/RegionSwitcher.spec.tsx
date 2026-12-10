@@ -239,8 +239,8 @@ describe('RegionSwitcher with two active regions', () => {
     expect(slider(dialog)).toHaveAttribute('min', '0');
     expect(slider(dialog)).toHaveAttribute('step', '1');
     await searchAndPick(dialog, 'bregenz', 'Bregenz');
-    expect(within(dialog).getByTestId('place-picker-chosen')).toHaveTextContent('Bregenz');
-    expect(within(dialog).getByTestId('place-picker-chosen')).toHaveTextContent('Vorarlberg');
+    // The map shows the place; the pop-up does not repeat it as text.
+    expect(within(dialog).queryByTestId('place-picker-chosen')).toBeNull();
     expect(within(dialog).getByTestId('place-picker-apply')).toBeEnabled();
   });
 

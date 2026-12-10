@@ -21,30 +21,29 @@
   font-size: var(--text-90);
 }
 
-.place-map.leaflet-container {
+.place-map.maplibregl-map {
   font-family: var(--font-body);
 }
 
-.place-map .leaflet-control-attribution {
+.place-map .maplibregl-ctrl-attrib {
   font-size: var(--text-75);
 }
 
-.place-map-circle {
-  fill: var(--accent-primary);
-  fill-opacity: 0.16;
-  stroke: var(--accent-primary-hover);
-  stroke-width: 2;
-}
-
+/* Centre of the chosen place; taps go through to the map. */
 .place-map-dot {
-  fill: var(--accent-primary-hover);
-  fill-opacity: 1;
-  stroke: #fff;
-  stroke-width: 2;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background-color: var(--accent-primary-hover);
+  pointer-events: none;
 }
 
 .place-map-handle {
   box-sizing: border-box;
+  width: 28px;
+  height: 28px;
   border: 3px solid var(--accent-primary-hover);
   border-radius: 50%;
   background-color: #fff;

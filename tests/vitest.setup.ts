@@ -32,7 +32,7 @@ vi.mock('../src/lib/eventClaim', () => ({
   findCuratedMatches: async () => ({ matches: [] }),
 }));
 
-// Leaflet does not run in jsdom: the map of the pop-up "Wo bist du?" is an empty stand-in.
+// MapLibre (WebGL) does not run in jsdom: the map of the pop-up "Wo bist du?" is an empty stand-in.
 // PlacePickerProgressive.spec.tsx mocks it itself to drive tap / radius changes.
 vi.mock('../src/components/PlaceMapLazy', async () => {
   const { createElement } = await import('react');

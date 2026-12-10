@@ -3,9 +3,11 @@ import { haversineKm } from './placeSearch.js';
 
 // The map in the pop-up "Wo bist du?" (PlaceMap.jsx): pure maths between the circle on the
 // map and the radius in km, shared by the slider, the handle on the circle's edge and the
-// two-finger gesture. Free of Leaflet / React so it can be tested without a browser.
+// two-finger gesture. Free of MapLibre / React so it can be tested without a browser.
+// `zoom` here is the classic web map zoom of 256 px tiles; MapLibre's zoom (512 px tiles) is
+// one less (MAPLIBRE_ZOOM_OFFSET), PlaceMap converts.
 
-// Web Mercator (OpenStreetMap tiles): metres per pixel at the equator on zoom 0, 256 px tiles.
+// Web Mercator: metres per pixel at the equator on zoom 0, 256 px tiles.
 const EQUATOR_METRES_PER_PIXEL = 40075016.686 / 256;
 const KM_PER_DEGREE_LAT = 111.32;
 // The map never zooms in closer than a circle of this size (0 km = "only this place").
@@ -72,6 +74,28 @@ export function circleBounds(lat, lon, km) {
     [lat - dLat, lon - dLon],
     [lat + dLat, lon + dLon],
   ];
+}
+
+/** MapLibre's zoom + this = the zoom of 256 px tiles used by this file. */
+export const MAPLIBRE_ZOOM_OFFSET = 1;
+
+/**
+ * The circle of `km` around (`lat`, `lon`) as a closed GeoJSON ring of `[lon, lat]` points
+ * (`steps` + 1 points, the last equal to the first), drawn by the map as a polygon.
+ */
+export function circlePolygon(lat, lon, km, steps = 64) {
+  const r = Math.max(Number(km) || 0, 0);
+  const kmPerDegreeLon = KM_PER_DEGREE_LAT * Math.cos((lat * Math.PI) / 180);
+  const ring = [];
+  for (let i = 0; i < steps; i += 1) {
+    const angle = (2 * Math.PI * i) / steps;
+    ring.push([
+      lon + (r * Math.cos(angle)) / kmPerDegreeLon,
+      lat + (r * Math.sin(angle)) / KM_PER_DEGREE_LAT,
+    ]);
+  }
+  ring.push(ring[0]);
+  return ring;
 }
 
 /** First view of the map before a place is chosen: the country of the domain (placeExamples). */

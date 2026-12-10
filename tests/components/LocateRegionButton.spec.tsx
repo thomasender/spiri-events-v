@@ -12,7 +12,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../src/hooks/useRegions', () => ({ useRegions: () => mocks.regions }));
 vi.mock('../../src/lib/analyticsEvents', () => ({ trackFilter: mocks.trackFilter }));
 
-import LocateRegionButton from '../../src/components/LocateRegionButton';
+import LocateRegionButton, {
+  LocateTrigger,
+  useLocateRegion,
+} from '../../src/components/LocateRegionButton';
 import RegionProvider from '../../src/components/RegionProvider';
 import RegionChooser from '../../src/components/RegionChooser';
 
@@ -145,6 +148,36 @@ describe('LocateRegionButton', () => {
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toMatch(/konnte gerade nicht bestimmt/)
     );
+  });
+});
+
+// The pop-up "Wo bist du?" on a phone: the symbol sits in the place field, the explanation
+// and status below it; both share one state.
+function IconInField({ onLocate }: { onLocate: (p: { lat: number; lon: number }) => unknown }) {
+  const controller = useLocateRegion(onLocate);
+  return (
+    <>
+      <div data-testid="field">
+        <LocateTrigger controller={controller} iconOnly />
+      </div>
+      <LocateRegionButton onLocate={onLocate} controller={controller} showTrigger={false} />
+    </>
+  );
+}
+
+describe('LocateTrigger as a symbol in the place field', () => {
+  it('is named for screen readers, shows no text and opens the same explanation', async () => {
+    answerWith(BREGENZ);
+    const onLocate = vi.fn().mockResolvedValue(true);
+    render(<IconInField onLocate={onLocate} />);
+    const icon = screen.getByRole('button', { name: 'Meinen Standort verwenden' });
+    expect(icon).toHaveTextContent('');
+    expect(screen.getAllByRole('button', { name: /Meinen Standort verwenden/ })).toHaveLength(1);
+    fireEvent.click(icon);
+    expect(icon).toHaveAttribute('aria-expanded', 'true');
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    confirm();
+    await waitFor(() => expect(onLocate).toHaveBeenCalledWith({ lat: 47.5031, lon: 9.7471 }));
   });
 });
 

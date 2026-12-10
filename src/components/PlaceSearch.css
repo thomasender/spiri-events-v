@@ -134,6 +134,21 @@
   border: 0;
 }
 
+/* An extra button at the right end of the field (fieldAction); the clear button moves left. */
+.place-search-field--action .place-search-input {
+  padding-right: 88px;
+}
+
+.place-search-field--action .place-search-clear {
+  right: 44px;
+}
+
+.place-search-action {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+}
+
 /* Ort field of the event forms (CityField, regions without a Gemeinde list). */
 .city-combobox {
   position: relative;
