@@ -24,11 +24,19 @@ vi.mock('../../src/utils/placeDistrict', () => ({
   assignmentForEntry: () => ({ regionId: 'vorarlberg', bezirk: 'Dornbirn' }),
 }));
 vi.mock('../../src/components/PlaceSearch', () => ({
-  default: ({ onChoose, label }: { onChoose: (e: unknown) => void; label: string }) => (
+  default: ({
+    onChoose,
+    label,
+    placeholder,
+  }: {
+    onChoose: (e: unknown) => void;
+    label: string;
+    placeholder?: string;
+  }) => (
     <div>
       <label>
         {label}
-        <input role="combobox" />
+        <input role="combobox" placeholder={placeholder} />
       </label>
       <button onClick={() => onChoose({ kind: 'place', name: 'Lustenau', lat: 47.43, lon: 9.66 })}>
         pick place
@@ -84,6 +92,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.style.overflow = '';
+  vi.unstubAllEnvs();
 });
 
 describe('WelcomeDialog', () => {
@@ -98,6 +107,22 @@ describe('WelcomeDialog', () => {
       'href',
       '/datenschutz'
     );
+  });
+
+  it('the place field shows an example place of the domain (.at, .de, .ch)', () => {
+    for (const [host, example] of [
+      ['deintribe.at', 'Dornbirn'],
+      ['deintribe.de', 'Berlin'],
+      ['deintribe.ch', 'Zürich'],
+    ]) {
+      vi.stubEnv('VITE_WELCOME_HOST', host);
+      const { unmount } = setup();
+      expect(screen.getByRole('combobox')).toHaveAttribute(
+        'placeholder',
+        `Ort eingeben, z. B. ${example}`
+      );
+      unmount();
+    }
   });
 
   it('six bubbles in the sentence toggle with aria-pressed; the main button counts them', () => {

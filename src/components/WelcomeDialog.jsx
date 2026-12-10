@@ -8,12 +8,14 @@ import { buildRegionEntries, loadGeoShapes, loadPlaceIndex } from '../lib/placeD
 import { resolveEventColor } from '../utils/categoryColors';
 import { locatePosition } from '../utils/geoRegion';
 import { assignmentForEntry } from '../utils/placeDistrict';
+import { welcomePlaceholderForHost } from '../utils/placeExamples';
 import { regionIdForEntry } from '../utils/placeSelection';
 import {
   applyButtonLabel,
   moreButtonLabel,
   selectedChipNeedsDarkText,
   splitCategories,
+  welcomeHostname,
 } from '../utils/welcomeDialog';
 import PlaceSearch from './PlaceSearch';
 import './WelcomeDialog.css';
@@ -75,6 +77,15 @@ export default function WelcomeDialog({
   const [place, setPlace] = useState(null);
   const [locateState, setLocateState] = useState('idle');
   const alive = useRef(true);
+  // Example place matches the domain: Dornbirn on .at, Berlin on .de, Zürich on .ch.
+  const placePlaceholder = useMemo(
+    () =>
+      welcomePlaceholderForHost(
+        welcomeHostname(),
+        typeof navigator !== 'undefined' ? navigator.language : undefined
+      ),
+    []
+  );
 
   const { index, failed, request: requestIndex } = usePlaceIndexOnDemand();
   const regionEntries = useMemo(
@@ -335,7 +346,7 @@ export default function WelcomeDialog({
                   onChoose={chooseEntry}
                   onNeedIndex={requestIndex}
                   label="Ort"
-                  placeholder="Ort eingeben, z. B. Dornbirn"
+                  placeholder={placePlaceholder}
                   icon={MapPin}
                 />
               </div>
