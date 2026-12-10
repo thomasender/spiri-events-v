@@ -274,21 +274,35 @@ Wir empfehlen Ihnen, nur Bilder hochzuladen, die Sie auch andernorts öffentlich
 
 Wenn Sie beim Event das Häkchen „Mein Event darf an anderen Orten geteilt werden“ setzen, dürfen wir Ihr Event an anderen Orten teilen, nämlich auf unseren Social-Media-Kanälen (derzeit Instagram), auf Webseiten von Partnern, in Telegram- und WhatsApp-Gruppen von Partnern sowie in Newslettern oder Printmedien.
 
-Derzeit ist technisch nur Instagram angebunden (Meta Platforms Ireland Limited, die für ihren Dienst eigene Verantwortliche ist). Weitere Orte, etwa Partner-Webseiten, Telegram- und WhatsApp-Gruppen, Newsletter oder Print, können später dazukommen. Solange ein Ort nicht angebunden ist, wird dort nichts geteilt. Neue Orte nehmen wir in diese Erklärung auf.
+Derzeit ist technisch nur Instagram angebunden (Meta Platforms Ireland Limited, die für ihren Dienst eigene Verantwortliche ist). Weitere Orte, etwa Partner-Webseiten, Telegram- und WhatsApp-Gruppen, Newsletter oder Print, können später dazukommen. Solange ein Ort nicht angebunden ist, wird dort nichts geteilt. Neue Orte nehmen wir in die [Liste der aktuellen Partner und Kanäle](/datenschutz#partner) unten auf, bevor sie Daten erhalten.
 
 *Was wird veröffentlicht?*
 - Nur wenn Sie beim Erstellen oder Bearbeiten eines Events ausdrücklich zustimmen, wird Ihr Event geteilt, derzeit auf ${multi ? 'dem Instagram-Kanal der Region Ihres Events' : 'unserem Instagram-Kanal'} (als Beitrag und in wöchentlichen Übersichten je Bezirk)
-- Geteilt werden die Angaben zum Event (Titel, Datum, Uhrzeit, Ort, Beschreibung, Bild und ein Link zur Event-Seite)
+- Geteilt werden die Angaben zum Event (Titel, Datum, Uhrzeit, Ort, Beschreibung, Bild, Name der Veranstalterin bzw. des Veranstalters und ein Link zur Event-Seite)
 - Wenn Sie in Ihrem Profil einen Instagram-Namen angegeben haben, markieren wir Ihr Instagram-Profil im Bild des Beitrags, laden es als Co-Autor (Collab) zum Beitrag ein und erwähnen es in der Beschreibung („@name“). Die Einladung müssen Sie in Instagram selbst annehmen; kann sie nicht gesendet werden, wird der Beitrag ohne Einladung veröffentlicht
 - Sie können in Ihrem Profil festlegen, ob die Zustimmung für neue Events standardmäßig gesetzt sein soll; sie ist standardmäßig ausgeschaltet. Pro Event können Sie diese Einstellung ändern
 
 *Rechtsgrundlage:* Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Ohne Ihre Zustimmung wird Ihr Event nicht an anderen Orten geteilt, derzeit also nicht auf Instagram, und Ihr Profil weder markiert noch eingeladen noch erwähnt.
 
-*Weitergabe:* Mit dem Teilen werden die genannten Inhalte (Titel, Datum, Ort, Beschreibung, Bild, Link) an die jeweiligen Orte übermittelt. Derzeit sind das Instagram (Meta); die Inhalte sind dort öffentlich sichtbar. Sollten künftig Partner (Webseiten, Telegram- und WhatsApp-Gruppen, Newsletter, Print) angebunden werden, geben wir die Inhalte auch an diese Partner weiter; die Rechtsgrundlage ist ebenfalls Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Für die Verarbeitung durch die Partner sind diese selbst verantwortlich. Für die Verarbeitung durch Instagram gilt die Datenschutzerklärung von Meta. Meta Platforms Ireland Limited ist für die Verarbeitung auf Instagram ein eigener Verantwortlicher.
-
 *Widerruf und Löschung:*
-- Sie können Ihre Zustimmung jederzeit für künftige Events ausschalten; das Teilen an anderen Orten endet damit für diese Events
-- Möchten Sie, dass ein bereits veröffentlichter Beitrag entfernt oder Ihr Event an einem anderen Ort nicht mehr gezeigt wird, senden Sie uns eine E-Mail an admin@thetribe.at; wir löschen den Beitrag bzw. entfernen das Event in angemessener Frist und bitten Partner, dies ebenfalls zu tun`;
+- Sie können Ihre Zustimmung jederzeit mit Wirkung für die Zukunft widerrufen: für ein einzelnes Event, indem Sie beim Bearbeiten des Events das Häkchen „Mein Event darf an anderen Orten geteilt werden“ entfernen, oder indem Sie das Event löschen. Ab dann wird das Event nicht mehr neu geteilt, also auch nicht mehr in späteren Übersichten. Die Voreinstellung für neue Events können Sie in Ihrem Profil ausschalten
+- Bereits veröffentlichte Beiträge werden dadurch nicht automatisch entfernt. Möchten Sie, dass ein solcher Beitrag entfernt oder Ihr Event an einem anderen Ort nicht mehr gezeigt wird, senden Sie uns eine E-Mail an admin@thetribe.at; wir löschen den Beitrag bzw. entfernen das Event in angemessener Frist und bitten Partner, dies ebenfalls zu tun
+- Die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung bleibt unberührt
+
+## Weitergabe von Veranstaltungsdaten an Kooperationspartner
+
+Sofern Sie als Veranstalter:in Events auf unserer Plattform veröffentlichen und dabei personenbezogene Daten angeben (z. B. Ihren Namen, Kontaktdaten für Rückfragen oder Fotos abgebildeter Personen), zeigen wir diese Angaben nach der Freigabe auf unserer Plattform öffentlich an. Das geschieht im Rahmen der Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) sowie auf Grundlage unseres berechtigten Interesses an einer reichweitenstarken Bewerbung der Veranstaltungen (Art. 6 Abs. 1 lit. f DSGVO); öffentliche Event-Seiten können dabei auch von Suchmaschinen gefunden und angezeigt werden (siehe Abschnitte 2 und 13).
+
+An angebundene Kooperationspartner übermitteln wir Ihre Event-Daten dagegen nur, wenn Sie beim jeweiligen Event dem Teilen zugestimmt haben. Rechtsgrundlage dafür ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit widerrufen können (siehe „Widerruf und Löschung“ oben). Übermittelt werden nur die Angaben, die für die Veröffentlichung beim jeweiligen Partner nötig sind; welche das sind, steht in der Liste unten.
+
+Empfänger können folgende Kategorien von Stellen sein: unsere eigenen Social-Media-Kanäle, regionale und überregionale Veranstaltungskalender, Tourismusorganisationen, Medienportale sowie Webseiten, Telegram- und WhatsApp-Gruppen, Newsletter und Printmedien von Partnern. Die Inhalte sind dort öffentlich sichtbar. Für die Verarbeitung durch die Partner sind diese selbst verantwortlich. Für die Verarbeitung durch Instagram gilt die Datenschutzerklärung von Meta. Meta Platforms Ireland Limited ist für die Verarbeitung auf Instagram ein eigener Verantwortlicher.
+
+## Aktuelle Partner und Kanäle {#partner}
+
+Derzeit erhalten nur folgende Stellen Event-Daten, und zwar nur von Events, bei denen Sie dem Teilen zugestimmt haben:
+- *Instagram (Meta Platforms Ireland Limited):* ${multi ? 'die Instagram-Kanäle unserer Regionen (Liste „Unsere Instagram-Kanäle“ unten), jeweils der Kanal der Region Ihres Events' : `unser Instagram-Kanal ${singleChannel(ctx.channels)}`}. Geteilt werden Titel, Datum, Uhrzeit, Ort, Beschreibung, Bild, Name der Veranstalterin bzw. des Veranstalters und ein Link zur Event-Seite; wenn Sie in Ihrem Profil einen Instagram-Namen angegeben haben, auch dieser (Markierung, Einladung als Co-Autor, Erwähnung)
+
+Weitere Kooperationspartner (zum Beispiel Veranstaltungskalender, Tourismusorganisationen, Medienportale, Partner-Webseiten, Telegram- und WhatsApp-Gruppen, Newsletter oder Print) sind derzeit nicht angebunden. Bevor ein neuer Partner Event-Daten erhält, nehmen wir ihn hier mit Namen, Art der Veröffentlichung und den übermittelten Angaben auf und passen das Datum dieser Erklärung an.`;
         },
       },
       {
@@ -538,12 +552,23 @@ Wenn dir ein rechtswidriger oder problematischer Inhalt auffällt, schreib uns b
 - Deine Inhalte dürfen nicht gegen Gesetze oder Rechte anderer verstoßen
 - Wenn andere wegen deiner Inhalte Ansprüche gegen uns erheben, weil du gegen diese Bedingungen oder gegen Gesetze verstoßen hast, unterstützt du uns bei der Klärung und hältst uns, soweit gesetzlich zulässig, schad- und klaglos
 
-*Rechte an deinen Inhalten:* Die Rechte an deinen Inhalten bleiben bei dir. Du erlaubst uns, sie unentgeltlich und nicht ausschließlich zu speichern, auf dieser Website, in Kalenderdateien und im Kalender-Abo zu zeigen und technisch anzupassen (zum Beispiel Bildgröße, Zuschnitt, Kürzung für Vorschauen), soweit das für den Betrieb und die Bewerbung der Plattform nötig ist. An anderen Orten (z. B. Social Media, derzeit Instagram) teilen wir deine Events nur, wenn du dem beim jeweiligen Event zustimmst. Die Erlaubnis endet, wenn du einen Inhalt oder dein Konto löschst; bereits verschickte E-Mails, heruntergeladene Kalenderdateien und veröffentlichte Beiträge in unseren Kanälen können wir nicht in jedem Fall zurückholen.
+*Rechte an deinen Inhalten:* Die Rechte an deinen Inhalten bleiben bei dir. Welche Nutzungsrechte du uns einräumst und wann wir deine Events an anderen Orten teilen, steht in Abschnitt 6.
 
 Die Nutzung von Inhalten dieser Website durch andere (zum Beispiel Kopieren für kommerzielle Zwecke oder automatisiertes Auslesen) ist im [Impressum](/impressum) unter „Nutzung der Inhalte und Datenbank“ geregelt.`,
       },
       {
-        heading: '6. Respektvolles Miteinander',
+        heading: '6. Einräumung von Nutzungsrechten und Verbreitung über Partnernetzwerke',
+        anchor: 'nutzungsrechte',
+        text: `(1) Zweck der Plattform ist die größtmögliche Reichweite und Auffindbarkeit der eingestellten Veranstaltungen. Mit dem Einstellen von Veranstaltungsinhalten (insbesondere Texte, Veranstaltungstitel, Ort, Datum sowie hochgeladene Bilder und Grafiken) räumst du uns das nicht ausschließliche, räumlich unbeschränkte, unentgeltliche und auf die Dauer der Veröffentlichung der Veranstaltung beschränkte Recht ein, diese Inhalte zu speichern, auf der Plattform (auch in Kalenderdateien und im Kalender-Abo) öffentlich zugänglich zu machen, zu vervielfältigen und für die Darstellung auf unterschiedlichen Endgeräten technisch anzupassen (zum Beispiel Bildgröße, Zuschnitt, Kürzung für Vorschauen). Öffentliche Event-Seiten können dabei auch von Suchmaschinen gefunden und angezeigt werden. Bereits verschickte E-Mails und heruntergeladene Kalenderdateien können wir nach dem Ende der Veröffentlichung nicht in jedem Fall zurückholen.
+
+(2) Um die Sichtbarkeit der Veranstaltungen zu erhöhen, sind wir berechtigt, die eingestellten Veranstaltungsdaten sowie die dazugehörigen Bilder an angebundene Kanäle und Kooperationspartner (insbesondere unsere eigenen Social-Media-Kanäle, regionale Veranstaltungskalender, Tourismusverbände und Medienpartner), auch über Schnittstellen (z. B. APIs, RSS-Feeds), zur dortigen Veröffentlichung weiterzuleiten und diesen Partnern hierfür entsprechende einfache Sublizenzen zu erteilen. Das gilt nur für Veranstaltungen, bei denen du dem Teilen zugestimmt hast (Häkchen „Mein Event darf an anderen Orten geteilt werden“). Ohne diese Zustimmung zeigen wir deine Veranstaltung nur auf der Plattform selbst (Abs. 1).
+
+(3) Welche Kanäle und Kooperationspartner derzeit tatsächlich angebunden sind, steht in der [Liste der aktuellen Partner und Kanäle](/datenschutz#partner) in unserer Datenschutzerklärung. Neue Partner nehmen wir dort auf, bevor sie Daten erhalten. Du kannst das Teilen einer Veranstaltung jederzeit beenden, indem du beim Bearbeiten das Häkchen „Mein Event darf an anderen Orten geteilt werden“ entfernst oder die Veranstaltung auf der Plattform löschst; ab dann teilen wir sie nicht mehr neu. Bereits veröffentlichte Beiträge werden dadurch nicht automatisch entfernt: Schreib uns dafür an [admin@thetribe.at](mailto:admin@thetribe.at), dann entfernen wir unsere Beiträge in angemessener Frist und bitten die Partner, dies ebenfalls zu tun.
+
+(4) Du garantierst, dass du über sämtliche erforderlichen Rechte (insbesondere Urheber-, Leistungsschutz- und Persönlichkeitsrechte abgebildeter Personen) an den eingestellten Inhalten verfügst, um uns die Rechte gemäß Abs. 1 und 2 wirksam einzuräumen, und hältst uns diesbezüglich, soweit gesetzlich zulässig, schad- und klaglos.`,
+      },
+      {
+        heading: '7. Respektvolles Miteinander',
         text: `Tribe lebt von einem wertschätzenden Miteinander. Bitte
 
 - begegne anderen respektvoll, auch bei unterschiedlichen Meinungen und Wegen
@@ -557,7 +582,7 @@ Die Nutzung von Inhalten dieser Website durch andere (zum Beispiel Kopieren für
 Für den Chat gelten zusätzlich die Chat-Regeln, die beim ersten Betreten angezeigt werden.`,
       },
       {
-        heading: '7. Moderation, Sperre und Ausschluss',
+        heading: '8. Moderation, Sperre und Ausschluss',
         text: `Damit Tribe ein guter Ort bleibt, dürfen wir nach eigenem Ermessen
 
 - Inhalte (Events, Profile, Einträge, Bilder, Nachrichten) ablehnen, ändern lassen, ausblenden oder löschen
@@ -568,7 +593,7 @@ Das gilt insbesondere bei Verstößen gegen diese Nutzungsbedingungen, kann aber
 Du kannst dein Konto jederzeit selbst in deinem Profil löschen. Was dabei mit deinen Daten passiert, steht in der [Datenschutzerklärung](/datenschutz).`,
       },
       {
-        heading: '8. Haftung',
+        heading: '9. Haftung',
         text: `Wir stellen die Website unentgeltlich und ehrenamtlich zur Verfügung. Deshalb ist unsere Haftung so weit beschränkt, wie es das Gesetz erlaubt:
 
 - Wir haften nur für Schäden, die wir vorsätzlich oder grob fahrlässig verursacht haben
@@ -578,17 +603,17 @@ Du kannst dein Konto jederzeit selbst in deinem Profil löschen. Was dabei mit d
 Diese Einschränkungen gelten nicht für Schäden aus der Verletzung von Leben, Körper oder Gesundheit und nicht, soweit zwingende gesetzliche Bestimmungen (insbesondere des Konsumentenschutzgesetzes) eine weitergehende Haftung vorsehen. Sie gelten auch zugunsten der Mitglieder, Organe und ehrenamtlichen Helfer:innen des Vereins.`,
       },
       {
-        heading: '9. Datenschutz',
+        heading: '10. Datenschutz',
         text: `Wie wir mit deinen personenbezogenen Daten umgehen, erklären wir in unserer [Datenschutzerklärung](/datenschutz). Bei der Registrierung speichern wir zusätzlich, wann du welcher Fassung dieser Nutzungsbedingungen zugestimmt hast.`,
       },
       {
-        heading: '10. Änderungen dieser Nutzungsbedingungen',
+        heading: '11. Änderungen dieser Nutzungsbedingungen',
         text: `Wir können diese Nutzungsbedingungen ändern, zum Beispiel wenn sich die Website, ihre Funktionen oder die Rechtslage ändern. Die jeweils aktuelle Fassung steht immer auf dieser Seite, mit dem Datum oben.
 
 Über wesentliche Änderungen informieren wir registrierte Nutzer:innen rechtzeitig vorher, zum Beispiel per E-Mail oder auf der Website, und bitten wenn nötig erneut um Zustimmung. Wenn du mit einer Änderung nicht einverstanden bist, kannst du dein Konto jederzeit löschen.`,
       },
       {
-        heading: '11. Anwendbares Recht und Schlussbestimmungen',
+        heading: '12. Anwendbares Recht und Schlussbestimmungen',
         text: `Es gilt österreichisches Recht unter Ausschluss der Verweisungsnormen des internationalen Privatrechts. Wenn du Verbraucher:in bist, bleiben die zwingenden Verbraucherschutzbestimmungen des Staates, in dem du deinen gewöhnlichen Aufenthalt hast, unberührt.
 
 Sollte eine Bestimmung dieser Nutzungsbedingungen unwirksam sein, bleiben die übrigen Bestimmungen gültig.
@@ -866,7 +891,14 @@ function LegalText({ text }) {
 
     if (line.startsWith('## ')) {
       flush();
-      blocks.push({ type: 'h3', text: line.substring(3) });
+      // `## Heading {#anchor}`: a deep-link target inside a section
+      // (e.g. /datenschutz#partner).
+      const anchored = /^(.*?)\s*\{#([\w-]+)\}$/.exec(line.substring(3));
+      blocks.push(
+        anchored
+          ? { type: 'h3', text: anchored[1], id: anchored[2] }
+          : { type: 'h3', text: line.substring(3) }
+      );
       continue;
     }
 
@@ -894,7 +926,7 @@ function LegalText({ text }) {
       {blocks.map((block, blockIdx) => {
         if (block.type === 'h3') {
           return (
-            <h3 key={blockIdx} className="legal-subheading">
+            <h3 key={blockIdx} id={block.id} className="legal-subheading">
               {renderInline(block.text, `h3-${blockIdx}`)}
             </h3>
           );
