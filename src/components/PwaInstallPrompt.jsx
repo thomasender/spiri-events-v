@@ -19,7 +19,7 @@ export const PWA_OPEN_REQUEST_EVENT = 'pwa-install-open-requested';
 //
 // Mobile-only bottom-sheet that surfaces the install affordance after the
 // user has spent some engaged time on the site. Designed for modern PWA UX
-// (15 s delay, resets on route change, single ask per device):
+// (30 s delay, resets on route change, single ask per device):
 //
 //   - Non-iOS: after `PWA_POPUP_DELAY_MS` of engaged browsing on a fresh
 //     route, we open the popup with the native install CTA. The browser fires
