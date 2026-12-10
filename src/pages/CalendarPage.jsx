@@ -607,8 +607,6 @@ export default function CalendarPage() {
   const applyWelcome = ({ categories: picked, place }) => {
     setSelectedCategories(picked);
     const { orte, selection } = welcomePlaceFilter(place, {
-      regionId,
-      regionBezirke,
       activeCount: activeRegionList.length,
     });
     if (orte) {

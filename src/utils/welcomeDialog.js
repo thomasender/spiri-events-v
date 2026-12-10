@@ -114,19 +114,13 @@ export function selectedChipNeedsDarkText(hex) {
 
 /**
  * What the chosen place does to the calendar filter. `place` = { label, lat, lon, regionId,
- * bezirk, source } or null. The place's Bezirk / Landkreis becomes the Ort filter when it is one
- * of the current region's districts (with one active region this is the only effect: the radius
- * filter does not exist then). With two or more active regions the place is also remembered as
- * "Wo bist du?" with the default radius. `orte: null` / `selection: null`: leave it as it is.
+ * bezirk, source } or null. The place never sets a Bezirk / Landkreis filter (`orte` is always
+ * null, Trello 6ZPLrZbC): the person can pick one by hand. With two or more active regions the
+ * place is remembered as "Wo bist du?" with the default radius. `selection: null`: leave it as it is.
  */
-export function welcomePlaceFilter(
-  place,
-  { regionId, regionBezirke = [], activeCount = 0, radiusKm = DEFAULT_RADIUS_KM } = {}
-) {
+export function welcomePlaceFilter(place, { activeCount = 0, radiusKm = DEFAULT_RADIUS_KM } = {}) {
   if (!place) return { orte: null, selection: null };
-  const sameRegion = !place.regionId || place.regionId === regionId;
-  const orte =
-    place.bezirk && sameRegion && regionBezirke.includes(place.bezirk) ? [place.bezirk] : null;
+  const orte = null;
   const selection =
     activeCount >= 2
       ? {
