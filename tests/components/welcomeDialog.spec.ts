@@ -127,9 +127,9 @@ describe('welcome pop-up: the place as filter', () => {
     });
   });
 
-  it('one active region: the Bezirk becomes the Ort filter, no radius', () => {
+  it('one active region: no automatic Bezirk filter, no radius', () => {
     expect(welcomePlaceFilter(dornbirn, { ...vbg, activeCount: 1 })).toEqual({
-      orte: ['Dornbirn'],
+      orte: null,
       selection: null,
     });
   });
@@ -142,9 +142,9 @@ describe('welcome pop-up: the place as filter', () => {
     });
   });
 
-  it('two or more active regions: Bezirk plus "Wo bist du?" with 25 km', () => {
+  it('two or more active regions: no Bezirk filter, "Wo bist du?" with 25 km', () => {
     const { orte, selection } = welcomePlaceFilter(dornbirn, { ...vbg, activeCount: 2 });
-    expect(orte).toEqual(['Dornbirn']);
+    expect(orte).toBeNull();
     expect(selection).toEqual({
       label: 'Lustenau',
       lat: 47.43,
