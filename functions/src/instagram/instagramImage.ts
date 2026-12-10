@@ -657,3 +657,221 @@ export async function renderStoryImage(
     .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
     .toBuffer();
 }
+
+// ── "Tribe verbindet." sharing card (Trello 6b1933de) ─────────────────────────
+// 4:5 like a feed post, so it can later go to Instagram unchanged. What goes on it is
+// decided in ../communityStoryLogic.ts (buildTribeCardModel); this is layout only.
+
+export const TRIBE_CARD_SIZE = FORMAT_DIMENSIONS.feed;
+/** Diameter of the round profile photo (or logo for "anonym"). */
+export const TRIBE_CARD_AVATAR = 220;
+
+const CARD_PAPER = '#f4f2f0';
+const CARD_INK = '#161819';
+const CARD_TERRACOTTA = '#c48e6a';
+
+/** Model of the card; mirrors TribeCardModel in ../communityStoryLogic.ts (no import cycle). */
+export interface TribeCardLayoutModel {
+  title: string;
+  name: string | null;
+  roleLabel: string;
+  quote: string | null;
+  answers: string[];
+  brand: string;
+  siteDomain: string;
+}
+
+function quoteSize(length: number): number {
+  if (length <= 90) return 66;
+  if (length <= 160) return 56;
+  if (length <= 220) return 48;
+  return 42;
+}
+
+export function buildTribeCardLayout(
+  model: TribeCardLayoutModel,
+  photoDataUri: string | null
+): Node {
+  const { width, height } = TRIBE_CARD_SIZE;
+  const pad = 90;
+  const avatar: Node = photoDataUri
+    ? {
+        type: 'img',
+        props: {
+          src: photoDataUri,
+          width: TRIBE_CARD_AVATAR,
+          height: TRIBE_CARD_AVATAR,
+          style: {
+            display: 'flex',
+            borderRadius: TRIBE_CARD_AVATAR / 2,
+            border: `6px solid ${CARD_TERRACOTTA}`,
+          },
+        },
+      }
+    : el(
+        'div',
+        {
+          width: TRIBE_CARD_AVATAR,
+          height: TRIBE_CARD_AVATAR,
+          borderRadius: TRIBE_CARD_AVATAR / 2,
+          backgroundColor: '#ffffff',
+          border: `6px solid ${CARD_TERRACOTTA}`,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        [logoNode(150)]
+      );
+
+  const body: Node = model.quote
+    ? el('div', { flexDirection: 'column' }, [
+        el(
+          'div',
+          {
+            fontFamily: 'Cormorant Garamond',
+            fontWeight: 700,
+            fontSize: 150,
+            lineHeight: 0.8,
+            color: CARD_TERRACOTTA,
+            height: 80,
+          },
+          '“'
+        ),
+        el(
+          'div',
+          {
+            fontFamily: 'Cormorant Garamond',
+            fontWeight: 700,
+            fontSize: quoteSize(model.quote.length),
+            lineHeight: 1.18,
+          },
+          model.quote
+        ),
+      ])
+    : el(
+        'div',
+        { flexDirection: 'column' },
+        model.answers.map((answer) =>
+          el('div', { alignItems: 'flex-start', marginTop: 26 }, [
+            el('div', {
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              backgroundColor: CARD_TERRACOTTA,
+              marginTop: 14,
+              marginRight: 28,
+              flexShrink: 0,
+            }),
+            el('div', { fontSize: 46, fontWeight: 400, lineHeight: 1.25 }, answer),
+          ])
+        )
+      );
+
+  return el(
+    'div',
+    {
+      width,
+      height,
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      padding: `${pad}px`,
+      background: CARD_PAPER,
+      color: CARD_INK,
+      fontFamily: 'Inter',
+    },
+    [
+      el('div', { flexDirection: 'column' }, [
+        el(
+          'div',
+          { fontFamily: 'Cormorant Garamond', fontWeight: 700, fontSize: 124, lineHeight: 1 },
+          model.title
+        ),
+        el('div', {
+          width: 140,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: CARD_TERRACOTTA,
+          marginTop: 34,
+        }),
+      ]),
+      body,
+      el('div', { flexDirection: 'column' }, [
+        el('div', { alignItems: 'center', marginBottom: 56 }, [
+          avatar,
+          el('div', { flexDirection: 'column', marginLeft: 40, maxWidth: 640 }, [
+            model.name
+              ? el('div', { fontSize: 54, fontWeight: 700, lineHeight: 1.1 }, model.name)
+              : null,
+            el(
+              'div',
+              { fontSize: 38, fontWeight: 400, marginTop: model.name ? 10 : 0, opacity: 0.75 },
+              model.name ? model.roleLabel : `${model.roleLabel} aus der Community`
+            ),
+          ]),
+        ]),
+        el(
+          'div',
+          {
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderTop: `2px solid rgba(22,24,25,0.15)`,
+            paddingTop: 36,
+          },
+          [
+            el('div', { alignItems: 'center' }, [
+              logoNode(120),
+              el(
+                'div',
+                {
+                  fontFamily: 'Cormorant Garamond',
+                  fontWeight: 700,
+                  fontSize: 46,
+                  marginLeft: 24,
+                },
+                model.brand
+              ),
+            ]),
+            el(
+              'div',
+              { fontSize: 32, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase' },
+              model.siteDomain
+            ),
+          ]
+        ),
+      ]),
+    ]
+  );
+}
+
+/** Square photo crop as a data URI for the avatar; null when the image cannot be read. */
+export async function tribeCardPhotoDataUri(photo: Buffer | null): Promise<string | null> {
+  if (!photo) return null;
+  try {
+    const jpeg = await sharp(photo)
+      .rotate()
+      .resize(TRIBE_CARD_AVATAR * 2, TRIBE_CARD_AVATAR * 2, { fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 88 })
+      .toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Renders the card as a JPEG. Without a readable photo the logo takes its place. */
+export async function renderTribeCard(
+  model: TribeCardLayoutModel,
+  photo: Buffer | null = null
+): Promise<Buffer> {
+  const { width, height } = TRIBE_CARD_SIZE;
+  const photoUri = await tribeCardPhotoDataUri(photo);
+  const svg = await satori(buildTribeCardLayout(model, photoUri) as never, {
+    width,
+    height,
+    fonts: loadFonts(),
+  });
+  const overlay = new Resvg(svg, { fitTo: { mode: 'width', value: width } }).render().asPng();
+  return sharp({ create: { width, height, channels: 3, background: CARD_PAPER } })
+    .composite([{ input: overlay }])
+    .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
+    .toBuffer();
+}

@@ -13,10 +13,13 @@ import {
   buildFeedLayout,
   buildLayout,
   buildStoryListLayout,
+  buildTribeCardLayout,
   coverBackgroundSvg,
   loadFonts,
   STORY_IMAGE_SIZE,
+  TRIBE_CARD_AVATAR,
   type Node,
+  type TribeCardLayoutModel,
 } from './instagramImage';
 import { FORMAT_DIMENSIONS, type EventImageModel, type InstagramFormat } from './instagramContent';
 import type { StoryModel } from './instagramStory';
@@ -94,6 +97,17 @@ const SAMPLE_STORY_EVENT: StoryModel = {
   image: { url: 'sample', focalPoint: { x: 0.5, y: 0.5 }, zoom: 1 } as never,
 };
 
+const SAMPLE_TRIBE_CARD: TribeCardLayoutModel = {
+  title: 'Tribe verbindet.',
+  name: 'Maria',
+  roleLabel: 'Veranstalter:in',
+  quote:
+    'Über den Kalender sind drei neue Menschen zu meinem Klangabend gekommen. Zwei davon sind inzwischen jede Woche dabei.',
+  answers: [],
+  brand: 'Dein Tribe',
+  siteDomain: 'www.deintribe.at',
+};
+
 export const KIT_TEMPLATES: KitTemplate[] = [
   {
     id: '1-beitrag',
@@ -144,6 +158,18 @@ export const KIT_TEMPLATES: KitTemplate[] = [
     photoInside: { left: 90, top: 0, ...STORY_IMAGE_SIZE },
     build: (photo) => buildStoryListLayout(SAMPLE_STORY_EVENT, photo),
     background: FORMAT_DIMENSIONS.story,
+    backgroundColor: '#f4f2f0',
+  },
+  {
+    // Not posted yet: the member's own sharing card (Trello 6b1933de). The photo slot is the
+    // round avatar; the kit shows it square, the card crops it to a circle.
+    id: '6-tribe-verbindet',
+    title: 'Tribe verbindet. (Erfahrungs-Karte)',
+    format: 'feed',
+    photoBehind: false,
+    photoInside: { left: 90, top: 0, width: TRIBE_CARD_AVATAR, height: TRIBE_CARD_AVATAR },
+    build: (photo) => buildTribeCardLayout(SAMPLE_TRIBE_CARD, photo),
+    background: FORMAT_DIMENSIONS.feed,
     backgroundColor: '#f4f2f0',
   },
 ];

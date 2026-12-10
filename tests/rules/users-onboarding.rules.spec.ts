@@ -7,6 +7,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   collectionGroup,
   deleteDoc,
   deleteField,
@@ -18,6 +19,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -510,5 +512,199 @@ describe('push switches and tokens', () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertFails(getDoc(doc(db, 'push_throttle/ev1_alice')));
     await assertFails(setDoc(doc(db, 'push_throttle/ev1_alice'), { at: serverTimestamp() }));
+  });
+});
+
+// "Tribe verbindet." experience reports (Trello 6b1933de).
+describe('community_stories', () => {
+  const PHOTO = 'https://firebasestorage.googleapis.com/v0/b/x/o/users%2Falice%2Fp.jpg';
+
+  function story(uid: string, overrides: Record<string, unknown> = {}) {
+    return {
+      uid,
+      role: 'participant',
+      answers: ['community'],
+      text: 'Schön war es.',
+      displayMode: 'firstName',
+      firstName: 'Alice',
+      photoURL: PHOTO,
+      regionId: 'tirol',
+      consentPlatform: true,
+      consentInstagram: false,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      ...overrides,
+    };
+  }
+
+  async function submit(uid: string, id: string, overrides: Record<string, unknown> = {}) {
+    const db = env.authenticatedContext(uid).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `community_story_limits/${uid}`), {
+      lastStoryAt: serverTimestamp(),
+      day: Math.floor(Date.now() / 86400000),
+      count: 1,
+    });
+    batch.set(doc(db, `community_stories/${id}`), story(uid, overrides));
+    return batch.commit();
+  }
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admin_users/boss'), { role: 'Admin' });
+      await setDoc(doc(db, 'admin_users/tirolMod'), {
+        role: 'RegionModerator',
+        regionIds: ['tirol'],
+      });
+      await setDoc(doc(db, 'admin_users/wienMod'), {
+        role: 'RegionModerator',
+        regionIds: ['wien'],
+      });
+      await setDoc(doc(db, 'community_stories/existing'), {
+        ...story('alice'),
+        createdAt: new Date(),
+      });
+    });
+  });
+
+  it('a member creates her own pending report together with the rate-limit marker', async () => {
+    await assertSucceeds(submit('bob', 's1', { firstName: 'Bob', photoURL: null }));
+  });
+
+  it('rejects a report without the marker, for someone else, or not pending', async () => {
+    const db = env.authenticatedContext('bob').firestore();
+    await assertFails(setDoc(doc(db, 'community_stories/s2'), story('bob')));
+    await assertFails(submit('bob', 's3', { uid: 'alice' }));
+    await assertFails(submit('bob', 's4', { status: 'approved' }));
+    await assertFails(
+      setDoc(doc(env.unauthenticatedContext().firestore(), 'community_stories/s5'), story('x'))
+    );
+  });
+
+  it('checks role, answers, lengths, region and extra fields', async () => {
+    await assertFails(submit('bob', 'a', { role: 'admin' }));
+    await assertFails(submit('bob', 'b', { answers: ['bookings'] })); // organizer answer
+    await assertFails(submit('bob', 'c', { answers: [], text: '' }));
+    await assertFails(submit('bob', 'd', { text: 'x'.repeat(1001) }));
+    await assertFails(submit('bob', 'e', { regionId: 'atlantis' }));
+    await assertFails(submit('bob', 'f', { cardPath: 'users/bob/x.jpg' }));
+    await assertFails(submit('bob', 'g', { reviewedBy: 'bob' }));
+    await assertFails(submit('bob', 'h', { consentPlatform: 'yes' }));
+  });
+
+  it('"anonym" carries neither first name nor photo; photos only from allowed hosts', async () => {
+    await assertSucceeds(
+      submit('bob', 'anon', { displayMode: 'anonymous', firstName: null, photoURL: null })
+    );
+    await env.withSecurityRulesDisabled((ctx) =>
+      deleteDoc(doc(ctx.firestore(), 'community_story_limits/bob'))
+    );
+    await assertFails(submit('bob', 'anon2', { displayMode: 'anonymous', photoURL: null }));
+    await assertFails(
+      submit('bob', 'anon3', { displayMode: 'anonymous', firstName: null, photoURL: PHOTO })
+    );
+    await assertFails(submit('bob', 'evil', { photoURL: 'https://evil.example/p.jpg' }));
+  });
+
+  it('limits to one report per minute', async () => {
+    await assertSucceeds(submit('bob', 'first'));
+    const db = env.authenticatedContext('bob').firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'community_story_limits/bob'), {
+      lastStoryAt: serverTimestamp(),
+      day: Math.floor(Date.now() / 86400000),
+      count: 2,
+    });
+    batch.set(doc(db, 'community_stories/second'), story('bob'));
+    await assertFails(batch.commit());
+  });
+
+  it('only the author, Super-Admins and the moderator of the region read it', async () => {
+    await assertSucceeds(
+      getDoc(doc(env.authenticatedContext('alice').firestore(), 'community_stories/existing'))
+    );
+    await assertSucceeds(
+      getDoc(doc(env.authenticatedContext('boss').firestore(), 'community_stories/existing'))
+    );
+    await assertSucceeds(
+      getDoc(doc(env.authenticatedContext('tirolMod').firestore(), 'community_stories/existing'))
+    );
+    await assertFails(
+      getDoc(doc(env.authenticatedContext('wienMod').firestore(), 'community_stories/existing'))
+    );
+    await assertFails(
+      getDoc(doc(env.authenticatedContext('bob').firestore(), 'community_stories/existing'))
+    );
+    await assertFails(
+      getDoc(doc(env.unauthenticatedContext().firestore(), 'community_stories/existing'))
+    );
+  });
+
+  it('the list queries of the profile and the admin tab pass', async () => {
+    const own = env.authenticatedContext('alice').firestore();
+    await assertSucceeds(
+      getDocs(query(collection(own, 'community_stories'), where('uid', '==', 'alice')))
+    );
+    const mod = env.authenticatedContext('tirolMod').firestore();
+    await assertSucceeds(
+      getDocs(query(collection(mod, 'community_stories'), where('regionId', 'in', ['tirol'])))
+    );
+    await assertFails(getDocs(collection(mod, 'community_stories')));
+    await assertSucceeds(
+      getDocs(collection(env.authenticatedContext('boss').firestore(), 'community_stories'))
+    );
+  });
+
+  it('staff approve, reject and shorten; the text never grows', async () => {
+    const mod = env.authenticatedContext('tirolMod').firestore();
+    const ref = doc(mod, 'community_stories/existing');
+    const review = (changes: Record<string, unknown>, by = 'tirolMod') =>
+      updateDoc(ref, { reviewedBy: by, reviewedAt: serverTimestamp(), ...changes });
+    await assertSucceeds(review({ status: 'approved' }));
+    await assertSucceeds(review({ status: 'rejected', text: 'Schön.' }));
+    await assertFails(review({ text: 'Schön war es wirklich sehr.' }));
+    await assertFails(review({ status: 'published' }));
+    await assertFails(review({ status: 'approved' }, 'boss'));
+    await assertFails(review({ consentInstagram: true }));
+    await assertFails(
+      updateDoc(
+        doc(env.authenticatedContext('wienMod').firestore(), 'community_stories/existing'),
+        {
+          status: 'approved',
+          reviewedBy: 'wienMod',
+          reviewedAt: serverTimestamp(),
+        }
+      )
+    );
+    await assertSucceeds(
+      updateDoc(doc(env.authenticatedContext('boss').firestore(), 'community_stories/existing'), {
+        status: 'approved',
+        reviewedBy: 'boss',
+        reviewedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('the author withdraws consents but cannot grant them, approve or edit', async () => {
+    const ref = doc(env.authenticatedContext('alice').firestore(), 'community_stories/existing');
+    await assertFails(updateDoc(ref, { consentInstagram: true }));
+    await assertFails(
+      updateDoc(ref, { status: 'approved', reviewedBy: 'alice', reviewedAt: serverTimestamp() })
+    );
+    await assertFails(updateDoc(ref, { text: 'Anders.' }));
+    await assertSucceeds(updateDoc(ref, { consentPlatform: false, consentInstagram: false }));
+  });
+
+  it('the author and staff of the region delete, nobody else', async () => {
+    await assertFails(
+      deleteDoc(doc(env.authenticatedContext('bob').firestore(), 'community_stories/existing'))
+    );
+    await assertFails(
+      deleteDoc(doc(env.authenticatedContext('wienMod').firestore(), 'community_stories/existing'))
+    );
+    await assertSucceeds(
+      deleteDoc(doc(env.authenticatedContext('alice').firestore(), 'community_stories/existing'))
+    );
   });
 });

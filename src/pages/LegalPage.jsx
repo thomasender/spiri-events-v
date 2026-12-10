@@ -496,7 +496,26 @@ Weitere Kooperationspartner (zum Beispiel Veranstaltungskalender, Tourismusorgan
 *Abzeichen:* Dass Sie Mitglied sind, ist nicht automatisch öffentlich. Das Abzeichen am Profilbild gibt es nur mit Ihrer gesonderten Einwilligung (siehe Abschnitt 18).`,
       },
       {
-        heading: '21. Änderungen dieser Datenschutzerklärung',
+        anchor: 'erfahrungsberichte',
+        heading: '21. Erfahrungsberichte „Tribe verbindet.“ (freiwillig)',
+        text: `Angemeldete Nutzer:innen können über den Feedback-Knopf („Erfahrung teilen“) freiwillig erzählen, wie sie von der Plattform profitiert haben.
+
+*Welche Daten?* Ob Sie als Veranstalter:in oder Teilnehmer:in teilen, die ausgewählten Antworten, Ihr freier Text, ob Sie anonym oder mit Vornamen teilen, bei „mit Vorname“ der Vorname und die Adresse Ihres Profilfotos, die Region, Ihre Konto-Kennung, der Zeitpunkt sowie Ihre Entscheidungen zur Veröffentlichung. Damit dieselbe Person nicht in kurzer Zeit sehr viele Berichte schickt, speichern wir außerdem, wann Sie zuletzt einen Bericht geschickt haben und wie viele am selben Tag.
+
+*Ihre persönliche Karte:* Aus Ihrem Bericht erstellen wir auf unserem Server ein Bild („Tribe verbindet.“) mit Ihrem Text bzw. Ihren Antworten, bei „mit Vorname“ mit Vornamen und Profilfoto, bei „anonym“ mit dem Tribe-Logo statt Foto und ohne Namen. Dafür lädt unser Server Ihr Profilfoto von Firebase Storage bzw. von Google (bei Anmeldung mit Google). Das Bild wird in Firebase Cloud Storage gespeichert (siehe Abschnitt 10); wer den Link kennt, kann es abrufen. Sie können es herunterladen oder selbst über die Teilen-Funktion Ihres Geräts weitergeben; dafür gelten dann die Bedingungen der jeweiligen App (z. B. Instagram, WhatsApp). Wir posten Ihre Karte nicht automatisch.
+
+*Wer sieht den Bericht?* Zunächst nur Sie selbst, die Administrator:innen und die Regions-Moderator:innen Ihrer Region. Sie prüfen den Bericht und können ihn freigeben, ablehnen oder den Text kürzen. Öffentlich wird ein Bericht nur, wenn Sie der Veröffentlichung zugestimmt haben **und** das Team ihn freigegeben hat, und nur dort, wo Sie zugestimmt haben:
+- „auf der Tribe-Plattform“: Ihr Text bzw. Ihre Antworten, bei „mit Vorname“ zusammen mit Vornamen und Profilfoto, bei „anonym“ ohne Namen und Foto
+- „auf dem regionalen Tribe-Instagram-Account“: Ihre Karte bzw. Ihr Text, ebenso mit oder ohne Vornamen und Foto. Für Instagram gelten die Hinweise in Abschnitt 12 (Meta, Datenübermittlung in die USA)
+
+*Rechtsgrundlage:* Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Das Teilen und beide Zustimmungen sind freiwillig; ohne Zustimmung wird nichts veröffentlicht.
+
+*Widerruf und Löschung:* Sie können Ihre Zustimmung jederzeit mit Wirkung für die Zukunft widerrufen und Ihre Berichte löschen, in Ihrem Profil unter „Meine Erfahrungen“. Beim Löschen eines Berichts wird auch Ihre Karte gelöscht, beim Löschen Ihres Kontos alle Berichte und Karten. Bereits erschienene Beiträge auf Instagram entfernen wir nach Ihrem Widerruf; Kopien, die Sie selbst oder andere geteilt haben, können wir nicht zurückholen.
+
+*Ihre Rechte:* Siehe Abschnitt 6. Fragen an admin@thetribe.at.`,
+      },
+      {
+        heading: '22. Änderungen dieser Datenschutzerklärung',
         text: `Wir behalten uns vor, diese Datenschutzerklärung bei Änderungen der App oder der Rechtslage anzupassen. Die jeweils aktuelle Version finden Sie immer auf dieser Seite.
 
 Die Regeln für die Nutzung der Website finden Sie in unseren [Nutzungsbedingungen](/nutzungsbedingungen).`,

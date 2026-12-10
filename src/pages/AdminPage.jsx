@@ -30,6 +30,7 @@ import {
   Bell,
   Download,
   Megaphone,
+  HeartHandshake,
 } from 'lucide-react';
 import SeoMeta from '../components/SeoMeta';
 import EventList from '../components/EventList';
@@ -44,6 +45,7 @@ import ThemeTab from '../components/ThemeTab';
 import HelpersTab from '../components/HelpersTab';
 import DonorsTab from '../components/DonorsTab';
 import MembersTab from '../components/MembersTab';
+import CommunityStoriesTab from '../components/CommunityStoriesTab';
 import InstagramTab from '../components/InstagramTab';
 import AnalyticsTab from '../components/AnalyticsTab';
 import FunFactsTab from '../components/FunFactsTab';
@@ -92,6 +94,7 @@ const TAB_GROUPS = [
     Icon: Users,
     tabs: [
       { id: 'members', label: 'Mitglieder', Icon: Contact },
+      { id: 'stories', label: 'Erfahrungen', Icon: HeartHandshake },
       { id: 'helpers', label: 'Helfer', Icon: Users },
       { id: 'donors', label: 'Spender', Icon: Heart },
       { id: 'categories', label: 'Kategorien', Icon: Tag },
@@ -150,6 +153,7 @@ const PANELS = {
   helpers: HelpersTab,
   donors: DonorsTab,
   members: MembersTab,
+  stories: CommunityStoriesTab,
   chat: ChatTab,
   instagram: InstagramTab,
   analytics: AnalyticsTab,
@@ -246,6 +250,8 @@ export default function AdminPage() {
       helpers: allowedTabs.has('helpers'),
       donors: isAdmin,
       members: allowedTabs.has('members'),
+      // Staff decisions on reports: not inside "Ansicht als …".
+      stories: allowedTabs.has('stories') && !readOnly,
       chat: allowedTabs.has('chat'),
       instagram: isAdmin,
       analytics: isAdmin,
