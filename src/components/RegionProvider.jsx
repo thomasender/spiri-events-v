@@ -30,10 +30,12 @@ import {
   rememberedRegionRedirect,
   resolveCurrentRegionId,
   shouldOpenRegionChooser,
+  startViewRegions,
   writeLastPageSlug,
   writeLastRegion,
 } from '../utils/regionRouting';
 import { shouldShowWelcome, welcomeHostname } from '../utils/welcomeDialog';
+import { countryForHost } from '../utils/placeExamples';
 
 /**
  * Region context for the whole app. The URL (`/tirol`, `/tirol/verzeichnis`)
@@ -130,7 +132,22 @@ export default function RegionProvider({ children }) {
     // route redirects or shows the coming-soon page).
     const urlView = urlSlug ? getCombinedView(urlSlug) : null;
     const combinedView = urlView && isCombinedViewAvailable(urlView, allRegions) ? urlView : null;
-    const isNational = Boolean(combinedView);
+    // `/` before the visitor chose anything: every event of the domain's country under the
+    // neutral header instead of Vorarlberg (zjQxOON1; only with two or more active regions).
+    const startRegions = startViewRegions({
+      pathname,
+      loading,
+      activeCount: activeRegions(allRegions).length,
+      multiRegionHint: regionModeHint === REGION_MODE_META_MULTI,
+      hasPlaceSelection: Boolean(placeSelection),
+      lastRegion: storedSlug,
+      country: countryForHost(
+        welcomeHostname(),
+        typeof navigator !== 'undefined' ? navigator.language : ''
+      ),
+      regions: allRegions,
+    });
+    const isNational = Boolean(combinedView || startRegions);
     const comingSoon = Boolean(
       urlSlug &&
       ((urlView && !combinedView) ||
@@ -189,6 +206,7 @@ export default function RegionProvider({ children }) {
       eventFormComingSoon ||
       pathname === REGIONS_PAGE_PATH ||
       regionChooserOpen ||
+      Boolean(startRegions) ||
       (regionMode && isNeutralPagePath(pathname));
     // Region or combined view the page belongs to: its address, on a neutral page the
     // one the visitor came from (dark launch: only with two or more active regions).
@@ -234,7 +252,10 @@ export default function RegionProvider({ children }) {
       regionChooserPending:
         regionChooserOpen && loading && regionModeHint !== REGION_MODE_META_MULTI,
       // Active regions the current combined view covers ([] outside one).
-      combinedRegions: combinedView ? combinedViewRegions(combinedView, allRegions) : [],
+      // The neutral start calendar: the regions of the domain's country (also not open yet).
+      combinedRegions: combinedView
+        ? combinedViewRegions(combinedView, allRegions)
+        : (startRegions ?? []),
       // Combined views that are available (enough active regions).
       combinedViews: availableCombinedViews(allRegions),
       loading,

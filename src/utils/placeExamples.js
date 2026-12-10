@@ -22,8 +22,8 @@ function countryFromLanguage(language) {
   return upper === 'CH' || upper === 'DE' ? upper : 'AT';
 }
 
-/** The placeholder for `hostname` (case and "www." tolerant). `language` is `navigator.language`. */
-export function placeholderForHost(hostname, language) {
+/** Country ('AT' | 'DE' | 'CH') of `hostname` (case and "www." tolerant), unknown hosts 'AT'. */
+export function countryForHost(hostname, language) {
   const host =
     typeof hostname === 'string'
       ? hostname
@@ -32,6 +32,10 @@ export function placeholderForHost(hostname, language) {
           .replace(/^www\./, '')
       : '';
   const tld = host.split('.').pop();
-  const country = tld === 'com' ? countryFromLanguage(language) : (COUNTRY_BY_TLD[tld] ?? 'AT');
-  return PLACE_PLACEHOLDERS[country];
+  return tld === 'com' ? countryFromLanguage(language) : (COUNTRY_BY_TLD[tld] ?? 'AT');
+}
+
+/** The placeholder for `hostname` (case and "www." tolerant). `language` is `navigator.language`. */
+export function placeholderForHost(hostname, language) {
+  return PLACE_PLACEHOLDERS[countryForHost(hostname, language)];
 }
