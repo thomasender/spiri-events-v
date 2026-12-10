@@ -78,7 +78,7 @@ export function pickDefaults(formData, previous = {}) {
     feeMax:
       f.contribution === 'fee' && f.feeMax !== '' && f.feeMax != null ? Number(f.feeMax) : null,
     priceCurrency: text(f.priceCurrency, 5),
-    feeNote: text(f.feeNote, 12),
+    feeNote: text(f.feeNote, 21),
     firstSessionFree: f.contribution === 'fee' && f.firstSessionFree === true,
   };
   for (const key of ['fee', 'feeMax']) {
@@ -152,7 +152,7 @@ export function applyEventFormDefaults(
     next.fee = Number.isFinite(defaults.fee) ? String(defaults.fee) : '';
     next.feeMax = Number.isFinite(defaults.feeMax) ? String(defaults.feeMax) : '';
     if (text(defaults.priceCurrency, 5)) next.priceCurrency = text(defaults.priceCurrency, 5);
-    next.feeNote = text(defaults.feeNote, 12);
+    next.feeNote = text(defaults.feeNote, 21);
     next.firstSessionFree = defaults.firstSessionFree === true;
   }
   return next;
