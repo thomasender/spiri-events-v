@@ -696,6 +696,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Weekly release notes (admin tab "Was ist neu?", docs/release-notes.md),
+    // one doc per week (release_notes/{2026-W50}), written only by the HTTP
+    // function ingestReleaseNote (Admin SDK). Super-Admins only.
+    match /release_notes/{weekId} {
+      allow read: if isAdminOrEmulatorAdmin();
+      allow write: if false;
+    }
+
     // Cached numbers of the Super-Admin tab "Fun Facts" (app_stats/fun_facts),
     // written only by the callable adminFunFacts (Admin SDK). Super-Admins
     // only; nobody writes from the client.

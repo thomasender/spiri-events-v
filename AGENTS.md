@@ -206,6 +206,9 @@ two-line "read this when".
 - Read `docs/view-as-member.md` ONLY when you touch "Ansicht als …" (`/admin/ansicht/:uid`,
   `ViewAsMemberPage`, `useViewAs` / `useAdminIdentity`, `adminGetMemberView`) or add a tab or hook
   to the AdminPage tree that reads the signed-in person's data.
+- Read `docs/release-notes.md` ONLY when you touch the admin tab "Was ist neu?"
+  (`?tab=releasenotes`), `release_notes/*`, `functions/src/releaseNotes*.ts` or the weekly
+  routine `.claude/skills/release-notes/SKILL.md`.
 - Read `docs/email-testing-protocol.md` ONLY when you test or change transactional
   emails; `docs/mailgun-sender-photo.md` ONLY for the Mailgun sender photo.
 

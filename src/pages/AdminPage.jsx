@@ -29,6 +29,7 @@ import {
   TreePine,
   Bell,
   Download,
+  Megaphone,
 } from 'lucide-react';
 import SeoMeta from '../components/SeoMeta';
 import EventList from '../components/EventList';
@@ -46,6 +47,7 @@ import MembersTab from '../components/MembersTab';
 import InstagramTab from '../components/InstagramTab';
 import AnalyticsTab from '../components/AnalyticsTab';
 import FunFactsTab from '../components/FunFactsTab';
+import ReleaseNotesTab from '../components/ReleaseNotesTab';
 import ModerationTab from '../components/ModerationTab';
 import ModerationLogTab from '../components/ModerationLogTab';
 import RegionsTab from '../components/RegionsTab';
@@ -115,6 +117,7 @@ const TAB_GROUPS = [
     tabs: [
       { id: 'analytics', label: 'Statistik', Icon: BarChart3 },
       { id: 'funfacts', label: 'Fun Facts', Icon: Sparkles },
+      { id: 'releasenotes', label: 'Was ist neu?', Icon: Megaphone },
       { id: 'ledger', label: 'Finanzen', Icon: Wallet },
       { id: 'theme', label: 'Theme', Icon: Palette },
       { id: 'trash', label: 'Papierkorb', Icon: Trash2 },
@@ -151,6 +154,7 @@ const PANELS = {
   instagram: InstagramTab,
   analytics: AnalyticsTab,
   funfacts: FunFactsTab,
+  releasenotes: ReleaseNotesTab,
   mailgun: MailgunTab,
   ledger: LedgerTab,
   faq: FaqTab,
@@ -246,6 +250,7 @@ export default function AdminPage() {
       instagram: isAdmin,
       analytics: isAdmin,
       funfacts: isAdmin,
+      releasenotes: isAdmin,
       team: allowedTabs.has('team'),
       moderation: isAdmin,
       regions: isAdmin,
