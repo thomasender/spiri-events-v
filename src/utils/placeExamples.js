@@ -13,6 +13,13 @@ export const PLACE_PLACEHOLDERS = Object.freeze({
   CH: 'z. B. Zürich, Bern, Genf',
 });
 
+// The one example place of the welcome pop-up's "Wo suchst du?" field, per country.
+export const WELCOME_PLACE_EXAMPLES = Object.freeze({
+  AT: 'Dornbirn',
+  DE: 'Berlin',
+  CH: 'Zürich',
+});
+
 const COUNTRY_BY_TLD = { at: 'AT', de: 'DE', ch: 'CH' };
 
 // ".com" has no country: the browser language decides (de-CH, de-DE), everything else AT.
@@ -38,4 +45,9 @@ export function countryForHost(hostname, language) {
 /** The placeholder for `hostname` (case and "www." tolerant). `language` is `navigator.language`. */
 export function placeholderForHost(hostname, language) {
   return PLACE_PLACEHOLDERS[countryForHost(hostname, language)];
+}
+
+/** Placeholder of the welcome pop-up's place field: "Ort eingeben, z. B. Berlin" on .de. */
+export function welcomePlaceholderForHost(hostname, language) {
+  return `Ort eingeben, z. B. ${WELCOME_PLACE_EXAMPLES[countryForHost(hostname, language)]}`;
 }

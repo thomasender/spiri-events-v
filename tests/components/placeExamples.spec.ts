@@ -4,6 +4,7 @@ import {
   DEFAULT_PLACE_PLACEHOLDER,
   PLACE_PLACEHOLDERS,
   placeholderForHost,
+  welcomePlaceholderForHost,
 } from '../../src/utils/placeExamples';
 import { buildRegionEntries, preparePlaceIndex, searchPlaces } from '../../src/utils/placeSearch';
 import { STATIC_REGIONS } from '../../src/utils/regions';
@@ -60,4 +61,14 @@ describe('example places exist in the place list', () => {
       expect(hit(name)).toBe(true);
     }
   );
+});
+
+describe('welcomePlaceholderForHost', () => {
+  it('names one example place per domain', () => {
+    expect(welcomePlaceholderForHost('www.deintribe.at')).toBe('Ort eingeben, z. B. Dornbirn');
+    expect(welcomePlaceholderForHost('deintribe.de')).toBe('Ort eingeben, z. B. Berlin');
+    expect(welcomePlaceholderForHost('deintribe.ch')).toBe('Ort eingeben, z. B. Zürich');
+    expect(welcomePlaceholderForHost('deintribe.com', 'de-CH')).toBe('Ort eingeben, z. B. Zürich');
+    expect(welcomePlaceholderForHost('localhost')).toBe('Ort eingeben, z. B. Dornbirn');
+  });
 });
