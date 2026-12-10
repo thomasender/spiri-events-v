@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Heart, X } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useAboutPath } from '../hooks/useRegion';
+import { useWelcomePending } from '../hooks/useWelcomePending';
 import { EVENTS, trackEvent } from '../lib/analytics';
 import { readConsent } from '../lib/analyticsConsent';
 import {
@@ -26,6 +27,7 @@ export default function DonationPopup() {
   const { user, role, loading } = useAuth();
   // Donation section of the visitor's region (same target as the footer link).
   const donatePath = `${useAboutPath()}#spenden`;
+  const welcomePending = useWelcomePending();
   const [open, setOpen] = useState(false);
   const [previewClosed, setPreviewClosed] = useState(false);
   const closeButtonRef = useRef(null);
@@ -43,6 +45,7 @@ export default function DonationPopup() {
     }
     // Wait until the cookie banner is out of the way, never bother admins.
     if (!DONATION_POPUP_ENABLED || isAdmin || excluded) return undefined;
+    if (welcomePending) return undefined;
     if (hasClickedDonate()) return undefined;
     // Brand-new accounts get a week of peace before the first ask.
     if (!isAccountOldEnough(creationTime)) return undefined;
@@ -52,7 +55,17 @@ export default function DonationPopup() {
       setOpen(true);
     }, DONATION_POPUP_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [loading, open, preview, previewClosed, isAdmin, excluded, pathname, creationTime]);
+  }, [
+    loading,
+    open,
+    preview,
+    previewClosed,
+    isAdmin,
+    excluded,
+    pathname,
+    creationTime,
+    welcomePending,
+  ]);
 
   useEffect(() => {
     if (!open) return undefined;

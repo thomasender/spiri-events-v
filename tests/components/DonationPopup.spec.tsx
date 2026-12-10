@@ -5,6 +5,7 @@ import DonationPopup from '../../src/components/DonationPopup';
 import * as popup from '../../src/lib/donationPopup';
 import { writeConsent } from '../../src/lib/analyticsConsent';
 import { DEFAULT_REGION_CONTEXT, RegionContext } from '../../src/hooks/useRegion';
+import { setWelcomeDialogOpen } from '../../src/hooks/useWelcomePending';
 import { mergeRegions } from '../../src/utils/regions';
 
 const auth = {
@@ -71,6 +72,25 @@ describe('DonationPopup', () => {
       vi.advanceTimersByTime(popup.DONATION_POPUP_DELAY_MS + 1);
     });
     expect(screen.queryByTestId('donation-popup')).toBeNull();
+  });
+
+  it('starts its timer only after the welcome dialog was closed', () => {
+    flags.enabled = true;
+    act(() => setWelcomeDialogOpen(true));
+    renderAt('/');
+    act(() => {
+      vi.advanceTimersByTime(popup.DONATION_POPUP_DELAY_MS * 3);
+    });
+    expect(screen.queryByTestId('donation-popup')).toBeNull();
+    act(() => setWelcomeDialogOpen(false));
+    act(() => {
+      vi.advanceTimersByTime(popup.DONATION_POPUP_DELAY_MS - 1000);
+    });
+    expect(screen.queryByTestId('donation-popup')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1001);
+    });
+    expect(screen.getByTestId('donation-popup')).toBeTruthy();
   });
 
   it('holds the pop-up back for accounts younger than a week, shows it after', () => {
