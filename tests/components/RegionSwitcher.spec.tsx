@@ -179,8 +179,9 @@ describe('RegionSwitcher with two active regions', () => {
 
   it('opens a pop-up with search, location button and radius, but no map and no region chips', () => {
     renderAt('/');
+    // Nothing chosen yet: `/` is the neutral start calendar, not Vorarlberg (zjQxOON1).
     const trigger = screen.getByRole('button', {
-      name: /Ort und Umkreis wählen, aktuell Vorarlberg/,
+      name: /Ort und Umkreis wählen, aktuell Ort wählen/,
     });
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');

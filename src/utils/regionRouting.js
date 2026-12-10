@@ -427,6 +427,38 @@ export function shouldOpenRegionChooser({
   return !(chooserSeen || hasPlaceSelection || lastRegionRemembered);
 }
 
+// Countries of a domain's neutral start calendar: Switzerland includes Liechtenstein.
+const START_VIEW_COUNTRIES = { AT: ['AT'], DE: ['DE'], CH: ['CH', 'LI'] };
+
+/**
+ * Neutral start calendar (Trello zjQxOON1): `/` of a visitor who has chosen nothing yet (no
+ * place, no remembered active region) shows every event of the domain's country (`country`
+ * from countryForHost: .de Germany, .ch Switzerland and Liechtenstein, else Austria), also of
+ * regions not open yet, under the neutral header, never Vorarlberg. Returns those regions, or
+ * null when the page shows a region as before. Same region mode as shouldOpenRegionChooser
+ * (while loading the prerender's multi-region hint), so nothing changes with fewer than two
+ * active regions (dark launch).
+ */
+export function startViewRegions({
+  pathname,
+  loading,
+  activeCount,
+  multiRegionHint = false,
+  hasPlaceSelection = false,
+  lastRegion = null,
+  country = 'AT',
+  regions = STATIC_REGIONS,
+}) {
+  const regionMode = loading ? multiRegionHint : activeCount >= 2;
+  if (!regionMode || pathname !== '/' || hasPlaceSelection) return null;
+  const lastRegionRemembered = loading
+    ? Boolean(lastRegion)
+    : Boolean(lastRegion && getRegionBySlug(lastRegion, regions)?.active);
+  if (lastRegionRemembered) return null;
+  const countries = START_VIEW_COUNTRIES[country] ?? START_VIEW_COUNTRIES.AT;
+  return regions.filter((r) => countries.includes(r.country));
+}
+
 // localStorage can be missing or throw (private mode, blocked storage): both
 // helpers swallow errors, the region then simply comes from the URL/default.
 export function readLastRegion(storage) {

@@ -280,6 +280,13 @@ export default function CalendarPage() {
   // "(Dornbirn + 25 km)" next to the event count while the radius decides what is shown.
   const placeHint =
     radiusApplies && placeSelection ? `${placeSelection.label} + ${radiusFilter.km} km` : null;
+  // The neutral start calendar of a whole country (combined regions without a view, zjQxOON1)
+  // offers only the districts that have events, not all 400 Landkreise.
+  const ortChips = useMemo(() => {
+    if (!isNational || combinedView) return regionBezirke;
+    const withEvents = new Set(events.filter((e) => !e.isOnline).map((e) => e.bezirk));
+    return regionBezirke.filter((b) => withEvents.has(b) || selectedOrte.includes(b));
+  }, [isNational, combinedView, regionBezirke, events, selectedOrte]);
   // A remembered Ort filter from another region would hide everything here.
   useEffect(() => {
     setSelectedOrte((prev) => {
@@ -371,7 +378,7 @@ export default function CalendarPage() {
   };
 
   const selectAllOrte = () => {
-    setSelectedOrte([...regionBezirke, ONLINE_LOCATION]);
+    setSelectedOrte([...ortChips, ONLINE_LOCATION]);
   };
 
   const selectNoneOrte = () => {
@@ -808,7 +815,7 @@ export default function CalendarPage() {
                   </div>
                 </div>
                 <div className="filter-options">
-                  {regionBezirke.map((bezirk) => (
+                  {ortChips.map((bezirk) => (
                     <button
                       key={bezirk}
                       type="button"

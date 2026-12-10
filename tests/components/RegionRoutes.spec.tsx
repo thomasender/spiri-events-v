@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STATIC_REGIONS, mergeRegions } from '../../src/utils/regions';
-import { LAST_REGION_STORAGE_KEY } from '../../src/utils/regionRouting';
+import {
+  LAST_REGION_STORAGE_KEY,
+  REGION_CHOOSER_SEEN_KEY,
+  startViewRegions,
+} from '../../src/utils/regionRouting';
+import { countryForHost } from '../../src/utils/placeExamples';
 
 const mocks = vi.hoisted(() => ({
   regions: { regions: [] as unknown[], loading: false },
@@ -333,6 +338,84 @@ describe('remembered region', () => {
     renderAt('/vorarlberg');
     expect(screen.getByTestId('calendar-page')).toBeInTheDocument();
     expect(probe()).toBe('vorarlberg');
+  });
+});
+
+describe('neutral start calendar on / before anything was chosen', () => {
+  function CombinedProbe() {
+    const { combinedRegions } = useRegion();
+    return (
+      <output data-testid="combined-probe">
+        {[...new Set(combinedRegions.map((r: { country: string }) => r.country))].join(',')}
+      </output>
+    );
+  }
+
+  it("shows the whole country under the neutral header, never Vorarlberg's", () => {
+    mocks.regions = { regions: WITH_TIROL, loading: false };
+    window.localStorage.setItem(REGION_CHOOSER_SEEN_KEY, '1');
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <RegionProvider>
+          <RegionProbe />
+          <HeaderTitle />
+          <CombinedProbe />
+        </RegionProvider>
+      </MemoryRouter>
+    );
+    expect(probe()).toBe('vorarlberg national');
+    expect(headerTitle()).toBe('Dein Kalender');
+    // jsdom runs on localhost: the Austrian domain rule.
+    expect(screen.getByTestId('combined-probe').textContent).toBe('AT');
+  });
+
+  it('keeps the Vorarlberg calendar with only Vorarlberg active (dark launch)', () => {
+    renderAt('/');
+    expect(probe()).toBe('vorarlberg');
+    expect(headerTitle()).toBe('Dein Vorarlberger Kalender');
+  });
+
+  it('a remembered region still wins', () => {
+    mocks.regions = { regions: WITH_TIROL, loading: false };
+    window.localStorage.setItem(LAST_REGION_STORAGE_KEY, 'tirol');
+    renderAt('/');
+    expect(probe()).toBe('tirol');
+  });
+});
+
+describe('startViewRegions: countries of the domain', () => {
+  const regions = mergeRegions([
+    { id: 'bodensee', active: true },
+    { id: 'lauenburg', active: true },
+  ]);
+  const countries = (country: string) => [
+    ...new Set(
+      startViewRegions({ pathname: '/', loading: false, activeCount: 3, country, regions })!.map(
+        (r: { country: string }) => r.country
+      )
+    ),
+  ];
+
+  it('.de Germany, .ch Switzerland with Liechtenstein, .at Austria', () => {
+    expect(countries(countryForHost('deintribe.de', 'de-AT'))).toEqual(['DE']);
+    expect(countries(countryForHost('www.deintribe.ch', 'de-DE')).sort()).toEqual(['CH', 'LI']);
+    expect(countries(countryForHost('deintribe.at', 'de-DE'))).toEqual(['AT']);
+  });
+
+  it('includes regions that are not open yet (all events of the country)', () => {
+    const ids = startViewRegions({ pathname: '/', loading: false, activeCount: 3, regions })!.map(
+      (r: { id: string }) => r.id
+    );
+    expect(ids).toContain('vorarlberg');
+    expect(ids).toContain('steiermark');
+  });
+
+  it('only on / and only while nothing is chosen', () => {
+    const base = { loading: false, activeCount: 3, regions };
+    expect(startViewRegions({ ...base, pathname: '/verzeichnis' })).toBeNull();
+    expect(startViewRegions({ ...base, pathname: '/', hasPlaceSelection: true })).toBeNull();
+    expect(startViewRegions({ ...base, pathname: '/', lastRegion: 'bodensee' })).toBeNull();
+    expect(startViewRegions({ ...base, pathname: '/', activeCount: 1 })).toBeNull();
   });
 });
 

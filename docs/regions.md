@@ -145,6 +145,14 @@ migration marker · 6 (moved) · 7 Emails · 8 SEO and prerender · 9 ICS feed �
   (`WelcomeDialog.jsx`, `utils/welcomeDialog.js`, first visit on `/` only) takes the chooser's
   place there: it counts as "chooser seen" while it is pending and writes that flag when it closes
   (two or more active regions). With one active region its place only sets the Bezirk filter.
+  **Neutral start calendar (Trello zjQxOON1).** Plain `/` of a visitor who has chosen nothing yet
+  (no place, no remembered active region; e.g. behind the welcome pop-up or after closing it
+  without a place) shows every event of the domain's country (`countryForHost` in
+  `placeExamples.js`: `.de` Germany, `.ch` Switzerland + Liechtenstein, otherwise Austria), regions
+  not open yet included, under the neutral header and never Vorarlberg's (`startViewRegions` in
+  `regionRouting.js`; the provider sets `isNational` with those regions as `combinedRegions` and no
+  `combinedView`; the Bezirk / Landkreis chips list only districts with events). Only with two or
+  more active regions.
   Switching a region on or off therefore rebuilds Hosting at once
   (`onRegionWriteTriggerBuild`, no debounce); until that deploy is live (about 3 to 5 minutes) the
   old `/` still carries the old hint and a first-time visitor can see the flash.
