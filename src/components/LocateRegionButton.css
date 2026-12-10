@@ -63,3 +63,14 @@
   font-size: var(--text-90);
   color: var(--text-secondary);
 }
+
+/* Only the symbol, inside the place field (pop-up "Wo bist du?" on a phone). */
+.locate-region-button--icon {
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  color: var(--accent-primary-hover);
+}

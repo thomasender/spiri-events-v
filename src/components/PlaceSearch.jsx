@@ -15,6 +15,8 @@ import './PlaceSearch.css';
  * `onNeedIndex`: called when the person starts using the field (focus, typing, and as an
  * early hint on hover / touch), so the parent loads the place list only then.
  * `icon`: the symbol in the field (default the magnifier).
+ * `fieldAction`: an extra button at the right end of the field (the location button of the
+ * pop-up "Wo bist du?" on a phone).
  */
 export default function PlaceSearch({
   index,
@@ -25,6 +27,7 @@ export default function PlaceSearch({
   placeholder,
   emptyText = null,
   icon: Icon = Search,
+  fieldAction = null,
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -99,7 +102,7 @@ export default function PlaceSearch({
       <label className="place-search-label" htmlFor={`${id}-input`}>
         {label}
       </label>
-      <div className="place-search-field">
+      <div className={`place-search-field${fieldAction ? ' place-search-field--action' : ''}`}>
         <Icon size={18} className="place-search-icon" aria-hidden="true" />
         <input
           id={`${id}-input`}
@@ -143,6 +146,7 @@ export default function PlaceSearch({
             <X size={16} aria-hidden="true" />
           </button>
         )}
+        {fieldAction && <span className="place-search-action">{fieldAction}</span>}
       </div>
       <ul
         id={listId}

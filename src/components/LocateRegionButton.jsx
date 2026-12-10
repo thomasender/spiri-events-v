@@ -14,15 +14,18 @@ const MESSAGES = {
   noMatch: 'Wir konnten deinen Standort keinem Ort zuordnen. Bitte gib deinen Ort selbst ein.',
 };
 
+const LABEL = 'Meinen Standort verwenden';
+
 /**
- * "Meinen Standort verwenden" in "Wo bist du?" (ticket 567, reworked for place + radius).
- * Opt-in only: the browser is asked for the position only after the visitor read the
- * short explanation and confirmed. The position goes to `onLocate({ lat, lon })`, which
- * snaps it to the nearest place of the bundled list (nothing is sent anywhere) and resolves
- * `true` when it found one. Only that place is remembered, never the exact position. Every
- * failure only shows a hint; typing a place stays usable.
+ * State of "Meinen Standort verwenden" (ticket 567, reworked for place + radius), shared by
+ * the button and its explanation / status line when the two sit in different places (the
+ * icon in the place field of the pop-up on a phone). Opt-in only: the browser is asked for
+ * the position only after the visitor read the short explanation and confirmed. The position
+ * goes to `onLocate({ lat, lon })`, which snaps it to the nearest place of the bundled list
+ * (nothing is sent anywhere) and resolves `true` when it found one. Only that place is
+ * remembered, never the exact position. Every failure only shows a hint.
  */
-export default function LocateRegionButton({ onLocate, className = '' }) {
+export function useLocateRegion(onLocate) {
   // idle | confirm | locating | <message key>
   const [state, setState] = useState('idle');
   const confirmRef = useRef(null);
@@ -65,10 +68,61 @@ export default function LocateRegionButton({ onLocate, className = '' }) {
     );
   };
 
+  return { state, setState, locate, confirmRef };
+}
+
+/**
+ * The button itself. `iconOnly`: only the symbol (named for screen readers), for the place
+ * field of the pop-up "Wo bist du?" on a phone; it stays visible while the explanation shows.
+ */
+export function LocateTrigger({ controller, iconOnly = false }) {
+  const { state, setState } = controller;
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        className="locate-region-button locate-region-button--icon"
+        onClick={() => setState(state === 'confirm' ? 'idle' : 'confirm')}
+        disabled={state === 'locating'}
+        aria-label={LABEL}
+        aria-expanded={state === 'confirm'}
+        title={LABEL}
+      >
+        <LocateFixed size={20} aria-hidden="true" />
+      </button>
+    );
+  }
+  if (state === 'confirm') return null;
+  return (
+    <button
+      type="button"
+      className="locate-region-button"
+      onClick={() => setState('confirm')}
+      disabled={state === 'locating'}
+    >
+      <LocateFixed size={18} aria-hidden="true" /> {LABEL}
+    </button>
+  );
+}
+
+/**
+ * "Meinen Standort verwenden" with its explanation and status line, see useLocateRegion.
+ * `controller` (from useLocateRegion) when the parent shows the button elsewhere
+ * (`showTrigger` false); otherwise the component keeps its own state.
+ */
+export default function LocateRegionButton({
+  onLocate,
+  className = '',
+  controller = null,
+  showTrigger = true,
+}) {
+  const own = useLocateRegion(onLocate);
+  const c = controller ?? own;
+  const { state, setState, locate, confirmRef } = c;
   const message = MESSAGES[state];
   return (
     <div className={`locate-region ${className}`.trim()} data-testid="locate-region">
-      {state === 'confirm' ? (
+      {state === 'confirm' && (
         <div className="locate-region-consent" role="group" aria-labelledby="locate-region-info">
           <p id="locate-region-info" className="locate-region-info">
             Dein Browser fragt dich gleich, ob er deinen Standort mitteilen darf. Wir verwenden ihn
@@ -90,16 +144,8 @@ export default function LocateRegionButton({ onLocate, className = '' }) {
             </button>
           </div>
         </div>
-      ) : (
-        <button
-          type="button"
-          className="locate-region-button"
-          onClick={() => setState('confirm')}
-          disabled={state === 'locating'}
-        >
-          <LocateFixed size={18} aria-hidden="true" /> Meinen Standort verwenden
-        </button>
       )}
+      {showTrigger && <LocateTrigger controller={c} />}
       <p className="locate-region-status" role="status" aria-live="polite">
         {message ?? ''}
       </p>
