@@ -212,6 +212,7 @@ export default function CalendarPage() {
     radiusFilter,
     setPlaceSelection,
     setRegion,
+    forgetRegion,
   } = useRegion();
   const candleNews = useCandleRoomNews();
   // Load saved state exactly once per mount. Reading it inside the render body
@@ -636,6 +637,8 @@ export default function CalendarPage() {
   const showAllFromWelcome = () => {
     setSelectedCategories([]);
     setSelectedOrte([]);
+    // Not Vorarlberg (or any remembered region): the neutral country-wide calendar.
+    forgetRegion();
     closeWelcome();
   };
 
