@@ -6,25 +6,23 @@ import { isRegionSlug } from './regions.js';
 // users, in `users/{uid}.placeSelection` (see PlaceSelectionSync). Pure, free of Firebase/React.
 
 export const PLACE_SELECTION_KEY = 'tribe:placeSelection';
-export const RADIUS_OPTIONS = Object.freeze([5, 10, 15, 20, 25, 50]);
 export const DEFAULT_RADIUS_KM = 25;
+export const MIN_RADIUS_KM = 0;
 export const MAX_RADIUS_KM = 50;
-// firestore.rules still accepts 1..200 on purpose (old profile values, clients not yet reloaded).
+// firestore.rules accepts 0..200 on purpose (old profile values, clients not yet reloaded).
 
 const round3 = (x) => Math.round(x * 1000) / 1000;
 
 /**
- * A stored radius mapped onto an allowed step: the nearest one (the lower on a tie), anything
- * above the maximum becomes the maximum, anything invalid the default. So an old 100 km shows
- * as 50 km.
+ * A stored radius as a whole number of km between 0 and 50 (the slider of "Wo bist du?").
+ * 0 means "only this place". Anything above the maximum becomes the maximum (an old 100 km
+ * shows as 50 km), anything missing or invalid the default.
  */
-export function snapRadius(value) {
+export function clampRadius(value) {
+  if (value == null || value === '') return DEFAULT_RADIUS_KM;
   const radius = Number(value);
-  if (!Number.isFinite(radius) || radius < 1) return DEFAULT_RADIUS_KM;
-  if (radius >= MAX_RADIUS_KM) return MAX_RADIUS_KM;
-  return RADIUS_OPTIONS.reduce((best, km) =>
-    Math.abs(km - radius) < Math.abs(best - radius) ? km : best
-  );
+  if (!Number.isFinite(radius) || radius < MIN_RADIUS_KM) return DEFAULT_RADIUS_KM;
+  return Math.min(MAX_RADIUS_KM, Math.round(radius));
 }
 
 /**
@@ -44,7 +42,7 @@ export function normalizeSelection(raw) {
     label,
     lat: round3(lat),
     lon: round3(lon),
-    radiusKm: snapRadius(raw.radiusKm),
+    radiusKm: clampRadius(raw.radiusKm),
     regionId: isRegionSlug(raw.regionId) ? raw.regionId : null,
     source: raw.source === 'device' ? 'device' : 'search',
     updatedAt: Number.isFinite(updatedAt) && updatedAt > 0 ? Math.round(updatedAt) : 0,
@@ -167,7 +165,15 @@ export function regionPlaceSelection(entry, previous = null) {
   });
 }
 
-/** "Bregenz · 25 km": the short label for buttons. */
+/** "Bregenz · 25 km": the short label for buttons; "nur Bregenz" for a radius of 0. */
 export function selectionLabel(selection) {
-  return selection ? `${selection.label} · ${selection.radiusKm} km` : '';
+  if (!selection) return '';
+  return selection.radiusKm === 0
+    ? `nur ${selection.label}`
+    : `${selection.label} · ${selection.radiusKm} km`;
+}
+
+/** "Bregenz + 25 km": the hint next to the event count; "nur Bregenz" for a radius of 0. */
+export function placeRadiusHint(label, km) {
+  return km === 0 ? `nur ${label}` : `${label} + ${km} km`;
 }

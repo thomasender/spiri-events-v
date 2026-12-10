@@ -63,8 +63,3 @@
   font-size: var(--text-90);
   color: var(--text-secondary);
 }
-
-/* Region pop-up: left-aligned like the chip groups below it. */
-.locate-region--start {
-  align-items: flex-start;
-}

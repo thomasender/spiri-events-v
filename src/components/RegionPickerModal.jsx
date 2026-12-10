@@ -12,7 +12,7 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
 
 /**
  * Pop-up to change "Wo bist du?": place (typed or shared location) and radius, see
- * PlacePicker. The region follows from the place; a region that is not open yet leads to
+ * PlacePicker, here with the OpenStreetMap map (`withMap`, only in this pop-up). The region follows from the place; a region that is not open yet leads to
  * its coming-soon page. Closes with the X, Escape or a click next to it. Used by the header
  * switcher, the burger menu, the profile and the footer.
  */
@@ -88,7 +88,7 @@ export default function RegionPickerModal({ open, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="region-picker-title"
-        className="region-picker"
+        className="region-picker region-picker--map"
         data-testid="region-picker"
       >
         <header className="region-picker-header">
@@ -106,7 +106,7 @@ export default function RegionPickerModal({ open, onClose }) {
         </header>
 
         <div className="region-picker-body">
-          <PlacePicker onApply={apply} />
+          <PlacePicker onApply={apply} withMap />
         </div>
       </section>
     </div>,

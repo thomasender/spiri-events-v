@@ -128,10 +128,23 @@ migration marker · 6 (moved) · 7 Emails · 8 SEO and prerender · 9 ICS feed �
   region pages in the prerender, byte-identical Vorarlberg ICS feed. Every new
   region-aware feature must keep that property (golden/byte-identical tests exist
   for prerender, mails and ICS).
-- **"Wo bist du?" (place + radius, replaces the region map).** Visitors never see a map
-  or a list of regions. They give a place (a city, village or region, typed with
-  suggestions, or "Meinen Standort verwenden") and a radius (5 / 10 / 15 / 20 / 25 / 50 km, default
-  25; a stored value that is not a step, e.g. an old 100, snaps to the nearest step, here 50), then press "Übernehmen". Components: `PlacePicker.jsx` (the two steps), `PlaceSearch.jsx`
+- **"Wo bist du?" (place + radius, replaces the region map).** Visitors never see a region
+  map or a list of regions. They give a place (a city, village or region, typed with
+  suggestions, or "Meinen Standort verwenden" right of the field) and a radius (slider 0 to 50 km,
+  whole km, default 25; `clampRadius` in `placeSelection.js` caps a stored value above 50, e.g. an
+  old 100, at 50; 0 km = "nur <Ort>": only events at the place itself plus online events,
+  `SAME_PLACE_KM` in `placeSearch.js`), then press "Übernehmen". Button and event count say
+  "nur Bregenz" instead of "Bregenz · 0 km" (`selectionLabel`, `placeRadiusHint`).
+  **Map, only in the pop-up "Wo bist du?"** (`RegionPickerModal`, PlacePicker `withMap`; Trello
+  6b1927e2): an OpenStreetMap map (`PlaceMap.jsx`, Leaflet without a React wrapper, its own lazy
+  chunk via `PlaceMapLazy.jsx`, loaded when the pop-up opens; tiles from
+  `https://tile.openstreetmap.org`, in the CSP `img-src`, attribution "© OpenStreetMap-Mitwirkende"
+  on the map, Datenschutz section 17). A tap chooses the nearest place of the bundled list
+  (`nearestPlace`, 30 km, saved as source `search`); "Übernehmen" is still needed. A circle shows
+  the radius; its handle on the edge and two fingers change it (Leaflet's two-finger zoom is off,
+  zoom with +/-, the map fits the circle after each change); slider, handle and fingers share one
+  state. Pure maths in `src/utils/mapRadius.js`. The first-visit chooser and the welcome pop-up have
+  no map. Components: `PlacePicker.jsx` (the two steps), `PlaceSearch.jsx`
   (WAI-ARIA combobox, search as you type), `LocateRegionButton.jsx` (opt-in location, callback
   `onLocate`), shown by `RegionChooser.jsx` (required blocking pop-up "Wo suchst du?" over the calendar (dimmed backdrop, page behind inert and not scrollable, so not even the header is usable) on `/` and
   `/verzeichnis` when nothing is remembered, and `/regionen` opened on purpose with a

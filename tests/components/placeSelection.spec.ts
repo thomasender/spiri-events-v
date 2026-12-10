@@ -4,11 +4,12 @@ import { STATIC_REGIONS } from '../../src/utils/regions';
 import {
   DEFAULT_RADIUS_KM,
   MAX_RADIUS_KM,
-  RADIUS_OPTIONS,
   PLACE_SELECTION_KEY,
   activeRadiusFilter,
+  clampRadius,
   inviteHomeRegionId,
   invitePageRegionId,
+  placeRadiusHint,
   regionPlaceSelection,
   normalizeSelection,
   readPlaceSelection,
@@ -55,29 +56,28 @@ describe('normalizeSelection', () => {
     expect(normalizeSelection({ ...bregenz, regionId: 'narnia' })!.regionId).toBeNull();
   });
 
-  it('offers the steps 5 / 10 / 15 / 20 / 25 / 50 km, the default among them', () => {
-    expect([...RADIUS_OPTIONS]).toEqual([5, 10, 15, 20, 25, 50]);
-    expect(RADIUS_OPTIONS).toContain(DEFAULT_RADIUS_KM);
+  it('uses a slider range of 0 to 50 km with 25 km as the default', () => {
     expect(DEFAULT_RADIUS_KM).toBe(25);
     expect(MAX_RADIUS_KM).toBe(50);
   });
 
   it.each([
+    [0, 0],
+    [37, 37],
     [100, 50],
-    [500, 50],
     [5000, 50],
-    [30, 25],
-    [12, 10],
-    [7, 5],
-    [5, 5],
     [50, 50],
-    [17.5, 15],
+    [5, 5],
+    [17.4, 17],
+    [17.5, 18],
+    ['12', 12],
     ['x', 25],
-    [0, 25],
     [-3, 25],
     [null, 25],
     [undefined, 25],
-  ])('rounds a stored radius %s to the allowed step %s', (stored, expected) => {
+    ['', 25],
+  ])('clamps a stored radius %s to %s km', (stored, expected) => {
+    expect(clampRadius(stored)).toBe(expected);
     expect(normalizeSelection({ ...bregenz, radiusKm: stored })!.radiusKm).toBe(expected);
   });
 
@@ -211,6 +211,12 @@ describe('selectionLabel', () => {
   it('names place and radius', () => {
     expect(selectionLabel(normalizeSelection(bregenz))).toBe('Bregenz · 50 km');
     expect(selectionLabel(null)).toBe('');
+  });
+
+  it('says "nur <Ort>" for a radius of 0 km', () => {
+    expect(selectionLabel(normalizeSelection({ ...bregenz, radiusKm: 0 }))).toBe('nur Bregenz');
+    expect(placeRadiusHint('Bregenz', 0)).toBe('nur Bregenz');
+    expect(placeRadiusHint('Bregenz', 25)).toBe('Bregenz + 25 km');
   });
 });
 

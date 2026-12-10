@@ -129,6 +129,25 @@ describe('buildPublicEventQueryPlan', () => {
     ).toBe('all');
   });
 
+  it('a radius adds the latitude band, also for 0 km ("only this place")', () => {
+    const plan = (km: number) =>
+      buildPublicEventQueryPlan({
+        markerComplete: true,
+        isNational: true,
+        activeRegionIds: ['vorarlberg', 'tirol'],
+        radius: { lat: 47.5, km },
+      })?.queries.find((q) => q.key === 'nearby')?.constraints;
+    expect(plan(25)).toEqual([
+      ['status', '==', 'approved'],
+      ['lat', '>=', 47.27],
+      ['lat', '<=', 47.73],
+    ]);
+    const zero = plan(0)!;
+    expect(zero[1][2]).toBeLessThan(47.5);
+    expect(zero[2][2]).toBeGreaterThan(47.5);
+    expect(plan(-1)).toBeUndefined();
+  });
+
   it('an unknown region id falls back to the full query', () => {
     expect(buildPublicEventQueryPlan({ markerComplete: true, regionId: 'mars' })).toEqual(
       FULL_EVENTS

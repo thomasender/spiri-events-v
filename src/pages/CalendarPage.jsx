@@ -61,6 +61,7 @@ import {
 } from 'lucide-react';
 import { useRegionTexts } from '../hooks/useRegionTexts';
 import { writeRegionChooserSeen } from '../utils/regionRouting';
+import { placeRadiusHint } from '../utils/placeSelection';
 import {
   shouldShowWelcome,
   welcomeHostname,
@@ -280,9 +281,10 @@ export default function CalendarPage() {
   // whole region and ignores the radius. Dark launch / combined view: "Alle" as before.
   const allOrteLabel =
     activeRegionList.length >= 2 && !isNational && region?.name ? region.name : 'Alle';
-  // "(Dornbirn + 25 km)" next to the event count while the radius decides what is shown.
+  // "(Dornbirn + 25 km)" next to the event count while the radius decides what is shown
+  // ("(nur Dornbirn)" for 0 km).
   const placeHint =
-    radiusApplies && placeSelection ? `${placeSelection.label} + ${radiusFilter.km} km` : null;
+    radiusApplies && placeSelection ? placeRadiusHint(placeSelection.label, radiusFilter.km) : null;
   // The neutral start calendar of a whole country (combined regions without a view, zjQxOON1)
   // offers only the districts that have events, not all 400 Landkreise.
   const ortChips = useMemo(() => {

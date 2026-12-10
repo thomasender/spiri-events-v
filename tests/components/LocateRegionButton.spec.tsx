@@ -157,7 +157,7 @@ describe('in the region chooser (real place list and border shapes)', () => {
     await screen.findByTestId('place-picker-chosen');
   };
   const apply = () => {
-    fireEvent.click(screen.getByLabelText('10 km'));
+    fireEvent.change(screen.getByRole('slider', { name: 'Umkreis' }), { target: { value: '10' } });
     fireEvent.click(screen.getByTestId('place-picker-apply'));
   };
   const storedSelection = () => JSON.parse(window.localStorage.getItem(PLACE_SELECTION_KEY)!);

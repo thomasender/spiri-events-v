@@ -134,7 +134,7 @@ Nach der Freigabe sind die Angaben zum Event, einschließlich Veranstalter-Name 
       },
       {
         heading: '4. Keine Weitergabe an Dritte',
-        text: `Wir geben Ihre personenbezogenen Daten nicht an Dritte weiter (Ausnahmen: das freiwillige Teilen Ihrer Events an anderen Orten, derzeit auf unserem Instagram-Kanal, mit Ihrer Einwilligung, siehe Abschnitt 12, sowie die Nutzungsstatistik mit Google Analytics, die nur mit Ihrer Einwilligung erfolgt, siehe Abschnitt 7, sowie die Zahlung von Mitgliedsbeiträgen über Mollie, siehe Abschnitt 20). Ihre Daten werden nicht verkauft, vermietet oder in sonstiger Weise an externe Unternehmen oder Organisationen übermittelt.
+        text: `Wir geben Ihre personenbezogenen Daten nicht an Dritte weiter (Ausnahmen: das freiwillige Teilen Ihrer Events an anderen Orten, derzeit auf unserem Instagram-Kanal, mit Ihrer Einwilligung, siehe Abschnitt 12, sowie die Nutzungsstatistik mit Google Analytics, die nur mit Ihrer Einwilligung erfolgt, siehe Abschnitt 7, sowie die Zahlung von Mitgliedsbeiträgen über Mollie, siehe Abschnitt 20, sowie das Laden der Kartenbilder von OpenStreetMap im Fenster „Wo bist du?“, siehe Abschnitt 17). Ihre Daten werden nicht verkauft, vermietet oder in sonstiger Weise an externe Unternehmen oder Organisationen übermittelt.
 
 Firebase (Google) fungiert als Auftragsverarbeiter und erhält Ihre Daten nur insoweit, als dies für die Bereitstellung der Authentifizierungs-, Datenbank- und Hosting-Dienste erforderlich ist.
 
@@ -142,7 +142,9 @@ Firebase (Google) fungiert als Auftragsverarbeiter und erhält Ihre Daten nur in
 
 *E-Mail-Versand (Mailgun):* Unsere automatischen E-Mails (z.B. zum Status Ihrer Events, zum Zurücksetzen des Passworts und Benachrichtigungen über neue Nachrichten, siehe Abschnitte 14 und 15) versenden wir über den Dienst Mailgun der Mailgun Technologies, Inc. (USA). Wir nutzen die EU-Region von Mailgun. Mailgun erhält dafür Ihre E-Mail-Adresse und den Inhalt der jeweiligen E-Mail und speichert Versandprotokolle (Empfängeradresse, Betreff, Zeitpunkt, Zustellstatus) für begrenzte Zeit, um die Zustellung nachvollziehen zu können. Mailgun ist als Auftragsverarbeiter auf Grundlage eines Auftragsverarbeitungsvertrags gemäß Art. 28 DSGVO tätig und verarbeitet die Daten nur nach unserer Weisung. Soweit dabei Daten in die USA übermittelt werden können, erfolgt dies auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.
 
-Wenn Sie den Kalender in einer Kalender-App oder bei einem Kalenderdienst (z.B. Google Kalender) abonnieren, ruft dieser Dienst die öffentlichen Event-Daten auf Ihre Veranlassung bei uns ab (siehe Abschnitt 13).`,
+Wenn Sie den Kalender in einer Kalender-App oder bei einem Kalenderdienst (z.B. Google Kalender) abonnieren, ruft dieser Dienst die öffentlichen Event-Daten auf Ihre Veranlassung bei uns ab (siehe Abschnitt 13).
+
+*Karte (OpenStreetMap):* Wenn Sie das Fenster „Wo bist du?“ öffnen, lädt Ihr Browser die Kartenbilder direkt von der OpenStreetMap Foundation (Vereinigtes Königreich). Dabei erhält diese Ihre IP-Adresse und technische Angaben Ihres Browsers. Näheres in Abschnitt 17.`,
       },
       {
         heading: '5. Speicherdauer',
@@ -440,6 +442,7 @@ Weitere Kooperationspartner (zum Beispiel Veranstaltungskalender, Tourismusorgan
 - Gespeichert wird nur die Auswahl selbst: der Name des Ortes, dessen ungefähre Lage (auf den Ort gerundet), der Umkreis und die zugehörige Region. Ohne Konto bleibt das in Ihrem Browser (lokaler Speicher). Mit Konto wird die Auswahl zusätzlich in Ihrem Profil gespeichert, damit sie auf allen Ihren Geräten gilt. Sie können sie jederzeit im Menü oder in Ihrem Profil ändern; beim Löschen Ihres Kontos wird sie mit gelöscht
 - Rechtsgrundlage ist unser berechtigtes Interesse, Ihnen passende Veranstaltungen anzuzeigen (Art. 6 Abs. 1 lit. f DSGVO), für den geteilten Standort Ihre Einwilligung im Browser (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit in den Einstellungen Ihres Browsers widerrufen können
 - Ihr Browser bzw. Ihr Gerät ermittelt den Standort selbst und nutzt dafür je nach Gerät die Ortungsdienste des Herstellers (z.B. Google oder Apple); dafür gelten deren Datenschutzbestimmungen
+- *Karte:* Im Fenster „Wo bist du?“ (Klick auf den Ort in der Kopf- oder Fußzeile) zeigen wir eine Karte. Sobald sich das Fenster öffnet, lädt Ihr Browser die Kartenbilder („Kacheln“) direkt von den Servern der OpenStreetMap Foundation (Vereinigtes Königreich). Dabei erhält die OpenStreetMap Foundation, wie bei jedem Abruf einer Website, Ihre IP-Adresse, die Angaben Ihres Browsers (User-Agent), die Adresse unserer Website (Referrer) und welche Kartenausschnitte geladen werden. Wo Sie auf die Karte tippen, wird nicht an die OpenStreetMap Foundation gesendet: Das Antippen wählt in Ihrem Browser den nächstgelegenen Ort der eingebauten Ortsliste. Rechtsgrundlage ist unser berechtigtes Interesse, die Ortswahl mit einer Karte zu erleichtern (Art. 6 Abs. 1 lit. f DSGVO). Für das Vereinigte Königreich besteht ein Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO). Weitere Informationen: [Datenschutzrichtlinie der OpenStreetMap Foundation](https://osmfoundation.org/wiki/Privacy_Policy)
 - Die Ortsliste und die Grenzen liegen in der App selbst. Die Kartendaten wurden vereinfacht und damit verändert. Quellen: Orte und Postleitzahlen: [GeoNames](https://www.geonames.org), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); Österreich © BEV – Bundesamt für Eich- und Vermessungswesen, laut Angabe von geoBoundaries unter der Lizenz [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/); Schweiz © swisstopo (swissBOUNDARIES3D, [Nutzungsbedingungen](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)); Liechtenstein: Natural Earth (gemeinfrei)`,
       },
       {
@@ -682,7 +685,7 @@ Du kannst dich bei der Aufsichtsbehörde beschweren: Österreichische Datenschut
     title: 'Impressum',
     description:
       'Impressum und Anbieterkennzeichnung von tribe Vorarlberg – Verein zur Förderung einer ganzheitlichen Lebensweise.',
-    lastUpdated: 'September 2026',
+    lastUpdated: 'Dezember 2026',
     sections: [
       {
         heading: 'Verein',
@@ -724,7 +727,7 @@ E-Mail: [admin@thetribe.at](mailto:admin@thetribe.at)`;
       },
       {
         heading: 'Kartendaten / Quellen',
-        text: `Die Ortsliste für die Ortswahl stammt von [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Die Grenzen für die Regionswahl wurden vereinfacht und damit verändert. Österreich: © BEV – Bundesamt für Eich- und Vermessungswesen, laut Angabe von geoBoundaries unter der Lizenz [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Schweiz: © swisstopo ([Nutzungsbedingungen](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)). Liechtenstein: Natural Earth (gemeinfrei).`,
+        text: `Die Ortsliste für die Ortswahl stammt von [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Die Grenzen für die Regionswahl wurden vereinfacht und damit verändert. Österreich: © BEV – Bundesamt für Eich- und Vermessungswesen, laut Angabe von geoBoundaries unter der Lizenz [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Schweiz: © swisstopo ([Nutzungsbedingungen](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)). Liechtenstein: Natural Earth (gemeinfrei). Karte im Fenster „Wo bist du?“: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/).`,
       },
       {
         heading: 'Streitschlichtung',

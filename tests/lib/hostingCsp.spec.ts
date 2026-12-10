@@ -38,6 +38,11 @@ describe('Content-Security-Policy', () => {
     expect(directive('script-src')).toContain("'self'");
   });
 
+  it('loads the map tiles of "Wo bist du?" from OpenStreetMap (images only)', () => {
+    expect(directive('img-src')).toContain('https://tile.openstreetmap.org');
+    expect(directive('connect-src')).not.toContain('https://tile.openstreetmap.org');
+  });
+
   it('does not open script-src to everything', () => {
     const scripts = directive('script-src');
     expect(scripts).not.toContain('*');

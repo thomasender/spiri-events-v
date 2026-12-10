@@ -163,11 +163,12 @@ const pickWithFocus = async (scope: HTMLElement) => {
   await searchAndPick(scope, 'innsbruck', 'Innsbruck');
   return input;
 };
+const slider = (scope: HTMLElement) => within(scope).getByRole('slider', { name: 'Umkreis' });
+const setRadius = (scope: HTMLElement, km: number) =>
+  fireEvent.change(slider(scope), { target: { value: String(km) } });
 // The first-visit chooser only shows the apply button once a radius is picked.
 const apply = (scope: HTMLElement) => {
-  if (!within(scope).queryByTestId('place-picker-apply')) {
-    fireEvent.click(within(scope).getByLabelText('10 km'));
-  }
+  if (!within(scope).queryByTestId('place-picker-apply')) setRadius(scope, 10);
   fireEvent.click(within(scope).getByTestId('place-picker-apply'));
 };
 
@@ -177,7 +178,7 @@ describe('RegionSwitcher with two active regions', () => {
     window.localStorage.setItem(REGION_CHOOSER_SEEN_KEY, '1');
   });
 
-  it('opens a pop-up with search, location button and radius, but no map and no region chips', () => {
+  it('opens a pop-up with search, location button next to it, radius slider and map, no region chips', () => {
     renderAt('/');
     // Nothing chosen yet: `/` is the neutral start calendar, not Vorarlberg (zjQxOON1).
     const trigger = screen.getByRole('button', {
@@ -190,10 +191,17 @@ describe('RegionSwitcher with two active regions', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveFocus();
-    expect(within(dialog).getByRole('button', { name: /Meinen Standort verwenden/ })).toBeTruthy();
-    expect(within(dialog).getByRole('combobox')).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(6);
-    expect(within(dialog).queryByRole('button', { name: /Karte/ })).toBeNull();
+    const locate = within(dialog).getByRole('button', { name: /Meinen Standort verwenden/ });
+    const field = within(dialog).getByRole('combobox');
+    // Location button in the row of the place field.
+    expect(locate.closest('.place-picker-place-row')).toBe(
+      field.closest('.place-picker-place-row')
+    );
+    expect(locate.closest('.place-picker-place-row')).not.toBeNull();
+    expect(within(dialog).queryAllByRole('radio')).toHaveLength(0);
+    expect(slider(dialog)).toHaveAttribute('max', '50');
+    // The OpenStreetMap map is only in this pop-up (stand-in in jsdom).
+    expect(within(dialog).getByTestId('place-map')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Tirol' })).toBeNull();
   });
 
@@ -227,12 +235,9 @@ describe('RegionSwitcher with two active regions', () => {
     renderAt('/');
     const dialog = openPicker();
     expect(within(dialog).getByTestId('place-picker-apply')).toBeDisabled();
-    expect(
-      within(dialog)
-        .getAllByRole('radio')
-        .map((r) => (r as HTMLInputElement).value)
-    ).toEqual(['5', '10', '15', '20', '25', '50']);
-    expect(within(dialog).getByRole('radio', { name: '25 km' })).toBeChecked();
+    expect(slider(dialog)).toHaveValue('25');
+    expect(slider(dialog)).toHaveAttribute('min', '0');
+    expect(slider(dialog)).toHaveAttribute('step', '1');
     await searchAndPick(dialog, 'bregenz', 'Bregenz');
     expect(within(dialog).getByTestId('place-picker-chosen')).toHaveTextContent('Bregenz');
     expect(within(dialog).getByTestId('place-picker-chosen')).toHaveTextContent('Vorarlberg');
@@ -243,7 +248,7 @@ describe('RegionSwitcher with two active regions', () => {
     renderAt('/vorarlberg/verzeichnis');
     const dialog = openPicker();
     await searchAndPick(dialog, 'innsbruck', 'Innsbruck');
-    fireEvent.click(within(dialog).getByRole('radio', { name: '50 km' }));
+    setRadius(dialog, 50);
     apply(dialog);
     expect(where()).toBe('/tirol/verzeichnis');
     expect(window.localStorage.getItem(LAST_REGION_STORAGE_KEY)).toBe('tirol');
@@ -477,8 +482,20 @@ describe('the remembered place', () => {
     renderAt('/');
     expect(screen.getByRole('button', { name: /aktuell Innsbruck · 50 km/ })).toBeInTheDocument();
     const dialog = openPicker();
-    expect(within(dialog).getByRole('radio', { name: '50 km' })).toBeChecked();
-    expect(within(dialog).queryByRole('radio', { name: '100 km' })).toBeNull();
+    expect(slider(dialog)).toHaveValue('50');
+  });
+
+  it('0 km means "nur <Ort>": stored as 0, named so on the button', async () => {
+    renderAt('/');
+    const dialog = openPicker();
+    await searchAndPick(dialog, 'innsbruck', 'Innsbruck');
+    setRadius(dialog, 0);
+    expect(within(dialog).getByTestId('place-picker-radius-value')).toHaveTextContent(
+      'nur Innsbruck'
+    );
+    apply(dialog);
+    expect(stored()).toMatchObject({ label: 'Innsbruck', radiusKm: 0 });
+    expect(screen.getByRole('button', { name: /aktuell nur Innsbruck/ })).toBeInTheDocument();
   });
 
   it('in a region not open yet is still named back on the profile page', async () => {

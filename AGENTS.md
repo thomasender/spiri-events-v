@@ -154,7 +154,8 @@ byte-identical prerender and Vorarlberg ICS feed). A missing `regionId` /
 `directoryRegionIds` always means `vorarlberg`. Roles: Super-Admin and
 Regions-Moderator:in. Regions are switched on only in Verwaltung -> "Regionen",
 never by hand-editing `regions/{id}.active`. Visitors never see a region map: they give a
-place (typed or shared location) and a radius, the calendar shows everything within it and the
+place (typed, shared location, or a tap on the OpenStreetMap map that exists only in the pop-up
+"Wo bist du?") and a radius (0 to 50 km), the calendar shows everything within it and the
 region (title, texts) follows the place; the Landkreis -> region mapping stays in the backend. There is no admin tool to create regions or move districts, and `regions/{id}` docs carry only switches and texts (`docs/regions.md` 2a). Everything else (data model,
 queries and migration marker, emails, SEO, ICS, analytics, fixtures, how to add a
 region) is in `docs/regions.md`.
