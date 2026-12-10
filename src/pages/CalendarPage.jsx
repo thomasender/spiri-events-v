@@ -27,7 +27,8 @@ import { copyToClipboard } from '../utils/copyToClipboard';
 import { getCalendarCategories } from '../utils/calendarCategories';
 import { compareEventsByDateTime } from '../utils/eventSort';
 import { isOccurrencePast } from '../utils/pastEvents';
-import { computeFacetCounts, sortCategoriesByCount } from '../utils/filterFacetCounts';
+import { computeFacetCounts } from '../utils/filterFacetCounts';
+import { orderCategoriesWeekly } from '../utils/weeklyCategoryOrder';
 import { resolveEventColor } from '../utils/categoryColors';
 import {
   monthKeyToDate,
@@ -295,10 +296,17 @@ export default function CalendarPage() {
       return next.length === prev.length ? prev : next;
     });
   }, [regionBezirke]);
-  // Only offer categories that currently have events (see calendarCategories.js).
+  // Only offer categories that currently have events (see calendarCategories.js), most events
+  // first in an order that is updated once a week (weeklyCategoryOrder.js, Trello 3zDnQaN2).
+  const orderScope = combinedView?.slug || regionId || 'default';
   const categories = useMemo(
-    () => getCalendarCategories(registryCategories, events, selectedCategories),
-    [registryCategories, events, selectedCategories]
+    () =>
+      orderCategoriesWeekly(
+        getCalendarCategories(registryCategories, events, selectedCategories),
+        regionalEvents,
+        { scope: orderScope, ready: !loading }
+      ),
+    [registryCategories, events, selectedCategories, regionalEvents, orderScope, loading]
   );
 
   const [activeHeroPair, setActiveHeroPair] = useState(0);
@@ -759,7 +767,7 @@ export default function CalendarPage() {
               </div>
             </div>
             <div className="filter-options" data-testid="filter-options-category">
-              {sortCategoriesByCount(categories, facetCounts.category)
+              {categories
                 .filter(
                   (category) =>
                     // Hide chips with 0 events for the current month/filters, but never
