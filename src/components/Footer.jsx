@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { usePwaInstall, isIOSDevice } from '../hooks/usePwaInstall';
 import { PWA_OPEN_REQUEST_EVENT } from './PwaInstallPrompt';
 import { requestConsentBanner } from '../lib/analyticsConsent';
@@ -7,7 +6,6 @@ import { COPYRIGHT_NOTICE } from '../config/brand';
 import { useAboutPath } from '../hooks/useRegion';
 import DonateLink from './DonateLink';
 import { RegionPickButton } from './RegionSwitcher';
-import { isWelcomeHost, welcomeHostname } from '../utils/welcomeDialog';
 import './Footer.css';
 
 export default function Footer() {
@@ -18,13 +16,6 @@ export default function Footer() {
   // `regionId` alone would fall back to the default. Unchanged `/ueber-uns` while
   // Vorarlberg is the only active region; combined views use it too.
   const aboutPath = useAboutPath();
-  const navigate = useNavigate();
-  // "Interessen ändern" opens the welcome pop-up again: deintribe only, and only once the page
-  // runs in the browser (the prerendered HTML stays as it is).
-  const [welcomeHost, setWelcomeHost] = useState(false);
-  useEffect(() => {
-    setWelcomeHost(isWelcomeHost(welcomeHostname()));
-  }, []);
 
   // The link is removed from the DOM (not just visually hidden) on desktop
   // and on standalone runs. On desktop, Chrome shows its own install UI and
@@ -61,17 +52,6 @@ export default function Footer() {
             {/* Everyone, whatever the role (visitors also have it in the header). */}
             <RegionPickButton className="region-pick-button--footer" testId="footer-region-pick" />
             <Link to="/faq">FAQ</Link>
-            {welcomeHost && (
-              <button
-                type="button"
-                className="footer-cookie-link"
-                onClick={() => navigate('/', { state: { openWelcome: true } })}
-                aria-haspopup="dialog"
-                data-testid="footer-welcome-link"
-              >
-                Interessen ändern
-              </button>
-            )}
           </div>
           <span className="footer-divider" aria-hidden="true" />
           {showInstallLink && (

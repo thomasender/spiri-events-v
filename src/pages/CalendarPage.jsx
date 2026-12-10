@@ -62,7 +62,6 @@ import {
 import { useRegionTexts } from '../hooks/useRegionTexts';
 import { writeRegionChooserSeen } from '../utils/regionRouting';
 import {
-  isWelcomeHost,
   shouldShowWelcome,
   welcomeHostname,
   welcomePlaceFilter,
@@ -601,8 +600,7 @@ export default function CalendarPage() {
   const categoryColorByName = colorByName;
 
   // Welcome pop-up (deintribe only, first visit on `/`, see utils/welcomeDialog.js). Opened
-  // in the browser once the events are there, never in the prerendered page. The footer's
-  // "Interessen ändern" opens it again (router state `openWelcome`).
+  // in the browser once the events are there, never in the prerendered page.
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const welcomeChecked = useRef(false);
   useEffect(() => {
@@ -610,12 +608,6 @@ export default function CalendarPage() {
     welcomeChecked.current = true;
     if (shouldShowWelcome(welcomeHostname(), location.pathname)) setWelcomeOpen(true);
   }, [loading, location.pathname]);
-  const reopenWelcome = Boolean(location.state?.openWelcome);
-  useEffect(() => {
-    if (!reopenWelcome || !isWelcomeHost(welcomeHostname())) return;
-    setWelcomeOpen(true);
-    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, [reopenWelcome, navigate, location.pathname, location.search]);
 
   useEffect(() => {
     setWelcomeDialogOpen(welcomeOpen);
