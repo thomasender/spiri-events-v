@@ -159,6 +159,9 @@ describe('StoryCardPreview', () => {
     render(<StoryCardPreview storyId="s1" load={load} />);
     fireEvent.click(await screen.findByTestId('story-card-share'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('deintribe.at') })
+    );
     delete (navigator as { share?: unknown }).share;
     delete (navigator as { canShare?: unknown }).canShare;
   });

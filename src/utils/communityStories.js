@@ -211,6 +211,10 @@ export function rememberStoryInviteDismissed(now = Date.now(), storage = default
 /** File name of the downloaded card. */
 export const STORY_CARD_FILE_NAME = 'tribe-verbindet.jpg';
 
+/** Link on every shared card; WhatsApp status / Instagram story need it as text. */
+export const STORY_SHARE_URL = 'https://www.deintribe.at';
+export const STORY_SHARE_TEXT = `Tribe verbindet. Mehr dazu auf ${STORY_SHARE_URL}`;
+
 /** True when the browser can share this file through the system sheet (mostly phones). */
 export function canShareFile(nav, file) {
   if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;

@@ -38,10 +38,34 @@ export const CARD_QUOTE_MAX = 280;
 /** At most this many answers fit on the card. */
 export const CARD_MAX_ANSWERS = 4;
 
+/** Role labels without gendering; the feminine form only when `gender` is "female". */
 const ROLE_LABELS: Record<string, string> = {
-  organizer: 'Veranstalter:in',
-  participant: 'Teilnehmer:in',
+  organizer: 'Veranstalter',
+  participant: 'Teilnehmer',
 };
+const ROLE_LABELS_FEMALE: Record<string, string> = {
+  organizer: 'Veranstalterin',
+  participant: 'Teilnehmerin',
+};
+
+/** Short headline words (max 2-3 words) per answer key; the card headline follows the bubbles. */
+const ANSWER_HEADLINES: Readonly<Record<string, string>> = {
+  bookings: 'Buchungen',
+  visibility: 'Sichtbarkeit',
+  newParticipants: 'Neue Gäste',
+  cooperations: 'Kooperationen',
+  network: 'Netzwerk',
+  filledEvent: 'Volles Haus',
+  metPeople: 'Begegnung',
+  likeMinded: 'Gleichgesinnte',
+  community: 'Gemeinschaft',
+  inspiringEvents: 'Inspiration',
+  newMethods: 'Neue Methoden',
+  newImpulses: 'Neue Impulse',
+};
+
+/** Personal texts shorter than this get the chosen statements as a flowing sentence too. */
+export const CARD_SHORT_TEXT_MAX = 150;
 
 export interface StoryDoc {
   uid?: unknown;
@@ -53,6 +77,7 @@ export interface StoryDoc {
   photoURL?: unknown;
   regionId?: unknown;
   cardPath?: unknown;
+  gender?: unknown;
 }
 
 export interface TribeCardModel {
@@ -64,6 +89,8 @@ export interface TribeCardModel {
   quote: string | null;
   /** Answer texts shown when there is no quote. */
   answers: string[];
+  /** The chosen statements as one sentence, only with a short (or no) personal text. */
+  summary: string | null;
   /** "Dein Tribe" or, with two or more active regions, "Dein Tribe <Region>". */
   brand: string;
   siteDomain: string;
@@ -79,6 +106,36 @@ export function truncateForCard(text: string, max: number = CARD_QUOTE_MAX): str
   const lastSpace = cut.lastIndexOf(' ');
   const base = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut;
   return `${base.replace(/[\s,.;:!?–-]+$/, '')}…`;
+}
+
+/** "Ich habe A erhalten, B gewonnen und C erreicht." from the statements; null for none. */
+export function joinAnswersToSentence(labels: string[]): string | null {
+  if (labels.length === 0) return null;
+  const parts = labels.map((l) => l.replace(/\.$/, ''));
+  const HABE = 'Ich habe ';
+  const joined = parts.map((part, i) => {
+    if (i === 0) return part;
+    // "Ich habe" is said once; a different verb (Ich konnte ...) starts a new clause.
+    if (part.startsWith(HABE) && parts[i - 1].startsWith(HABE)) return part.slice(HABE.length);
+    return `ich${part.slice(3)}`;
+  });
+  const text =
+    joined.length === 1 ? joined[0] : `${joined.slice(0, -1).join(', ')} und ${joined.at(-1)}`;
+  return `${text}.`;
+}
+
+/** Headline of the card: oriented on the chosen bubbles, 2-3 words; default "Tribe verbindet." */
+export function cardHeadline(role: unknown, answers: unknown): string {
+  const catalogue = typeof role === 'string' ? STORY_ANSWERS[role] : undefined;
+  if (!catalogue || !Array.isArray(answers)) return CARD_TITLE;
+  const words = catalogue
+    .filter((a) => answers.includes(a.key))
+    .map((a) => ANSWER_HEADLINES[a.key])
+    .filter(Boolean);
+  if (words.length === 0) return CARD_TITLE;
+  const two = words.length > 1 ? `${words[0]} & ${words[1]}` : null;
+  // "Sichtbarkeit & Buchungen" is three tokens; two-word headlines stay alone.
+  return `${two && words[0].split(' ').length + words[1].split(' ').length <= 2 ? two : words[0]}.`;
 }
 
 /** Hosts the card renderer loads a profile photo from (no other URL is ever fetched). */
@@ -121,11 +178,17 @@ export function buildTribeCardModel(
   const text = typeof story.text === 'string' ? story.text.trim() : '';
   const labels = answerLabels(story.role, story.answers);
   return {
-    title: CARD_TITLE,
+    title: cardHeadline(story.role, story.answers),
     name,
-    roleLabel: ROLE_LABELS[String(story.role)] ?? ROLE_LABELS.participant,
+    roleLabel:
+      (story.gender === 'female' ? ROLE_LABELS_FEMALE : ROLE_LABELS)[String(story.role)] ??
+      ROLE_LABELS.participant,
     quote: text ? truncateForCard(text) : null,
     answers: text ? [] : labels.slice(0, CARD_MAX_ANSWERS),
+    summary:
+      text.length < CARD_SHORT_TEXT_MAX && text
+        ? joinAnswersToSentence(labels.slice(0, CARD_MAX_ANSWERS))
+        : null,
     brand: opts.regionName ? `${CARD_BRAND_NAME} ${opts.regionName}` : CARD_BRAND_NAME,
     // Same domain as the Instagram images (www.deintribe.at / .de / .ch by the region's
     // country; tests/lib/brandName.spec.ts keeps thetribe.at off the images).
