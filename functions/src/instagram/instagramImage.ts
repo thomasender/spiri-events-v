@@ -663,8 +663,24 @@ export async function renderStoryImage(
 // decided in ../communityStoryLogic.ts (buildTribeCardModel); this is layout only.
 
 export const TRIBE_CARD_SIZE = FORMAT_DIMENSIONS.feed;
-/** Diameter of the round profile photo (or logo for "anonym"). */
+/** Smallest and largest diameter of the round profile photo (or logo for "anonym"). */
 export const TRIBE_CARD_AVATAR = 220;
+export const TRIBE_CARD_AVATAR_MAX = 340;
+
+/** The less text on the card, the larger the photo. */
+export function tribeCardAvatarSize(model: {
+  quote: string | null;
+  answers: string[];
+  summary?: string | null;
+}): number {
+  const length =
+    (model.quote?.length ?? 0) +
+    (model.summary?.length ?? 0) +
+    model.answers.reduce((sum, a) => sum + a.length, 0);
+  if (length <= 100) return TRIBE_CARD_AVATAR_MAX;
+  if (length <= 200) return 260;
+  return TRIBE_CARD_AVATAR;
+}
 
 const CARD_PAPER = '#f4f2f0';
 const CARD_INK = '#161819';
@@ -677,6 +693,7 @@ export interface TribeCardLayoutModel {
   roleLabel: string;
   quote: string | null;
   answers: string[];
+  summary?: string | null;
   brand: string;
   siteDomain: string;
 }
@@ -694,16 +711,17 @@ export function buildTribeCardLayout(
 ): Node {
   const { width, height } = TRIBE_CARD_SIZE;
   const pad = 90;
+  const size = tribeCardAvatarSize(model);
   const avatar: Node = photoDataUri
     ? {
         type: 'img',
         props: {
           src: photoDataUri,
-          width: TRIBE_CARD_AVATAR,
-          height: TRIBE_CARD_AVATAR,
+          width: size,
+          height: size,
           style: {
             display: 'flex',
-            borderRadius: TRIBE_CARD_AVATAR / 2,
+            borderRadius: size / 2,
             border: `6px solid ${CARD_TERRACOTTA}`,
           },
         },
@@ -711,15 +729,15 @@ export function buildTribeCardLayout(
     : el(
         'div',
         {
-          width: TRIBE_CARD_AVATAR,
-          height: TRIBE_CARD_AVATAR,
-          borderRadius: TRIBE_CARD_AVATAR / 2,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
           backgroundColor: '#ffffff',
           border: `6px solid ${CARD_TERRACOTTA}`,
           alignItems: 'center',
           justifyContent: 'center',
         },
-        [logoNode(150)]
+        [logoNode(Math.round(size * 0.68))]
       );
 
   const body: Node = model.quote
@@ -746,6 +764,13 @@ export function buildTribeCardLayout(
           },
           model.quote
         ),
+        model.summary
+          ? el(
+              'div',
+              { fontSize: 40, fontWeight: 400, lineHeight: 1.3, marginTop: 36, opacity: 0.85 },
+              model.summary
+            )
+          : null,
       ])
     : el(
         'div',
@@ -782,7 +807,12 @@ export function buildTribeCardLayout(
       el('div', { flexDirection: 'column' }, [
         el(
           'div',
-          { fontFamily: 'Cormorant Garamond', fontWeight: 700, fontSize: 124, lineHeight: 1 },
+          {
+            fontFamily: 'Cormorant Garamond',
+            fontWeight: 700,
+            fontSize: model.title.length > 16 ? 104 : 124,
+            lineHeight: 1,
+          },
           model.title
         ),
         el('div', {
@@ -797,16 +827,20 @@ export function buildTribeCardLayout(
       el('div', { flexDirection: 'column' }, [
         el('div', { alignItems: 'center', marginBottom: 56 }, [
           avatar,
-          el('div', { flexDirection: 'column', marginLeft: 40, maxWidth: 640 }, [
-            model.name
-              ? el('div', { fontSize: 54, fontWeight: 700, lineHeight: 1.1 }, model.name)
-              : null,
-            el(
-              'div',
-              { fontSize: 38, fontWeight: 400, marginTop: model.name ? 10 : 0, opacity: 0.75 },
-              model.name ? model.roleLabel : `${model.roleLabel} aus der Community`
-            ),
-          ]),
+          el(
+            'div',
+            { flexDirection: 'column', marginLeft: 40, maxWidth: width - 2 * pad - size - 40 },
+            [
+              model.name
+                ? el('div', { fontSize: 54, fontWeight: 700, lineHeight: 1.1 }, model.name)
+                : null,
+              el(
+                'div',
+                { fontSize: 38, fontWeight: 400, marginTop: model.name ? 10 : 0, opacity: 0.75 },
+                model.name ? model.roleLabel : `${model.roleLabel} aus der Community`
+              ),
+            ]
+          ),
         ]),
         el(
           'div',
@@ -818,21 +852,28 @@ export function buildTribeCardLayout(
           },
           [
             el('div', { alignItems: 'center' }, [
-              logoNode(120),
+              logoNode(96),
               el(
                 'div',
                 {
                   fontFamily: 'Cormorant Garamond',
                   fontWeight: 700,
-                  fontSize: 46,
-                  marginLeft: 24,
+                  fontSize: 38,
+                  marginLeft: 20,
                 },
                 model.brand
               ),
             ]),
             el(
               'div',
-              { fontSize: 32, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase' },
+              {
+                fontSize: 24,
+                fontWeight: 700,
+                letterSpacing: 2,
+                textTransform: 'uppercase',
+                marginLeft: 80,
+                flexShrink: 0,
+              },
               model.siteDomain
             ),
           ]
@@ -848,7 +889,10 @@ export async function tribeCardPhotoDataUri(photo: Buffer | null): Promise<strin
   try {
     const jpeg = await sharp(photo)
       .rotate()
-      .resize(TRIBE_CARD_AVATAR * 2, TRIBE_CARD_AVATAR * 2, { fit: 'cover', position: 'attention' })
+      .resize(TRIBE_CARD_AVATAR_MAX * 2, TRIBE_CARD_AVATAR_MAX * 2, {
+        fit: 'cover',
+        position: 'attention',
+      })
       .jpeg({ quality: 88 })
       .toBuffer();
     return `data:image/jpeg;base64,${jpeg.toString('base64')}`;

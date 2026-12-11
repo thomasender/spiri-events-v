@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Loader2, RefreshCw, Share2 } from 'lucide-react';
 import { requestStoryCard } from '../hooks/useCommunityStories';
-import { canShareFile, STORY_CARD_FILE_NAME } from '../utils/communityStories';
+import { canShareFile, STORY_CARD_FILE_NAME, STORY_SHARE_TEXT } from '../utils/communityStories';
 
 // "Tribe verbindet." card of one report: rendered on the server on request, then shown
 // with "Herunterladen" and, where the browser can share files (mostly phones), "Teilen".
@@ -50,7 +50,7 @@ export default function StoryCardPreview({ storyId, load = requestStoryCard }) {
   const handleShare = async () => {
     setShareError('');
     try {
-      await navigator.share({ files: [file], title: 'Tribe verbindet.' });
+      await navigator.share({ files: [file], title: 'Tribe verbindet.', text: STORY_SHARE_TEXT });
     } catch (err) {
       // Closing the share sheet is not an error.
       if (err?.name !== 'AbortError') {

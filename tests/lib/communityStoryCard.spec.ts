@@ -5,7 +5,9 @@ import {
   buildTribeCardModel,
   cardStoragePath,
   isAllowedCardPhotoUrl,
+  cardHeadline,
   isOwnCardPath,
+  joinAnswersToSentence,
   parseCardRequest,
   truncateForCard,
 } from '../../functions/src/communityStoryLogic';
@@ -16,6 +18,7 @@ import {
 } from '../../functions/src/communityStory';
 import {
   TRIBE_CARD_SIZE,
+  tribeCardAvatarSize,
   buildTribeCardLayout,
   renderTribeCard,
   type Node,
@@ -54,7 +57,7 @@ describe('card model', () => {
 
   it('shows title, first name, photo and the answers when there is no text', () => {
     const model = buildTribeCardModel(story);
-    expect(model.title).toBe('Tribe verbindet.');
+    expect(model.title).toBe('Buchungen & Sichtbarkeit.');
     expect(model.name).toBe('Maria');
     expect(model.photoURL).toBe(PHOTO);
     expect(model.quote).toBeNull();
@@ -117,10 +120,52 @@ describe('card model', () => {
   });
 });
 
+describe('card content (feedback)', () => {
+  const story = { role: 'organizer', displayMode: 'anonymous', regionId: 'tirol' };
+
+  it('headline follows the bubbles, short, default otherwise', () => {
+    expect(cardHeadline('organizer', ['visibility'])).toBe('Sichtbarkeit.');
+    expect(cardHeadline('organizer', ['visibility', 'bookings'])).toBe('Buchungen & Sichtbarkeit.');
+    expect(cardHeadline('organizer', ['newParticipants', 'network'])).toBe('Neue Gäste.');
+    expect(cardHeadline('organizer', [])).toBe('Tribe verbindet.');
+    expect(buildTribeCardModel({ ...story, answers: ['network'] }).title).toBe('Netzwerk.');
+  });
+
+  it('role without gendering, feminine only for known female gender', () => {
+    expect(buildTribeCardModel({ ...story, answers: [] }).roleLabel).toBe('Veranstalter');
+    expect(buildTribeCardModel({ ...story, answers: [], gender: 'female' }).roleLabel).toBe(
+      'Veranstalterin'
+    );
+    expect(buildTribeCardModel({ ...story, role: 'participant' }).roleLabel).toBe('Teilnehmer');
+  });
+
+  it('a short text gets the statements as a flowing sentence', () => {
+    const answers = ['bookings', 'visibility', 'newParticipants'];
+    expect(buildTribeCardModel({ ...story, answers, text: 'Toll!' }).summary).toBe(
+      'Ich habe Buchungen erhalten, mehr Sichtbarkeit gewonnen und neue Teilnehmer erreicht.'
+    );
+    expect(buildTribeCardModel({ ...story, answers, text: 'x '.repeat(100) }).summary).toBeNull();
+    expect(buildTribeCardModel({ ...story, answers, text: '' }).summary).toBeNull();
+    expect(
+      joinAnswersToSentence([
+        'Ich habe Buchungen erhalten.',
+        'Ich konnte meine Veranstaltung füllen.',
+      ])
+    ).toBe('Ich habe Buchungen erhalten und ich konnte meine Veranstaltung füllen.');
+  });
+
+  it('photo is larger the less text there is', () => {
+    const none = { quote: null, answers: [], summary: null };
+    expect(tribeCardAvatarSize({ ...none, quote: 'Kurz.' })).toBeGreaterThan(
+      tribeCardAvatarSize({ ...none, quote: 'x'.repeat(250) })
+    );
+  });
+});
+
 describe('card layout', () => {
   const base = {
     title: 'Tribe verbindet.',
-    roleLabel: 'Teilnehmer:in',
+    roleLabel: 'Teilnehmer',
     quote: null,
     answers: ['Ich habe Gemeinschaft erlebt.'],
     brand: 'Dein Tribe',
@@ -133,7 +178,7 @@ describe('card layout', () => {
       expect.arrayContaining([
         'Tribe verbindet.',
         'Maria',
-        'Teilnehmer:in',
+        'Teilnehmer',
         'Ich habe Gemeinschaft erlebt.',
         'Dein Tribe',
         'www.deintribe.at',
@@ -144,7 +189,7 @@ describe('card layout', () => {
 
   it('anonymous: no name, the logo instead of a photo', () => {
     const tree = buildTribeCardLayout({ ...base, name: null }, null);
-    expect(texts(tree)).toContain('Teilnehmer:in aus der Community');
+    expect(texts(tree)).toContain('Teilnehmer aus der Community');
     expect(texts(tree)).not.toContain('Maria');
     expect(images(tree).every((src) => src.startsWith('data:image/svg+xml'))).toBe(true);
   });
