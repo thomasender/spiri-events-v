@@ -203,6 +203,7 @@ export { onEventApprovedPostToInstagram } from './instagramPostOnApproval';
 export { onEventUpdatedInstagramPostUpdate } from './instagramPostUpdate';
 export { onEventApprovedCount } from './approvedEventsCounter';
 export { onChristmasRegistrationWritten } from './christmasBringList';
+export { adminSendChristmasChecklist } from './christmasChecklistNotify';
 export { instagramWeeklyCarousel } from './instagramWeeklyCarousel';
 export { instagramEventStories, instagramMorningStories } from './instagramStories';
 export { calendarFeed } from './calendarFeed';

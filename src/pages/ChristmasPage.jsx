@@ -41,6 +41,7 @@ import RouteSketch from '../components/christmas/RouteSketch';
 import FlyerLightbox from '../components/christmas/FlyerLightbox';
 import ChristmasRegistrationForm from '../components/christmas/ChristmasRegistrationForm';
 import ErrorPage from './ErrorPage';
+import { CHECKLIST_ITEMS } from '../lib/christmasChecklist';
 import './ChristmasPage.css';
 
 const MAPS_URL =
@@ -348,6 +349,22 @@ export default function ChristmasPage() {
             </button>
           )}
         </div>
+      </section>
+
+      <section className="xmas-section xmas-checklist" data-testid="xmas-checklist">
+        <h2>Deine Mitbringliste</h2>
+        <p className="xmas-body">Für den Überblick: Das brauchst du für die Feier.</p>
+        <ul className="xmas-checklist-items">
+          {CHECKLIST_ITEMS.map((item) => (
+            <li key={item.text}>
+              <span className="xmas-checklist-box" aria-hidden="true" />
+              <span>
+                {item.text}
+                {item.note && <small>{item.note}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {bringSummary.length > 0 && (

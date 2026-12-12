@@ -6,6 +6,7 @@ import { CHRISTMAS_PATH } from '../lib/christmasPage';
 import { readConsent } from '../lib/analyticsConsent';
 import { isExcludedPath } from '../lib/donationPopup';
 import { isWinterSeason } from './WinterTheme';
+import { isChecklistActive } from '../lib/christmasChecklist';
 import './ChristmasFlyerPopup.css';
 
 const SEEN_KEY = 'xmas-flyer-popup-seen';
@@ -45,7 +46,9 @@ export default function ChristmasFlyerPopup() {
     Boolean(flyerUrl) &&
     pathname !== CHRISTMAS_PATH &&
     !isExcludedPath(pathname) &&
-    isWinterSeason(new Date(), search);
+    isWinterSeason(new Date(), search) &&
+    // Ab jetzt zeigt das Mitbringlisten-Popup die Feier, der Flyer würde sich damit überlagern.
+    !isChecklistActive();
 
   useEffect(() => {
     if (open || closed || !eligible) return undefined;

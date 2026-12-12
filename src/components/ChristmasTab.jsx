@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Download, ExternalLink, Eye, EyeOff, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, Eye, EyeOff, Send, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { callable } from '../lib/firebase';
+import { isChecklistActive } from '../lib/christmasChecklist';
 import {
   saveChristmasContent,
   useChristmasPage,
@@ -24,6 +26,38 @@ export default function ChristmasTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const summary = useMemo(() => summarizeRegistrations(regs.list), [regs.list]);
+  const [sendBusy, setSendBusy] = useState(false);
+  const [sendInfo, setSendInfo] = useState(null);
+
+  // Mitbringliste als Privatnachricht + Push an alle Mitglieder: erst Vorschau, dann senden.
+  const sendChecklist = async () => {
+    setSendBusy(true);
+    setSendInfo(null);
+    setError(null);
+    try {
+      const send = callable('adminSendChristmasChecklist');
+      const preview = (await send({ dryRun: true })).data;
+      const ask =
+        `Mitbringliste jetzt an alle senden?\n\n` +
+        `Privatnachricht an ${preview.dmSent} von ${preview.members} Mitgliedern ` +
+        `(${preview.dmSkipped} übersprungen), dazu eine Push-Mitteilung an alle Geräte mit Push.\n` +
+        `Das lässt sich nicht zurücknehmen.`;
+      if (!window.confirm(ask)) return;
+      const r = (await send({ dryRun: false })).data;
+      setSendInfo(
+        `Gesendet: ${r.dmSent} Privatnachrichten` +
+          (r.dmError ? ` (Nachricht fehlgeschlagen: ${r.dmError})` : '') +
+          (r.pushAlreadySent
+            ? ', Push war schon verschickt.'
+            : `, Push an ${r.pushSent} von ${r.pushDevices} Geräten.`)
+      );
+    } catch (err) {
+      console.warn('Checklist send failed:', err?.code || err);
+      setError(err?.message || 'Das hat nicht geklappt. Bitte versuche es noch einmal.');
+    } finally {
+      setSendBusy(false);
+    }
+  };
 
   const togglePublished = async () => {
     const next = !page.published;
@@ -97,6 +131,28 @@ export default function ChristmasTab() {
           </button>
         </div>
       </section>
+      {isChecklistActive() && (
+        <section className="xmas-tab-card">
+          <div>
+            <h2>Mitbringliste an alle senden</h2>
+            <p>
+              Schickt allen Mitgliedern die Checkliste als Privatnachricht (von deinem Konto) und
+              als Push-Mitteilung. Du siehst vorher, wie viele es betrifft.
+            </p>
+            {sendInfo && <p className="xmas-tab-state xmas-tab-state--live">{sendInfo}</p>}
+          </div>
+          <div className="xmas-tab-actions">
+            <button
+              type="button"
+              className="xmas-tab-btn"
+              onClick={sendChecklist}
+              disabled={sendBusy}
+            >
+              <Send size={16} aria-hidden="true" /> {sendBusy ? 'Einen Moment …' : 'Senden'}
+            </button>
+          </div>
+        </section>
+      )}
       {error && (
         <p className="xmas-tab-error" role="alert">
           {error}

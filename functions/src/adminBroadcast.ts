@@ -241,7 +241,7 @@ async function getAllDocs(
   return out;
 }
 
-const broadcastDeps: BroadcastDeps = {
+export const broadcastDeps: BroadcastDeps = {
   now: () => Date.now(),
   readRoleDoc,
   async readMessengerMode() {
