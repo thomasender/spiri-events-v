@@ -57,11 +57,11 @@ describe('ChristmasChecklistPopup', () => {
 
   it('shows the list after the delay and counts the showing', () => {
     renderAt('/');
-    expect(screen.queryByTestId('xmas-check')).toBeNull();
+    expect(screen.queryByTestId('xmas-cpop')).toBeNull();
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByTestId('xmas-check-list').querySelectorAll('li')).toHaveLength(6);
+    expect(screen.getByTestId('xmas-cpop-items').querySelectorAll('li')).toHaveLength(6);
     expect(JSON.parse(window.localStorage.getItem(CHECKLIST_STORAGE_KEY) as string).count).toBe(1);
   });
 
@@ -71,13 +71,13 @@ describe('ChristmasChecklistPopup', () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.queryByTestId('xmas-check')).toBeNull();
+    expect(screen.queryByTestId('xmas-cpop')).toBeNull();
     vi.setSystemTime(CHECKLIST_END_MS + 1000);
     renderAt('/');
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.queryByTestId('xmas-check')).toBeNull();
+    expect(screen.queryByTestId('xmas-cpop')).toBeNull();
   });
 
   it('preview parameter always shows it', () => {
@@ -86,6 +86,6 @@ describe('ChristmasChecklistPopup', () => {
       JSON.stringify({ day: 'x', count: 9, lastAt: T0 })
     );
     renderAt('/?mitbringliste=1');
-    expect(screen.getByTestId('xmas-check')).toBeTruthy();
+    expect(screen.getByTestId('xmas-cpop')).toBeTruthy();
   });
 });

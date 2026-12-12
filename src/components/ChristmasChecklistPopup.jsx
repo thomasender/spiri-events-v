@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { useRegion } from '../hooks/useRegion';
+import { useWelcomePending } from '../hooks/useWelcomePending';
 import { CHRISTMAS_PATH } from '../lib/christmasPage';
 import { isExcludedPath } from '../lib/donationPopup';
 import {
@@ -40,13 +42,16 @@ export default function ChristmasChecklistPopup() {
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
+  const welcomePending = useWelcomePending();
+  const { regionChooserOpen } = useRegion();
   const closeButtonRef = useRef(null);
 
   const preview = new URLSearchParams(search).get(CHECKLIST_PREVIEW_PARAM) === '1';
   const eligible = pathname !== CHRISTMAS_PATH && !isExcludedPath(pathname);
 
   useEffect(() => {
-    if (open || closed || !eligible) return undefined;
+    // Erst nach dem Willkommensdialog („Wo suchst du?“), damit sich nichts überlagert.
+    if (open || closed || !eligible || welcomePending || regionChooserOpen) return undefined;
     if (preview) {
       setOpen(true);
       return undefined;
@@ -60,7 +65,7 @@ export default function ChristmasChecklistPopup() {
       setOpen(true);
     }, SHOW_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [eligible, open, closed, preview, pathname]);
+  }, [eligible, open, closed, preview, pathname, welcomePending, regionChooserOpen]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -88,49 +93,49 @@ export default function ChristmasChecklistPopup() {
 
   return (
     <div
-      className="xmas-check-overlay"
+      className="xmas-cpop-overlay"
       role="presentation"
       onClick={close}
-      data-testid="xmas-check-overlay"
+      data-testid="xmas-cpop-overlay"
     >
       <div
-        className="xmas-check"
+        className="xmas-cpop"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="xmas-check-title"
+        aria-labelledby="xmas-cpop-title"
         onClick={(event) => event.stopPropagation()}
-        data-testid="xmas-check"
+        data-testid="xmas-cpop"
       >
         <button
           ref={closeButtonRef}
           type="button"
-          className="xmas-check-close"
+          className="xmas-cpop-close"
           aria-label="Schließen"
           onClick={close}
-          data-testid="xmas-check-close"
+          data-testid="xmas-cpop-close"
         >
           <X size={20} aria-hidden="true" />
         </button>
-        <h2 id="xmas-check-title" className="xmas-check-title">
+        <h2 id="xmas-cpop-title" className="xmas-cpop-title">
           Dein Tribe Weihnachtsfeier
         </h2>
-        <p className="xmas-check-lead">
+        <p className="xmas-cpop-lead">
           <strong>Wir sehen uns bald</strong>
           <br />
           und freuen uns sehr auf dich!
         </p>
-        <div className="xmas-check-facts">
+        <div className="xmas-cpop-facts">
           <strong>{CHECKLIST_FACTS.date}</strong>
           <span>{CHECKLIST_FACTS.place}</span>
           <span>{CHECKLIST_FACTS.address}</span>
         </div>
-        <p className="xmas-check-intro">
+        <p className="xmas-cpop-intro">
           <strong>Für den Überblick findest du hier noch einmal deine Mitbringliste.</strong>
         </p>
-        <ul className="xmas-check-list" data-testid="xmas-check-list">
+        <ul className="xmas-cpop-items" data-testid="xmas-cpop-items">
           {CHECKLIST_ITEMS.map((item) => (
             <li key={item.text}>
-              <span className="xmas-check-box" aria-hidden="true" />
+              <span className="xmas-cpop-box" aria-hidden="true" />
               <span>
                 {item.text}
                 {item.note && <small>{item.note}</small>}
@@ -138,9 +143,9 @@ export default function ChristmasChecklistPopup() {
             </li>
           ))}
         </ul>
-        <p className="xmas-check-sign">Alles Liebe, dein Tribe Team</p>
-        <div className="xmas-check-actions">
-          <Link to={CHRISTMAS_PATH} className="xmas-check-more" onClick={close}>
+        <p className="xmas-cpop-sign">Alles Liebe, dein Tribe Team</p>
+        <div className="xmas-cpop-actions">
+          <Link to={CHRISTMAS_PATH} className="xmas-cpop-more" onClick={close}>
             Alle Infos zur Feier
           </Link>
           <button type="button" className="btn btn-primary" onClick={close}>
