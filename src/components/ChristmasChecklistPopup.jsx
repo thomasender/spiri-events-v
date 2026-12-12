@@ -115,7 +115,7 @@ export default function ChristmasChecklistPopup() {
           Dein Tribe Weihnachtsfeier
         </h2>
         <p className="xmas-check-lead">
-          <strong>Wir sehen uns am Sonntag</strong>
+          <strong>Wir sehen uns bald</strong>
           <br />
           und freuen uns sehr auf dich!
         </p>
