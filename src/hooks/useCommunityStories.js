@@ -4,6 +4,8 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -13,7 +15,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { callable, db } from '../lib/firebase';
-import { buildStoryDoc, nextStoryLimit, MAX_STORY_TEXT_LENGTH } from '../utils/communityStories';
+import {
+  buildStoryDoc,
+  nextStoryLimit,
+  pickTickerStories,
+  MAX_STORY_TEXT_LENGTH,
+  TICKER_MIN_STORIES,
+} from '../utils/communityStories';
 import { REGION_SLUGS } from '../utils/regions';
 
 // "Tribe verbindet." (Trello 6b1933de). Data: `community_stories/{id}` + the rate-limit
@@ -163,4 +171,56 @@ export function useCommunityStoriesAdmin(access, uid) {
   );
 
   return { ...state, review };
+}
+
+// ── Ticker on the start page (Trello 6b1fe046) ────────────────────────────────
+
+export const PUBLIC_STORIES = 'public_stories';
+/** Reports read per query; enough to shuffle, small enough for every page view. */
+const TICKER_FETCH_LIMIT = 30;
+
+const toItems = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+/**
+ * Reads the public copies once (no live listener): up to 30 of the region, and only when
+ * those are fewer than three, up to 30 more of any region to fill up. Without a region
+ * (combined views) it reads any region.
+ */
+export async function loadPublicStories(regionId) {
+  const ref = collection(db, PUBLIC_STORIES);
+  const own = regionId
+    ? toItems(
+        await getDocs(query(ref, where('regionId', '==', regionId), limit(TICKER_FETCH_LIMIT)))
+      )
+    : [];
+  const others =
+    own.length < TICKER_MIN_STORIES
+      ? toItems(await getDocs(query(ref, limit(TICKER_FETCH_LIMIT)))).filter(
+          (s) => !regionId || s.regionId !== regionId
+        )
+      : [];
+  return pickTickerStories(own, others);
+}
+
+/** The ticker's reports for a region, shuffled once per mount. Errors -> no ticker. */
+export function usePublicStories(regionId) {
+  const key = regionId ?? '';
+  const [state, setState] = useState({ key: null, items: [] });
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPublicStories(key || null)
+      .then((items) => {
+        if (!cancelled) setState({ key, items });
+      })
+      .catch((error) => {
+        console.warn('usePublicStories error:', error);
+        if (!cancelled) setState({ key, items: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  return state.key === key ? { items: state.items, loading: false } : { items: [], loading: true };
 }

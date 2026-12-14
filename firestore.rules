@@ -2705,6 +2705,14 @@ service cloud.firestore {
                         || isStoryStaff(resource.data.regionId));
     }
 
+    // Public copy of approved reports with platform consent, for the ticker on the
+    // start page (Trello 6b1fe046). Written and removed only by the Cloud Function
+    // onCommunityStoryWrittenMirrorPublic (Admin SDK): no uid, no photo, no consents.
+    match /public_stories/{storyId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Rate-limit marker of the reports: one per minute, five per day.
     match /community_story_limits/{uid} {
       function storyDay() {

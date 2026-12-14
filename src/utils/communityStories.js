@@ -224,3 +224,135 @@ export function canShareFile(nav, file) {
     return false;
   }
 }
+
+// ── Ticker on the start page (Trello 6b1fe046) ────────────────────────────────
+// Reads the public copies `public_stories/{id}` (approved + platform consent, no uid,
+// no photo; written by onCommunityStoryWrittenMirrorPublic in functions/src/communityStory.ts).
+
+/** Below this many reports of the visitor's region the ticker borrows from other regions. */
+export const TICKER_MIN_STORIES = 3;
+/** At most this many sentences run through the ticker. */
+export const TICKER_MAX_STORIES = 12;
+/** Longest quote in the ticker; longer texts are cut at a word boundary with "…". */
+export const TICKER_TEXT_MAX = 140;
+
+/** Fisher-Yates on a copy; `random` is injectable for tests. */
+function shuffled(list, random) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Which reports the ticker shows: the region's own first (shuffled), filled up with
+ * shuffled reports of other regions while there are fewer than TICKER_MIN_STORIES.
+ */
+export function pickTickerStories(
+  regionStories,
+  otherStories = [],
+  { random = Math.random, min = TICKER_MIN_STORIES, max = TICKER_MAX_STORIES } = {}
+) {
+  const own = shuffled(regionStories ?? [], random);
+  const seen = new Set(own.map((s) => s.id));
+  const fill =
+    own.length < min
+      ? shuffled(
+          (otherStories ?? []).filter((s) => !seen.has(s.id)),
+          random
+        ).slice(0, min - own.length)
+      : [];
+  return [...own, ...fill].slice(0, max);
+}
+
+/** Shortens at a word boundary and adds "…" (KEEP IN SYNC with truncateForCard on the server). */
+export function truncateStoryText(text, max = TICKER_TEXT_MAX) {
+  const clean = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const base = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[\s,.;:!?–-]+$/, '')}…`;
+}
+
+/**
+ * "Ich habe A erhalten, B gewonnen und C erreicht." (KEEP IN SYNC with joinAnswersToSentence
+ * in functions/src/communityStoryLogic.ts); null for no answers.
+ */
+export function storyAnswersSentence(role, answers) {
+  const chosen = Array.isArray(answers) ? answers : [];
+  const parts = (STORY_ANSWERS[role] ?? [])
+    .filter((a) => chosen.includes(a.key))
+    .map((a) => a.label.replace(/\.$/, ''));
+  if (parts.length === 0) return null;
+  const HABE = 'Ich habe ';
+  const joined = parts.map((part, i) => {
+    if (i === 0) return part;
+    if (part.startsWith(HABE) && parts[i - 1].startsWith(HABE)) return part.slice(HABE.length);
+    return `ich${part.slice(3)}`;
+  });
+  const text =
+    joined.length === 1 ? joined[0] : `${joined.slice(0, -1).join(', ')} und ${joined.at(-1)}`;
+  return `${text}.`;
+}
+
+/** Who speaks in an "anonym" report: gender-neutral, by role. */
+const TICKER_ANONYMOUS_SPEAKER = Object.freeze({
+  organizer: 'Eine veranstaltende Person',
+  participant: 'Eine teilnehmende Person',
+});
+
+/**
+ * One ticker sentence. "anonym": „Eine teilnehmende Person: „…““ without any name;
+ * "mit Vorname": „Julia: „…““. The text (or, without text, the chosen answers as one
+ * sentence) is cut to about TICKER_TEXT_MAX characters. `regionName` is appended only when
+ * the caller passes one (dark launch: only with two or more active regions). null = nothing
+ * to show.
+ */
+export function tickerSentence(story, { regionName = null } = {}) {
+  if (!story) return null;
+  const text = String(story.text ?? '').trim();
+  const body = text
+    ? truncateStoryText(text)
+    : truncateStoryText(storyAnswersSentence(story.role, story.answers) ?? '');
+  if (!body) return null;
+  const name =
+    story.displayMode === 'firstName' && typeof story.firstName === 'string'
+      ? story.firstName.trim().slice(0, MAX_STORY_FIRST_NAME_LENGTH)
+      : '';
+  const speaker =
+    name || TICKER_ANONYMOUS_SPEAKER[story.role] || TICKER_ANONYMOUS_SPEAKER.participant;
+  const region = regionName ? ` (${regionName})` : '';
+  return `${speaker}${region}: „${body}“`;
+}
+
+// Closing the ticker hides it until the next visit (this browser tab session).
+export const STORY_TICKER_CLOSED_KEY = 'tribe:storyTickerClosed';
+
+function sessionStore() {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readStoryTickerClosed(storage = sessionStore()) {
+  try {
+    return storage?.getItem(STORY_TICKER_CLOSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberStoryTickerClosed(storage = sessionStore()) {
+  try {
+    storage?.setItem(STORY_TICKER_CLOSED_KEY, '1');
+  } catch {
+    // Private mode / full storage: it simply shows again after a reload.
+  }
+}

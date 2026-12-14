@@ -255,4 +255,8 @@ export {
   mailgunOutreachWebhook,
   purgeExpiredImportData,
 } from './importConsentFunctions';
-export { createCommunityStoryCard, onCommunityStoryDeleted } from './communityStory';
+export {
+  createCommunityStoryCard,
+  onCommunityStoryDeleted,
+  onCommunityStoryWrittenMirrorPublic,
+} from './communityStory';

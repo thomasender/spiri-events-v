@@ -22,6 +22,9 @@ vi.mock('../../src/hooks/useCategories', () => ({
   useCategories: () => mockUseCategories.value,
 }));
 
+// The "Tribe verbindet." ticker reads Firestore; it has its own spec (StoryTicker.spec.tsx).
+vi.mock('../../src/components/StoryTicker', () => ({ default: () => null }));
+
 const mockUseFavorites = vi.hoisted(() => ({ isSignedIn: false }));
 
 vi.mock('../../src/hooks/useFavorites', () => ({

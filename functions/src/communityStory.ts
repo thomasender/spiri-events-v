@@ -10,13 +10,19 @@
  *
  * onCommunityStoryDeleted (trigger): deleting a story (by its author, by staff, or by
  * "Konto löschen") removes its card from Storage.
+ *
+ * onCommunityStoryWrittenMirrorPublic (trigger, Trello 6b1fe046): keeps the public copy
+ * `public_stories/{storyId}` for the ticker on the start page in step. Approved + platform
+ * consent -> the copy is written (no uid, no photo, no consents); rejected, consent
+ * withdrawn or deleted -> the copy is removed. scripts/backfill-public-stories.mjs seeds
+ * the copies of reports approved before the trigger existed.
  */
 import { randomUUID } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
+import { onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions';
 import { getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { appCheckOptions, logMissingAppCheck } from './appCheck';
 import { enforceRateLimit } from './rateLimit';
@@ -28,6 +34,8 @@ import {
   isAllowedCardPhotoUrl,
   isOwnCardPath,
   parseCardRequest,
+  PUBLIC_STORIES_COLLECTION,
+  publicStoryAction,
   type StoryDoc,
 } from './communityStoryLogic';
 import { renderTribeCard } from './instagram/instagramImage';
@@ -190,5 +198,24 @@ export const onCommunityStoryDeleted = onDocumentDeleted(
     } catch (err) {
       logger.warn('Could not delete story card', { storyId, err });
     }
+  }
+);
+
+export const onCommunityStoryWrittenMirrorPublic = onDocumentWritten(
+  { document: `${COMMUNITY_STORIES_COLLECTION}/{storyId}`, region: 'europe-west3' },
+  async (event) => {
+    const storyId = event.params.storyId;
+    const after = event.data?.after.exists ? (event.data.after.data() as StoryDoc) : null;
+    const action = publicStoryAction(after);
+    const ref = getFirestore().collection(PUBLIC_STORIES_COLLECTION).doc(storyId);
+    if (action.type === 'delete') {
+      // Deleting a missing doc is a no-op, so pending / never-public reports cost one write.
+      await ref.delete();
+      return;
+    }
+    await ref.set({
+      ...action.data,
+      approvedAt: action.data.approvedAt ?? FieldValue.serverTimestamp(),
+    });
   }
 );

@@ -22,6 +22,7 @@ import LoginPromptModal from '../components/LoginPromptModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import SeoMeta from '../components/SeoMeta';
 import WelcomeDialog from '../components/WelcomeDialog';
+import StoryTicker from '../components/StoryTicker';
 import { setWelcomeDialogOpen } from '../hooks/useWelcomePending';
 import { getEventOccurrences } from '../utils/eventOccurrences';
 import { copyToClipboard } from '../utils/copyToClipboard';
@@ -721,6 +722,10 @@ export default function CalendarPage() {
               </div>
             </div>
           </section>
+
+          {/* "Tribe verbindet." reports; renders nothing while there are none. Right below
+              the hero so it is also seen on phones, where the calendar comes much later. */}
+          <StoryTicker regionId={isNational || combinedView ? null : regionId} />
 
           <div className="create-event-cta" data-testid="create-event-cta">
             <div className="create-event-cta-text">

@@ -14,8 +14,9 @@ import './CommunityStoriesTab.css';
 
 // Admin tab "Erfahrungen" ("Tribe verbindet.", Trello 6b1933de): approve, reject or shorten
 // experience reports. Super-Admins see all, a Regions-Moderator:in those of her regions.
-// Approving publishes nothing yet: the ticker and Instagram come later and will only use
-// approved reports with the matching consent.
+// Approving a report with platform consent shows it in the ticker on the start page (the
+// server mirrors it into `public_stories`, Trello 6b1fe046). Without that consent it cannot
+// be approved; Instagram comes later and will only use approved reports with its consent.
 
 const FILTERS = [
   { id: 'pending', label: 'Wartet' },
@@ -144,7 +145,12 @@ export default function CommunityStoriesTab() {
                         type="button"
                         className="feedback-item-action"
                         onClick={() => act(story.id, { status: 'approved' })}
-                        disabled={busyId === story.id}
+                        disabled={busyId === story.id || !story.consentPlatform}
+                        title={
+                          story.consentPlatform
+                            ? undefined
+                            : 'Keine Zustimmung für die Website: nicht freigebbar.'
+                        }
                         data-testid="story-approve"
                       >
                         <Check size={16} aria-hidden="true" />
@@ -238,6 +244,14 @@ export default function CommunityStoriesTab() {
                   </div>
                 ) : (
                   story.text && <p className="feedback-item-description">{story.text}</p>
+                )}
+
+                {!story.consentPlatform && (
+                  <p className="stories-item-no-consent" role="note" data-testid="story-no-consent">
+                    Diese Person hat der Veröffentlichung auf der Website nicht (mehr) zugestimmt.
+                    Der Bericht kann deshalb nicht freigegeben werden und erscheint nicht im
+                    Laufband.
+                  </p>
                 )}
 
                 <p className="stories-item-consent" data-testid="story-consents">

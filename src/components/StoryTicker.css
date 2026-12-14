@@ -1,0 +1,129 @@
+/* "Tribe verbindet." ticker above the calendar (StoryTicker.jsx). */
+
+.story-ticker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-3);
+  background-color: var(--bg-calendar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: var(--text-90);
+  line-height: 1.4;
+}
+
+.story-ticker-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--accent-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.story-ticker-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
+  /* Soft edges so sentences fade in and out instead of being cut. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--space-4),
+    #000 calc(100% - var(--space-4)),
+    transparent
+  );
+}
+
+.story-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: story-ticker-scroll var(--story-ticker-duration, 40s) linear infinite;
+}
+
+.story-ticker:hover .story-ticker-track,
+.story-ticker:focus-within .story-ticker-track,
+.story-ticker--paused .story-ticker-track {
+  animation-play-state: paused;
+}
+
+.story-ticker-list {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-ticker-list li {
+  padding-right: var(--space-5);
+  white-space: nowrap;
+}
+
+/* A dot after every sentence, also between the two copies of the loop. */
+.story-ticker-list li::after {
+  content: '·';
+  margin-left: var(--space-5);
+  color: var(--text-light);
+}
+
+.story-ticker-single {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story-ticker-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--space-1-5);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  cursor: pointer;
+}
+
+.story-ticker-button:hover,
+.story-ticker-button:focus-visible {
+  background-color: var(--accent-soft);
+}
+
+@keyframes story-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .story-ticker {
+    gap: var(--space-1);
+    padding-left: var(--space-2);
+    font-size: var(--text-85);
+  }
+
+  /* On phones the heart alone marks the line; the text needs the width. */
+  .story-ticker-label span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-ticker-track {
+    animation: none;
+  }
+
+  /* Long sentences wrap instead of being cut when nothing scrolls. */
+  .story-ticker-single {
+    white-space: normal;
+  }
+}
