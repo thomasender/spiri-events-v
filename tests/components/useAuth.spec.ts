@@ -9,6 +9,7 @@ import {
 } from '../../src/hooks/useAuth';
 
 const callableMock = vi.hoisted(() => vi.fn());
+const tokenResultMock = vi.hoisted(() => vi.fn(async () => ({ claims: {} })));
 
 // A fake Firebase auth: one signed-in user and the two listener kinds.
 const fakeAuth = vi.hoisted(() => {
@@ -39,7 +40,7 @@ vi.mock('firebase/auth', async (importOriginal) => ({
     cb(fakeAuth.currentUser);
     return () => fakeAuth.tokenListeners.delete(cb);
   },
-  getIdTokenResult: async () => ({ claims: {} }),
+  getIdTokenResult: tokenResultMock,
   createUserWithEmailAndPassword: async (_auth: unknown, email: string) => ({
     user: { uid: 'new-user', email, emailVerified: false, displayName: null },
   }),
@@ -68,6 +69,18 @@ describe('useAuth canCreateEvents', () => {
     });
 
     expect(result.current.canCreateEvents).toBe(true);
+  });
+});
+
+describe('useAuth token refresh', () => {
+  it('forces one ID-token refresh for all mounted instances, not one each', async () => {
+    fakeAuth.currentUser = { uid: 'admin-1', email: 'a@test.local', emailVerified: true };
+    tokenResultMock.mockClear();
+    // ~70 components call useAuth(); each used to force its own refresh,
+    // which ended in auth/quota-exceeded from securetoken.googleapis.com.
+    const hooks = Array.from({ length: 20 }, () => renderHook(() => useAuth()));
+    for (const h of hooks) await waitFor(() => expect(h.result.current.loading).toBe(false));
+    expect(tokenResultMock).toHaveBeenCalledTimes(1);
   });
 });
 

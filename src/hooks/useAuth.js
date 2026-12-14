@@ -233,6 +233,38 @@ export async function dropHeartbeats(uid, waitMs = 2000, activeRegionIds = known
   clearTimeout(timer);
 }
 
+// useAuth() is not a shared provider: ~70 components each mount their own
+// onAuthStateChanged listener. Each one used to force its own token refresh
+// (securetoken.googleapis.com), so one page load fired dozens of refreshes and
+// Google answered with auth/quota-exceeded, which also broke approving events.
+// All instances now share one forced refresh + role lookup per user.
+const STAFF_ROLE_TTL_MS = 30_000;
+let staffRoleCache = null;
+
+function resolveStaffRole(firebaseUser) {
+  const now = Date.now();
+  if (
+    staffRoleCache &&
+    staffRoleCache.uid === firebaseUser.uid &&
+    now - staffRoleCache.at < STAFF_ROLE_TTL_MS
+  ) {
+    return staffRoleCache.promise;
+  }
+  const promise = (async () => {
+    try {
+      const tokenResult = await getIdTokenResult(firebaseUser, true);
+      const tokenRole = tokenResult.claims.role ?? null;
+      if (tokenRole) return { role: tokenRole, regionIds: EMPTY_REGION_IDS };
+      return await checkFirestoreAdminRole(firebaseUser);
+    } catch (err) {
+      console.warn('Error getting ID token result:', err);
+      return checkFirestoreAdminRole(firebaseUser);
+    }
+  })();
+  staffRoleCache = { uid: firebaseUser.uid, at: now, promise };
+  return promise;
+}
+
 export function useAuth() {
   const [user, setUser] = useState(() => auth.currentUser);
   const [loading, setLoading] = useState(true);
@@ -265,24 +297,11 @@ export function useAuth() {
       setUser(firebaseUser);
       setEmailVerified(Boolean(firebaseUser?.emailVerified));
       if (firebaseUser) {
-        try {
-          const tokenResult = await getIdTokenResult(firebaseUser, true);
-          const tokenRole = tokenResult.claims.role ?? null;
-          if (tokenRole) {
-            setRole(tokenRole);
-            setStaffRegionIds(EMPTY_REGION_IDS);
-          } else {
-            const staff = await checkFirestoreAdminRole(firebaseUser);
-            setRole(staff.role);
-            setStaffRegionIds(staff.regionIds);
-          }
-        } catch (err) {
-          console.warn('Error getting ID token result:', err);
-          const staff = await checkFirestoreAdminRole(firebaseUser);
-          setRole(staff.role);
-          setStaffRegionIds(staff.regionIds);
-        }
+        const staff = await resolveStaffRole(firebaseUser);
+        setRole(staff.role);
+        setStaffRegionIds(staff.regionIds);
       } else {
+        staffRoleCache = null;
         setRole(null);
         setStaffRegionIds(EMPTY_REGION_IDS);
       }
