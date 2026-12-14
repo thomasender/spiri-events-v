@@ -696,6 +696,32 @@ describe('community_stories', () => {
     await assertSucceeds(updateDoc(ref, { consentPlatform: false, consentInstagram: false }));
   });
 
+  it('public_stories: everybody reads, nobody writes from the client', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'public_stories/existing'), {
+        role: 'participant',
+        answers: ['community'],
+        text: 'Schön war es.',
+        displayMode: 'anonymous',
+        regionId: 'tirol',
+        approvedAt: new Date(),
+      })
+    );
+    const anon = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anon, 'public_stories/existing')));
+    await assertSucceeds(
+      getDocs(query(collection(anon, 'public_stories'), where('regionId', '==', 'tirol')))
+    );
+    const copy = { role: 'participant', answers: [], text: 'x', displayMode: 'anonymous' };
+    await assertFails(setDoc(doc(anon, 'public_stories/new'), copy));
+    for (const uid of ['alice', 'boss', 'tirolMod']) {
+      const db = env.authenticatedContext(uid).firestore();
+      await assertFails(setDoc(doc(db, 'public_stories/new'), copy));
+      await assertFails(updateDoc(doc(db, 'public_stories/existing'), { text: 'Anders.' }));
+      await assertFails(deleteDoc(doc(db, 'public_stories/existing')));
+    }
+  });
+
   it('the author and staff of the region delete, nobody else', async () => {
     await assertFails(
       deleteDoc(doc(env.authenticatedContext('bob').firestore(), 'community_stories/existing'))

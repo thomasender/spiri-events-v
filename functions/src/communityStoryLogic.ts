@@ -9,6 +9,7 @@
  */
 
 import { siteDomainForRegion } from './instagram/instagramContent';
+import { resolveRegionId } from './regions';
 
 export const STORY_ANSWERS: Readonly<
   Record<string, ReadonlyArray<{ key: string; label: string }>>
@@ -78,6 +79,10 @@ export interface StoryDoc {
   regionId?: unknown;
   cardPath?: unknown;
   gender?: unknown;
+  status?: unknown;
+  consentPlatform?: unknown;
+  reviewedAt?: unknown;
+  createdAt?: unknown;
 }
 
 export interface TribeCardModel {
@@ -212,6 +217,63 @@ const STORY_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 export function parseCardRequest(data: unknown): { storyId: string } | null {
   const storyId = (data as { storyId?: unknown } | null)?.storyId;
   return typeof storyId === 'string' && STORY_ID_PATTERN.test(storyId) ? { storyId } : null;
+}
+
+// ── Public copy for the ticker on the start page (Trello 6b1fe046) ───────────
+// `community_stories` stays private. An approved report with platform consent is mirrored
+// into `public_stories/{storyId}` (public read, written only here via the Admin SDK) with
+// just what the ticker shows: no uid, no photo, no consent fields.
+
+export const PUBLIC_STORIES_COLLECTION = 'public_stories';
+
+export interface PublicStory {
+  role: string;
+  answers: string[];
+  text: string;
+  displayMode: 'anonymous' | 'firstName';
+  /** Only with "mit Vorname". */
+  firstName?: string;
+  regionId: string;
+  /** reviewedAt (or createdAt) of the source; null = the trigger sets the server time. */
+  approvedAt: unknown;
+}
+
+/** Approved by staff and the author agreed to the platform (consent not withdrawn). */
+export function isPublishableStory(story: StoryDoc | null | undefined): boolean {
+  return Boolean(story) && story!.status === 'approved' && story!.consentPlatform === true;
+}
+
+/** The public copy of a story, or null when it must not be public. */
+export function buildPublicStory(story: StoryDoc | null | undefined): PublicStory | null {
+  if (!story || !isPublishableStory(story)) return null;
+  const role = typeof story.role === 'string' && STORY_ANSWERS[story.role] ? story.role : null;
+  if (!role) return null;
+  const answers = Array.isArray(story.answers) ? story.answers : [];
+  const keys = STORY_ANSWERS[role].map((a) => a.key).filter((key) => answers.includes(key));
+  const text = typeof story.text === 'string' ? story.text.trim() : '';
+  if (!text && keys.length === 0) return null;
+  const firstName =
+    story.displayMode === 'firstName' && typeof story.firstName === 'string'
+      ? story.firstName.trim().slice(0, 40)
+      : '';
+  const copy: PublicStory = {
+    role,
+    answers: keys,
+    text,
+    displayMode: firstName ? 'firstName' : 'anonymous',
+    regionId: resolveRegionId(story),
+    approvedAt: story.reviewedAt ?? story.createdAt ?? null,
+  };
+  if (firstName) copy.firstName = firstName;
+  return copy;
+}
+
+/** What the trigger does with `public_stories/{id}` after a write to the source doc. */
+export function publicStoryAction(
+  after: StoryDoc | null | undefined
+): { type: 'set'; data: PublicStory } | { type: 'delete' } {
+  const data = buildPublicStory(after);
+  return data ? { type: 'set', data } : { type: 'delete' };
 }
 
 /** A card path that really belongs to this story (only such paths are deleted). */
