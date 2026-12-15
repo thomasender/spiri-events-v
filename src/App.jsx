@@ -19,9 +19,6 @@ import LayoutApplier from './components/LayoutApplier';
 import DesignModeLauncher from './components/design/DesignModeLauncher';
 import ScrollToTop from './components/ScrollToTop';
 import WinterTheme from './components/WinterTheme';
-import ChristmasFab from './components/ChristmasFab';
-import ChristmasFlyerPopup from './components/ChristmasFlyerPopup';
-import ChristmasChecklistPopup from './components/ChristmasChecklistPopup';
 import ErrorBoundary from './components/ErrorBoundary';
 import ErrorPage from './pages/ErrorPage';
 import NoAccess from './components/NoAccess';
@@ -306,12 +303,9 @@ function AppLayout() {
         </ErrorBoundary>
       </main>
       <Footer />
-      <ChristmasFab />
       <FeedbackButton />
       <CreateEventFab />
       <PwaInstallPrompt />
-      <ChristmasFlyerPopup />
-      <ChristmasChecklistPopup />
       <DonationPopup />
       <CookieConsent />
       <OutboundLinkTracker />
