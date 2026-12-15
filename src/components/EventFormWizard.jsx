@@ -16,6 +16,7 @@ import {
   pickDefaults,
   venueLabel,
   venuesForRegion,
+  rememberedImportValues,
 } from '../utils/eventFormDefaults';
 import { canonicalCity, formatCityWithBezirk } from '../utils/gemeinden';
 import { applyAdminPrefill, shouldPrefillForAdmin } from '../utils/adminPrefill';
@@ -1259,6 +1260,7 @@ export default function EventFormWizard() {
       categories: kategorieOptions.map((o) => o.value),
       resolvePlace: (city) => confidentPlace(index, regionChoices.allRegions, city),
       onlineAllowed: onlineGate.offered,
+      remembered: rememberedImportValues(profile?.eventFormDefaults),
     });
     const photos = Array.isArray(result?.photos) ? result.photos : [];
     const suggestionCount = Object.keys(mapped.suggestions).length + mapped.instagramHandles.length;

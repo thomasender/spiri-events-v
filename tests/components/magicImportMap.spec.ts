@@ -436,4 +436,55 @@ describe('markings', () => {
     expect(magicFieldState(marks, { ...form, date: '2027-01-01' }, 'date')).toBeNull();
     expect(magicFieldState(marks, form, 'link')).toBeNull();
   });
+
+  describe('remembered answers of the last event', () => {
+    const form = {
+      ...EMPTY_FORM,
+      category: 'Sonstiges',
+      city: 'Bludenz',
+      bezirk: 'Bludenz',
+      registration: 'alt@example.at',
+    };
+    const remembered = { category: 'Sonstiges', city: 'Bludenz', registration: 'alt@example.at' };
+    const run = (fields: Fields, formData = form) =>
+      mapMagicImport({
+        formData,
+        fields,
+        today: TODAY,
+        categories: CATEGORIES,
+        remembered,
+        resolvePlace: () => ({ city: 'Altach', bezirk: 'Feldkirch', regionId: 'vorarlberg' }),
+      });
+
+    it('a sure category and a place with a matching postcode replace them', () => {
+      const { patch } = run({
+        ...sure({
+          category: 'Yoga',
+          address: 'Schweizerstraße 33, 6844 Altach',
+          city: [['Altach']],
+        }),
+      });
+      expect(patch.category).toBe('Yoga');
+      expect(patch.city).toBe('Altach');
+    });
+
+    it('what the person changed stays', () => {
+      const { patch } = run(sure({ category: 'Yoga' }), { ...form, category: 'Tanz' });
+      expect(patch.category).toBeUndefined();
+    });
+
+    it('a weak category guess becomes a suggestion', () => {
+      const { patch, suggestions } = run({ category: { value: 'Yoga', confidence: 'low' } });
+      expect(patch.category).toBeUndefined();
+      expect(suggestions.category?.label).toBe('Yoga');
+    });
+
+    it('a price of 0 is "Kostenlos", a window of more than 6 h is hinted', () => {
+      const { patch, hints } = run(
+        sure({ priceType: 'fee', price: 0, time: '12:00', endTime: '19:00' })
+      );
+      expect(patch.contribution).toBe('free');
+      expect(hints.endTime).toBe(MAGIC_HINTS.longWindow);
+    });
+  });
 });

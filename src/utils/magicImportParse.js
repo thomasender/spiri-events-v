@@ -12,7 +12,7 @@
 // today on, "morgen" is tomorrow, "nächsten Samstag" the coming Saturday.
 //
 // Pure functions: everything is tested in tests/components/magicImportParse.spec.ts.
-import { matchCategory } from './categoryMapping.js';
+import { matchCategory, categoryVotes } from './categoryMapping.js';
 
 export const MAX_TEXT_LENGTH = 20000;
 const RECENT_PAST_DAYS = 60;
@@ -1184,16 +1184,34 @@ export function parseEventText(raw, { today = todayInVienna(), source = 'text' }
   return { fields, eventFound };
 }
 
-/** The category a text clearly stands for: by the title, else one single category in the body. */
-export function clearCategory(title, body = '') {
+function mergeVotes(...maps) {
+  const total = new Map();
+  for (const votes of maps) for (const [k, n] of votes) total.set(k, (total.get(k) ?? 0) + n);
+  return [...total.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+/**
+ * The category a text clearly stands for: by the title, else by the short `extras` (Open Graph
+ * title / description: one single category), else by the body when one category clearly
+ * outnumbers the others (at least twice as often as the runner-up).
+ */
+export function clearCategory(title, body = '', extras = []) {
   const byTitle = title ? matchCategory('', title) : null;
   if (byTitle) return byTitle;
-  const found = new Set();
-  for (const line of String(body).split(/\n|[.!?]\s/)) {
-    const hit = matchCategory('', line);
-    if (hit) found.add(hit);
-  }
-  return found.size === 1 ? [...found][0] : null;
+  const fromExtras = mergeVotes(...extras.map((e) => categoryVotes(e)));
+  if (fromExtras.length === 1) return fromExtras[0][0];
+  const ranked = mergeVotes(categoryVotes(body));
+  if (ranked.length === 1) return ranked[0][0];
+  if (ranked.length > 1 && ranked[0][1] >= ranked[1][1] * 2) return ranked[0][0];
+  return null;
+}
+
+/** The most named category of all texts, or null: only ever a suggestion, never filled in. */
+export function likelyCategory(title, ...texts) {
+  const ranked = mergeVotes(categoryVotes(title), ...texts.map((t) => categoryVotes(t)));
+  return ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1])
+    ? ranked[0][0]
+    : null;
 }
 
 // ── Fetched pages (JSON-LD, Open Graph, page text) ────────────────────
@@ -1301,6 +1319,11 @@ export function mergeFields(...sets) {
   return out;
 }
 
+const GENERIC_DESCRIPTION =
+  /\bauf (?:eversports|meetup|eventbrite)\b.{0,40}\ban[.!]|tausende (?:klassen|kurse)|thousands of (?:classes|activities)/i;
+const BOOKING_PLATFORM =
+  /^https?:\/\/(?:[\w-]+\.)*(?:eversports|bookingkit|yogaeasy|eventbrite|meetup|fienta|ticketino|eventfrog)\./i;
+
 /**
  * A page from the callable (`{ url, jsonLd, openGraph, pageText, images }`) -> fields: JSON-LD
  * first, then Open Graph / meta, then the page text (read carefully, `source: 'page'`).
@@ -1314,15 +1337,35 @@ export function fieldsFromPage(page, { today = todayInVienna() } = {}) {
   const fromOg = {};
   const ogTitle = cleanPageTitle(og.title, og.siteName);
   if (ogTitle) fromOg.title = ogTitle.length <= 80 ? high(ogTitle) : low(ogTitle);
-  if (og.description) fromOg.description = high(og.description);
+  // The advert text of a platform ("Sieh dir diese Yoga-Aktivität auf Eversports an …") says
+  // nothing about this event: no description, but it still names the kind of event.
+  const genericDescription = GENERIC_DESCRIPTION.test(og.description ?? '');
+  if (og.description && !genericDescription) fromOg.description = high(og.description);
   const fromText = parseEventText(page.pageText ?? '', { today, source: 'page' }).fields;
   // A long page text says little about where the description starts: only a weak guess.
-  if (!fromJsonLd.description && !fromOg.description && page.pageText) {
+  if (!fromJsonLd.description && !fromOg.description && !genericDescription && page.pageText) {
     fromText.description = page.pageText.length <= 3000 ? high(page.pageText) : low(page.pageText);
   }
   const fields = mergeFields(fromJsonLd, fromOg, fromText);
+  // Category: title, then the short texts of the page (also the platform's advert text), then
+  // the body; an unclear one is only a weak guess (the preview offers it as a suggestion).
+  const shortTexts = [og.title, og.description, upcoming?.name, upcoming?.description].filter(
+    Boolean
+  );
+  const category = clearCategory(fields.title?.value ?? '', page.pageText ?? '', shortTexts);
+  if (category) fields.category = high(category);
+  else {
+    const guess = likelyCategory(fields.title?.value ?? '', ...shortTexts, page.pageText ?? '');
+    if (guess) fields.category = low(guess);
+    else delete fields.category;
+  }
   // The page itself is the "Link" unless it named its own.
   if (!fields.link && page.url) fields.link = high(page.url);
+  if (page.url && BOOKING_PLATFORM.test(page.url) && !fields.registration) {
+    // On a booking platform the page itself is where people sign up.
+    fields.registration = high(page.url);
+    delete fields.link;
+  }
   if (fields.registration && fields.link && fields.registration.value === fields.link.value) {
     delete fields.registration;
   }

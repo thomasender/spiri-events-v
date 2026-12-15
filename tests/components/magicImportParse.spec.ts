@@ -407,3 +407,37 @@ describe('pages (JSON-LD, Open Graph, page text)', () => {
     ).toEqual({ value: 'B', confidence: 'high' });
   });
 });
+
+describe('Eversports-style pages (Trello Magic Import, Kategorie)', () => {
+  const page = {
+    url: 'https://www.eversports.at/activity/d21c9730',
+    jsonLd: [],
+    openGraph: {
+      title: 'Ashtanga Basic Flow, Anfänger*innen',
+      description:
+        'Sieh dir diese Yoga-Aktivität auf Eversports an! Eversports bietet tausende Klassen, Workshops und Sportplätze in deiner Umgebung.',
+    },
+    pageText: 'Tanz Bewegung Yoga Sound\nMittwoch 12:00 – 19:00',
+    images: [],
+  };
+
+  it('takes the category from the platform text, but not its advert as description', () => {
+    const { fields } = fieldsFromPage(page, { today: '2026-12-15' });
+    expect(v(fields.category)).toBe('Yoga');
+    expect(fields.description).toBeUndefined();
+  });
+
+  it('a booking platform page is the registration, not the website', () => {
+    const { fields } = fieldsFromPage(page, { today: '2026-12-15' });
+    expect(v(fields.registration)).toBe(page.url);
+    expect(fields.link).toBeUndefined();
+  });
+
+  it('an unclear category is only a weak guess', () => {
+    const { fields } = fieldsFromPage(
+      { ...page, openGraph: { title: 'Abend' }, pageText: 'Tanz\nYoga\nYoga\nTanz\nYoga' },
+      { today: '2026-12-15' }
+    );
+    expect(fields.category?.confidence).toBe('low');
+  });
+});

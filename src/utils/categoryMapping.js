@@ -20,14 +20,20 @@ function normalize(value) {
 
 // Keyword -> existing category (never a new one). Checked in order.
 const CATEGORY_KEYWORDS = [
-  [/\b(yoga|asana|vinyasa|hatha|yin)\b/, 'Yoga'],
+  [
+    /\b(yoga|yogi|yogini|asana|vinyasa|hatha|yin|ashtanga|astanga|kundalini|iyengar|jivamukti|sivananda|nidra|restorative|acro\s?yoga)\b/,
+    'Yoga',
+  ],
   [/\b(breath\w*|atem\w*|pranayama|holotrop\w*)\b/, 'Breathwork'],
   [/\b(meditat\w*|mindful\w*|achtsam\w*|zazen|zen|vipassana|stille)\b/, 'Meditation'],
   [/\b(sound\w*|klang\w*|gong\w*|handpan|schalen)\b/, 'Soundhealing'],
   [/\b(kirtan|mantra\w*|sing\w*|chant\w*|chor|choir|gesang)\b/, 'Singen'],
   [/\b(dance|tanz\w*|ecstatic|5\s?rhythms|movement|bewegung)\b/, 'Tanz'],
   [/\b(coach\w*)\b/, 'Coaching'],
-  [/\b(body\s?work|k[oö]rper\w*|massage|somatic\w*|feldenkrais|tre)\b/, 'Körperarbeit'],
+  [
+    /\b(body\s?work|k[oö]rper\w*|massage|somatic\w*|feldenkrais|tre|pilates|qi\s?gong|qigong|tai\s?chi)\b/,
+    'Körperarbeit',
+  ],
   [/\b(ern[aä]hr\w*|nutrition|fasten|kochen)\b/, 'Ernährung'],
   [/\b(therap\w*|heilung|healing)\b/, 'Therapie'],
 ];
@@ -36,6 +42,16 @@ function keywordCategory(value) {
   const t = normalize(value);
   for (const [pattern, name] of CATEGORY_KEYWORDS) if (pattern.test(t)) return name;
   return null;
+}
+
+/** How often each existing category is named in `text` (one hit per line / sentence). */
+export function categoryVotes(text) {
+  const votes = new Map();
+  for (const line of String(text ?? '').split(/\n|[.!?]\s/)) {
+    const hit = keywordCategory(line);
+    if (hit) votes.set(hit, (votes.get(hit) ?? 0) + 1);
+  }
+  return votes;
 }
 
 /**

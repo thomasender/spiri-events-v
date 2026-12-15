@@ -26,7 +26,9 @@ import; the person checks a preview and saves through the unchanged wizard.
 3. `magicImportParse.js` turns text / page / OCR text into `fields[key] = { value,
 confidence: 'high' | 'low', hint? }` (dates resolved against today in Europe/Vienna).
 4. `mapMagicImport` (`magicImportMap.js`) maps only `high` values onto the form, never over a
-   filled field (Veranstalter / Kontakt become suggestions, the organizer e-mail is never
+   filled field (answers merely remembered from the last event - Kategorie, Ort, Anmeldung,
+   Webseite, Beitrag - count as free while untouched; an address with a matching postcode beats
+   a remembered city; an unclear category is only suggested) (Veranstalter / Kontakt become suggestions, the organizer e-mail is never
    touched, the Social-Media consent is never set, @names are only offered in step 4).
    Category only on a clear hit, Ort only on a unique hit (`confidentPlace`), Beitrag stays
    "Kostenlos" and is marked when no price is found.

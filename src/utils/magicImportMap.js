@@ -3,8 +3,9 @@
 //
 // Ground rules (Trello "Magic Import"):
 //  - Only sure values ("high") are used; everything else stays empty.
-//  - Nothing the person (or the remembered answers of the last event) already filled in is
-//    overwritten. Veranstalter, Kontakt, Ort and Adresse get a suggestion
+//  - Nothing the person already filled in is overwritten. Answers merely remembered from the
+//    last event (`remembered`: Kategorie, Ort, Anmeldung, Webseite, Beitrag) and left
+//    untouched count as free: the page knows better than yesterday's event. Veranstalter, Kontakt, Ort and Adresse get a suggestion
 //    ("Gefunden: … · Übernehmen") instead; Instagram names are only ever suggested.
 //  - The organizer e-mail and the Social-Media consent are never touched.
 //  - A value set by an earlier import and left unchanged counts as free again, so a second
@@ -56,6 +57,7 @@ export const MAGIC_HINTS = {
   titleShortened: `Auf ${TITLE_MAX_LENGTH} Zeichen gekürzt, bitte prüfen.`,
   descriptionShortened: `Auf ${MAX_DESCRIPTION_LENGTH} Zeichen gekürzt, bitte prüfen.`,
   recurrenceCapped: `Auf ${RECURRENCE_MAX_DAYS} Tage begrenzt, bitte prüfen.`,
+  longWindow: 'Die Zeitspanne ist sehr lang, vielleicht sind das Öffnungszeiten. Bitte prüfen.',
   contributionDefault: 'Kein Preis gefunden: „Kostenlos“ ist nur vorausgewählt, bitte prüfen.',
 };
 
@@ -370,6 +372,7 @@ export function mapMagicImport({
   resolvePlace = () => null,
   onlineAllowed = true,
   previousMarks = {},
+  remembered = {},
 }) {
   const sure = (key) => {
     const f = fields?.[key];
@@ -382,7 +385,11 @@ export function mapMagicImport({
   const ownedByImport = (key) =>
     previousMarks?.[key]?.kind === 'filled' &&
     same(fieldValue(formData, key), previousMarks[key].value);
-  const free = (key) => isFieldEmpty(formData, key) || ownedByImport(key);
+  const isRemembered = (key) =>
+    Object.hasOwn(remembered ?? {}, key) &&
+    !isFieldEmpty({ ...formData, ...remembered }, key) &&
+    same(fieldValue(formData, key), remembered[key]);
+  const free = (key) => isFieldEmpty(formData, key) || ownedByImport(key) || isRemembered(key);
   const fill = (key, value) => {
     patch[key] = value;
     marks[key] = { kind: 'filled', value };
@@ -477,6 +484,10 @@ export function mapMagicImport({
     (patch.endDate || formData.endDate || !startTime || endTime > startTime)
   ) {
     fill('endTime', endTime);
+    const span = (m) => Number(m.slice(0, 2)) * 60 + Number(m.slice(3, 5));
+    if (startTime && endTime > startTime && span(endTime) - span(startTime) > 6 * 60) {
+      hints.endTime = MAGIC_HINTS.longWindow;
+    }
   }
 
   // Wiederholung
@@ -516,7 +527,13 @@ export function mapMagicImport({
         cityPicked: true,
         isOnline: false,
       };
-      if (free('city') && !formData.isOnline) {
+      // An address with a postcode that fits the place beats a place that is only remembered.
+      const sureAddress = sure('address');
+      const strongAddress =
+        typeof sureAddress === 'string' &&
+        /\b\d{4}\b/.test(sureAddress) &&
+        fold(sureAddress).includes(fold(place.city));
+      if ((free('city') || (strongAddress && free('place'))) && !formData.isOnline) {
         Object.assign(patch, placePatch);
         marks.city = { kind: 'filled', value: place.city };
       } else if (fold(place.city) !== fold(formData.city)) {
@@ -535,9 +552,19 @@ export function mapMagicImport({
   // Kategorie
   const category = pickCategory(sure('category'), patch.title ?? rawTitle, categories);
   if (category && free('category')) fill('category', category);
+  else if (!category && free('category')) {
+    // Not sure: offer the best guess as a suggestion and mark the field as open.
+    const guess = fields?.category?.confidence === 'low' ? fields.category.value : null;
+    const guessed = guess ? pickCategory(guess, '', categories) : '';
+    if (guessed && fold(guessed) !== fold(formData.category)) {
+      suggestions.category = { label: guessed, patch: { category: guessed } };
+    }
+    marks.category = { kind: 'missing' };
+  }
 
   // Beitrag
-  const priceType = sure('priceType') ?? (Number.isFinite(sure('price')) ? 'fee' : null);
+  let priceType = sure('priceType') ?? (Number.isFinite(sure('price')) ? 'fee' : null);
+  if (priceType === 'fee' && sure('price') === 0 && !(sure('priceMax') > 0)) priceType = 'free';
   if (priceType && free('contribution')) {
     fill('contribution', priceType);
     if (priceType === 'fee') {

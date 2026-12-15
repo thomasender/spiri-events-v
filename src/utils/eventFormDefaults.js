@@ -157,3 +157,31 @@ export function applyEventFormDefaults(
   }
   return next;
 }
+
+/**
+ * The form values `applyEventFormDefaults` takes over for a new event, in the shape of the
+ * wizard's formData: Magic Import treats them as still free while they are untouched.
+ */
+export function rememberedImportValues(defaults) {
+  if (!defaults || typeof defaults !== 'object') return {};
+  const out = {};
+  const put = (key, value) => {
+    if (typeof value === 'string' && value.trim()) out[key] = value;
+  };
+  put('category', defaults.category);
+  put('registration', text(defaults.registration, 500));
+  put('link', text(defaults.link, 500));
+  if (!defaults.isOnline && text(defaults.city, 120)) {
+    put('city', text(defaults.city, 120));
+    put('place', text(defaults.place));
+    put('bezirk', text(defaults.bezirk, 120));
+    put('placeRegionId', text(defaults.placeRegionId, 60));
+  }
+  if (defaults.contribution === 'fee') {
+    out.contribution = 'fee';
+    out.fee = Number.isFinite(defaults.fee) ? String(defaults.fee) : '';
+    out.feeMax = Number.isFinite(defaults.feeMax) ? String(defaults.feeMax) : '';
+    put('feeNote', text(defaults.feeNote, 21));
+  }
+  return out;
+}

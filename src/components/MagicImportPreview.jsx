@@ -92,7 +92,7 @@ function contributionText(formData) {
   if (formData.contribution !== 'fee') return 'Kostenlos';
   if (!formData.fee) return formData.feeNote || 'Kostenpflichtig';
   const price = formatPriceWithCurrency(formData.fee, formData.priceCurrency, formData.feeMax);
-  return `${price}${formData.feeNote ? ` / ${formData.feeNote}` : ''}`;
+  return `${price || 'Kostenpflichtig'}${formData.feeNote ? ` / ${formData.feeNote}` : ''}`;
 }
 
 /**
@@ -273,9 +273,15 @@ export default function MagicImportPreview({
     if (states.includes('filled')) return 'filled';
     return null;
   };
-  const notes = (keys) =>
-    keys.map((key) =>
-      state(key) || suggestions[key] ? (
+  // One note per area: keys of the same area (contribution, fee, …) share the same text.
+  const notes = (keys) => {
+    const seen = new Set();
+    return keys.map((key) => {
+      if (!state(key) && !suggestions[key]) return null;
+      const id = suggestions[key] ? key : `${state(key)}|${hints[key] ?? ''}`;
+      if (seen.has(id)) return null;
+      seen.add(id);
+      return (
         <MagicFieldNote
           key={key}
           state={state(key)}
@@ -284,8 +290,9 @@ export default function MagicImportPreview({
           onAccept={() => onAcceptSuggestion(key)}
           testId={`magic-preview-${key.replace('.', '-')}`}
         />
-      ) : null
-    );
+      );
+    });
+  };
 
   const [coverBusy, setCoverBusy] = useState(null);
   const [coverError, setCoverError] = useState('');
