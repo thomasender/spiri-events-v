@@ -37,8 +37,9 @@ confidence: 'high' | 'low', hint? }` (dates resolved against today in Europe/Vie
    the wizard's `formData`. Photos are offered: mood photo -> "Als Titelbild verwenden"
    (`handleImageSelect`), flyer -> "Flyer in die Beschreibung einfügen"
    (`uploadDescriptionImage`). "Weiter" opens the first wizard step that misses something,
-   "Zurück zum Formular" step 1, "Neuen Import starten" restores the form from before the
-   import. Afterwards the block is a one-line success bar and the wizard marks the fields.
+   "Zurück zum Formular" step 1, "Neuen Import starten" (also in the success bar) throws
+   everything away: form, cover, saved draft and marks. An import into a form that already holds
+   a title, description or cover asks first: "Alles ersetzen" or "Nur leere Felder füllen". Afterwards the block is a one-line success bar and the wizard marks the fields.
 
 ## Draft storage
 

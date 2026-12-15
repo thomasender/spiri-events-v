@@ -448,7 +448,8 @@ export default function EventFormWizard() {
   // markings are not part of the draft: after a reload the form is simply filled.
   const [magicImport, setMagicImport] = useState(MAGIC_IDLE);
   // The form and Titelbild before the import: "Neuen Import starten" in the preview goes back.
-  const preImportRef = useRef(null);
+  const replaceAnswerRef = useRef(null);
+  const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   // The cover file the person took from an import ("Als Titelbild verwenden").
   const magicCoverRef = useRef(null);
   const latestFormData = useRef(formData);
@@ -1249,11 +1250,66 @@ export default function EventFormWizard() {
     setValidationError('');
   };
 
+  // The form of a brand-new event: defaults of the profile and the answers of the last event.
+  const freshFormData = () => {
+    let base = {
+      ...INITIAL_STATE,
+      ...profileDefaults,
+      ...(requestedRegion && { regionId: requestedRegion }),
+    };
+    if (remembered) {
+      base = applyEventFormDefaults(base, remembered, {
+        organizerDefaults: [emailFallbackName, profileDisplayName],
+        kontaktDefault: user?.email || '',
+        placeAllowed: (placeRegionId) =>
+          !regionChoices.enabled || (placeRegionId || DEFAULT_REGION_ID) === selectedRegion,
+      });
+      const category = knownCategory(remembered.category, allCategories);
+      if (category && !base.category) base = { ...base, category };
+    }
+    return base;
+  };
+
+  // Throws away everything of the form: values, cover, saved draft and import marks.
+  const wipeForm = (base) => {
+    setFormData(base);
+    latestFormData.current = base;
+    setImageFile(null);
+    setImagePreview('');
+    setImageFocalPoint(DEFAULT_FOCAL_POINT);
+    setImageZoom(MIN_IMAGE_ZOOM);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    magicCoverRef.current = null;
+    coverTouchedRef.current = true;
+    clearWizardDraft(draftOwner);
+    clearWizardDraftFiles(draftOwner);
+    setErrors({});
+    setValidationError('');
+  };
+
+  const askReplaceForm = () =>
+    new Promise((resolve) => {
+      replaceAnswerRef.current = resolve;
+      setShowReplaceConfirm(true);
+    });
+  const answerReplaceForm = (replace) => {
+    setShowReplaceConfirm(false);
+    replaceAnswerRef.current?.(replace);
+    replaceAnswerRef.current = null;
+  };
+
   // Maps the reader's fields onto the form (never overwriting what is filled in, see
   // magicImportMap.js) and opens the preview. True when anything was taken over.
   const handleMagicImport = async (result) => {
     const index = await loadPlaceIndex().catch(() => null);
-    const current = latestFormData.current;
+    // A form that already holds something (e.g. a restored draft): replace it or only fill
+    // the gaps? Asked once, the person decides.
+    const hasContent =
+      Boolean(latestFormData.current.title?.trim()) ||
+      !isHtmlEmpty(latestFormData.current.description) ||
+      Boolean(imageFile);
+    const replace = hasContent && magicImport.phase === 'idle' ? await askReplaceForm() : false;
+    const current = replace ? freshFormData() : latestFormData.current;
     const mapped = mapMagicImport({
       formData: current,
       fields: result?.fields ?? {},
@@ -1264,17 +1320,12 @@ export default function EventFormWizard() {
       onlineAllowed: onlineGate.offered,
       remembered: rememberedImportValues(profile?.eventFormDefaults),
       // A second import may replace what the first one filled and the person left alone.
-      previousMarks: magicImport.marks,
+      previousMarks: replace ? {} : magicImport.marks,
     });
     const photos = Array.isArray(result?.photos) ? result.photos : [];
     const suggestionCount = Object.keys(mapped.suggestions).length + mapped.instagramHandles.length;
     if (mapped.filledCount === 0 && suggestionCount === 0 && photos.length === 0) return false;
-    preImportRef.current = {
-      formData: current,
-      imageFile,
-      imageFocalPoint,
-      imageZoom,
-    };
+    if (replace) wipeForm(current);
     const imageCandidates = photos.map((photo, i) => ({
       id: `photo-${i}`,
       kind: photo.kind,
@@ -1327,47 +1378,14 @@ export default function EventFormWizard() {
     for (const c of magicImport.imageCandidates) URL.revokeObjectURL(c.thumbUrl);
   };
 
-  // From the preview: back to the state before the import, block open again.
+  // "Neuen Import starten": everything goes, the form is as new, the block is open again.
   const discardMagicImport = () => {
-    const before = preImportRef.current;
-    if (before) {
-      setFormData(before.formData);
-      if (before.imageFile !== imageFile) {
-        if (before.imageFile) {
-          setImageFile(before.imageFile);
-          setImagePreview(URL.createObjectURL(before.imageFile));
-        } else {
-          setImageFile(null);
-          setImagePreview('');
-        }
-        setImageFocalPoint(before.imageFocalPoint);
-        setImageZoom(before.imageZoom);
-      }
-    }
-    preImportRef.current = null;
-    magicCoverRef.current = null;
     releaseMagicThumbs();
+    wipeForm(freshFormData());
     setMagicImport(MAGIC_IDLE);
-    setErrors({});
-    setValidationError('');
     setCurrentStep(1);
   };
-
-  // From the success bar: the block opens again, what was imported stays.
-  const restartMagicImport = () => {
-    releaseMagicThumbs();
-    // The marks stay: what the last import filled and the person left alone may be replaced.
-    setMagicImport({ ...MAGIC_IDLE, marks: magicImport.marks });
-    // So does the cover it brought along: a new import must not show the old event's photo.
-    if (imageFile && imageFile === magicCoverRef.current) {
-      magicCoverRef.current = null;
-      setImageFile(null);
-      setImagePreview('');
-      setImageFocalPoint(DEFAULT_FOCAL_POINT);
-      setImageZoom(MIN_IMAGE_ZOOM);
-    }
-    setCurrentStep(1);
-  };
+  const restartMagicImport = discardMagicImport;
 
   // Preview -> wizard. "Weiter" opens the first step that still misses something (with its
   // usual error messages), or the summary; "Zurück zum Formular" opens step 1.
@@ -3060,6 +3078,16 @@ export default function EventFormWizard() {
         onSaveDraft={handleDuplicateSaveDraft}
         onBack={() => setDuplicateCandidates([])}
         onDiscard={() => setShowDiscardConfirm(true)}
+      />
+
+      <ConfirmDialog
+        isOpen={showReplaceConfirm}
+        title="Formular ersetzen?"
+        message="Dein Formular enthält schon Angaben. Sollen sie durch den Import ersetzt werden, oder soll der Import nur leere Felder füllen?"
+        confirmLabel="Alles ersetzen"
+        cancelLabel="Nur leere Felder füllen"
+        onConfirm={() => answerReplaceForm(true)}
+        onCancel={() => answerReplaceForm(false)}
       />
 
       <ConfirmDialog

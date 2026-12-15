@@ -199,6 +199,31 @@ describe('Magic Import in the event wizard: preview', () => {
     expect(await screen.findByLabelText('Titel *')).toHaveValue('');
   });
 
+  it('"Neuen Import starten" in the success bar throws everything away', async () => {
+    renderWizard();
+    await importText();
+    fireEvent.click(screen.getByTestId('magic-preview-restart'));
+    await screen.findByTestId('magic-import-block');
+    await importText('Yoga am Morgen\nSo, 21.3.2027, 8 Uhr');
+    fireEvent.click(screen.getByRole('button', { name: PREVIEW_TEXT.toForm }));
+    fireEvent.click(await screen.findByRole('button', { name: MAGIC_IMPORT_TEXT.restart }));
+    fireEvent.click(await screen.findByRole('button', { name: /Weiter/ }));
+    expect(await screen.findByLabelText('Titel *')).toHaveValue('');
+  });
+
+  it('an import into a filled form asks: replace everything or only fill the gaps', async () => {
+    renderWizard();
+    fireEvent.click(screen.getByRole('button', { name: /Weiter/ }));
+    fireEvent.change(await screen.findByLabelText('Titel *'), { target: { value: 'Mein Titel' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    runMagicImport.mockResolvedValue(result());
+    fireEvent.change(screen.getByLabelText(MAGIC_IMPORT_TEXT.label), { target: { value: TEXT } });
+    fireEvent.click(screen.getByTestId('magic-import-start'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Alles ersetzen' }));
+    const preview = await screen.findByTestId('magic-preview');
+    expect(within(preview).getByRole('heading', { level: 1 })).toHaveTextContent('Kakao-Zeremonie');
+  });
+
   it('mood photo -> "Als Titelbild verwenden", flyer -> only offered for the description', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     renderWizard();
