@@ -46,6 +46,13 @@ describe('Content-Security-Policy', () => {
     expect(directive('script-src')).not.toContain('blob:');
   });
 
+  it('lets the Magic Import read photos: WebAssembly from our own /ocr/ files, no blob: worker', () => {
+    // Tesseract's core is WebAssembly; 'wasm-unsafe-eval' allows compiling it, not eval().
+    expect(directive('script-src')).toContain("'wasm-unsafe-eval'");
+    expect(directive('script-src')).not.toContain('https://cdn.jsdelivr.net');
+    expect(directive('connect-src')).not.toContain('https://cdn.jsdelivr.net');
+  });
+
   it('does not open script-src to everything', () => {
     const scripts = directive('script-src');
     expect(scripts).not.toContain('*');
