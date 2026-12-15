@@ -449,6 +449,8 @@ export default function EventFormWizard() {
   const [magicImport, setMagicImport] = useState(MAGIC_IDLE);
   // The form and Titelbild before the import: "Neuen Import starten" in the preview goes back.
   const preImportRef = useRef(null);
+  // The cover file the person took from an import ("Als Titelbild verwenden").
+  const magicCoverRef = useRef(null);
   const latestFormData = useRef(formData);
   useEffect(() => {
     latestFormData.current = formData;
@@ -1261,6 +1263,8 @@ export default function EventFormWizard() {
       resolvePlace: (city) => confidentPlace(index, regionChoices.allRegions, city),
       onlineAllowed: onlineGate.offered,
       remembered: rememberedImportValues(profile?.eventFormDefaults),
+      // A second import may replace what the first one filled and the person left alone.
+      previousMarks: magicImport.marks,
     });
     const photos = Array.isArray(result?.photos) ? result.photos : [];
     const suggestionCount = Object.keys(mapped.suggestions).length + mapped.instagramHandles.length;
@@ -1341,6 +1345,7 @@ export default function EventFormWizard() {
       }
     }
     preImportRef.current = null;
+    magicCoverRef.current = null;
     releaseMagicThumbs();
     setMagicImport(MAGIC_IDLE);
     setErrors({});
@@ -1351,7 +1356,16 @@ export default function EventFormWizard() {
   // From the success bar: the block opens again, what was imported stays.
   const restartMagicImport = () => {
     releaseMagicThumbs();
-    setMagicImport(MAGIC_IDLE);
+    // The marks stay: what the last import filled and the person left alone may be replaced.
+    setMagicImport({ ...MAGIC_IDLE, marks: magicImport.marks });
+    // So does the cover it brought along: a new import must not show the old event's photo.
+    if (imageFile && imageFile === magicCoverRef.current) {
+      magicCoverRef.current = null;
+      setImageFile(null);
+      setImagePreview('');
+      setImageFocalPoint(DEFAULT_FOCAL_POINT);
+      setImageZoom(MIN_IMAGE_ZOOM);
+    }
     setCurrentStep(1);
   };
 
@@ -1389,6 +1403,7 @@ export default function EventFormWizard() {
   const takeMagicCover = async (candidate) => {
     if (!candidate?.file) return false;
     await handleImageSelect(candidate.file);
+    magicCoverRef.current = candidate.file;
     return true;
   };
 
