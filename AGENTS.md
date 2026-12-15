@@ -195,6 +195,9 @@ two-line "read this when".
 - Read `docs/guest-event-draft.md` ONLY when you touch who may open `/admin/new`, the wizard's
   draft storage (`wizardDraftStorage.js`, `wizardDraftFiles.js`), its end page for guests /
   unconfirmed e-mails, or the `next` of the confirmation mail (`AuthActionPage`).
+- Read `docs/magic-import.md` ONLY when you touch the "Magic Import" of the event wizard
+  (`MagicImportBlock`, `MagicImportPreview`, `magicImportParse.js` / `magicImportMap.js`, the OCR
+  in `magicImportPhotos.js` with its `/ocr/` files and CSP) or the callable `magicImport`.
 - Read `docs/push-notifications.md` ONLY when you touch Web Push (`public/push-sw.js`,
   `src/lib/pushMessaging.js`, `functions/src/push.ts` / `pushRouting.ts`, the push step in
   `chat.ts`, `pushTokens`, the push part of the profile) or set up the VAPID key.

@@ -515,7 +515,24 @@ Weitere Kooperationspartner (zum Beispiel Veranstaltungskalender, Tourismusorgan
 *Ihre Rechte:* Siehe Abschnitt 6. Fragen an admin@thetribe.at.`,
       },
       {
-        heading: '22. Änderungen dieser Datenschutzerklärung',
+        anchor: 'magic-import',
+        heading: '22. Magic Import beim Eintragen eines Events',
+        text: `Angemeldete Nutzer:innen können beim Anlegen eines neuen Events einen Link, einen kopierten Text oder Fotos (z. B. einen Flyer oder Screenshot) in den „Magic Import“ geben. Daraus befüllen wir das Formular. Wir setzen dafür keine künstliche Intelligenz und keinen externen KI-Dienst ein; die Angaben werden nach festen Regeln ausgelesen.
+
+*Links:* Unser Server (Google Cloud Functions in Frankfurt, siehe Abschnitt 9) ruft die angegebene Seite einmal ab und liest daraus Titel, Datum, Ort, Preis, Beschreibung und das Vorschaubild der Seite. Der Betreiber der Seite sieht dabei einen Abruf von unserem Server, nicht von Ihrem Gerät. Auch das Vorschaubild der Seite lädt unser Server, damit wir es Ihnen als Titelbild anbieten können; übernommen wird es nur auf Ihren Klick („Als Titelbild verwenden“).
+
+*Texte:* Ein eingefügter Text wird nur in Ihrem Browser ausgewertet und nicht an uns geschickt.
+
+*Fotos:* Fotos werden nur in Ihrem Browser gelesen (Texterkennung). Dabei werden sie verkleinert und Standort- und Kameradaten (EXIF) entfernt. Die Fotos werden nicht an uns oder andere geschickt, außer Sie übernehmen eines ausdrücklich als Titelbild oder in die Beschreibung; dann wird es wie jedes andere hochgeladene Bild gespeichert (siehe Abschnitt 10).
+
+*Was wird gespeichert?* Nichts aus dem Import selbst: Links, Texte, Fotos und das Ergebnis werden nicht gespeichert und nicht protokolliert. Gespeichert wird erst das Event, wenn Sie es selbst speichern oder einreichen. Damit der Dienst nicht missbraucht wird, zählen wir pro Konto, wie oft der Import in der letzten Stunde genutzt wurde; Fehlerprotokolle enthalten nur die Art des Fehlers, keine Inhalte.
+
+*Rechtsgrundlage:* Die Bereitstellung der von Ihnen angeforderten Funktion (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse am Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). Die Nutzung ist freiwillig; das Formular funktioniert auch ohne Magic Import.
+
+*Ihre Rechte:* Siehe Abschnitt 6. Fragen an admin@thetribe.at.`,
+      },
+      {
+        heading: '23. Änderungen dieser Datenschutzerklärung',
         text: `Wir behalten uns vor, diese Datenschutzerklärung bei Änderungen der App oder der Rechtslage anzupassen. Die jeweils aktuelle Version finden Sie immer auf dieser Seite.
 
 Die Regeln für die Nutzung der Website finden Sie in unseren [Nutzungsbedingungen](/nutzungsbedingungen).`,

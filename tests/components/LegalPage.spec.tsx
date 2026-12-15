@@ -215,7 +215,7 @@ describe('LegalPage Instagram channels (per region)', () => {
 });
 
 describe('LegalPage Vereinsmitglieder', () => {
-  it('has section 20 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Änderungen" is 22', () => {
+  it('has section 20 "Vereinsmitglieder" with an anchor, Mollie and legal bases; "Änderungen" is 23', () => {
     const { container } = renderLegalPage('datenschutz');
     const heading = container.querySelector('h2#vereinsmitglieder');
     expect(heading).toHaveTextContent('20. Vereinsmitglieder');
@@ -224,7 +224,17 @@ describe('LegalPage Vereinsmitglieder', () => {
     expect(text).toContain('Art. 6 Abs. 1 lit. b DSGVO');
     expect(text).toContain('Art. 6 Abs. 1 lit. a DSGVO');
     const headings = Array.from(container.querySelectorAll('h2')).map((h) => h.textContent);
-    expect(headings.some((h) => /^22\. Änderungen/.test(h ?? ''))).toBe(true);
+    expect(headings.some((h) => /^23\. Änderungen/.test(h ?? ''))).toBe(true);
+  });
+
+  it('has section 22 "Magic Import" (anchor magic-import): no AI service, photos stay in the browser', () => {
+    const { container } = renderLegalPage('datenschutz');
+    const heading = container.querySelector('h2#magic-import');
+    expect(heading).toHaveTextContent('22. Magic Import');
+    const text = heading?.closest('section')?.textContent ?? '';
+    expect(text).toContain('keine künstliche Intelligenz');
+    expect(text).toContain('nur in Ihrem Browser gelesen');
+    expect(text).toContain('nicht gespeichert');
   });
 });
 
