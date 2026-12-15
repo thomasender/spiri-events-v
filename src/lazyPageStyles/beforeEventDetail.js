@@ -64,6 +64,8 @@ import '../components/EventForm.css';
 import '../components/RichTextView.css';
 import '../components/EventFormWizard.css';
 import '../components/SeriesDatesOverview.css';
+import '../components/MagicImportBlock.css';
+import '../components/MagicImportPreview.css';
 
 // LegalPage
 import '../pages/LegalPage.css';

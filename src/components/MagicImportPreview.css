@@ -1,0 +1,219 @@
+/* Magic Import preview (docs/magic-import.md): the event laid out with the event page's own
+   classes (EventDetailPage.css), plus a pencil per editable area and the import markings. */
+
+.magic-preview-intro {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: color-mix(in srgb, var(--accent-create-event) 18%, #fff);
+  border: 1px solid var(--accent-create-event);
+  border-radius: var(--radius-md);
+}
+
+.magic-preview-intro .magic-import-description {
+  margin-bottom: 0;
+}
+
+.magic-preview-page {
+  line-height: 1.4;
+}
+
+/* One editable area: content and an always visible pencil (touch has no hover). */
+.magic-preview-area {
+  position: relative;
+  margin: 0 calc(-1 * var(--space-2)) var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.magic-preview-area:hover {
+  border-color: var(--border);
+}
+
+.magic-preview-area--filled {
+  border-color: var(--accent-create-event);
+  background-color: color-mix(in srgb, var(--accent-create-event) 18%, #fff);
+}
+
+.magic-preview-area--missing {
+  border-color: var(--error);
+}
+
+.magic-preview-area--editing,
+.magic-preview-area--editing:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-calendar);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.magic-preview-view {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.magic-preview-view-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.magic-preview-view-content .detail-item {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.magic-preview-view-content .event-title,
+.magic-preview-view-content .event-image-wrapper {
+  margin-bottom: 0;
+}
+
+.magic-preview-edit {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-calendar);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.magic-preview-edit:hover {
+  background: var(--bg-secondary);
+}
+
+.magic-preview-edit:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.magic-preview-editor .form-group {
+  margin-bottom: var(--space-3);
+}
+
+.magic-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 var(--space-3);
+}
+
+.magic-preview-row .magic-preview-field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.magic-preview-row .checkbox-label {
+  margin-bottom: var(--space-3);
+}
+
+.magic-preview-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: none;
+}
+
+.magic-preview-radios legend {
+  width: 100%;
+  margin-bottom: var(--space-1-5);
+  font-weight: 500;
+}
+
+.magic-preview-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.magic-preview-inline {
+  margin: 0;
+}
+
+.magic-preview-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.magic-preview-empty {
+  margin: 0;
+  color: var(--text-light);
+}
+
+.magic-preview-image-empty {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  background: var(--bg-calendar);
+  font-size: var(--text-85);
+  color: var(--text-primary);
+}
+
+/* Photos of the import: "Als Titelbild verwenden" / "Flyer in die Beschreibung einfügen". */
+.magic-preview-images {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.magic-preview-image-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.magic-preview-image-option img {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.magic-preview-flyer-hint {
+  margin: 0 0 var(--space-1-5);
+  font-size: var(--text-90);
+  color: var(--text-secondary);
+}
+
+.magic-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magic-preview-area,
+  .magic-preview-edit {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .magic-preview-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

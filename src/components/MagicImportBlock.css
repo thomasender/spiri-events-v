@@ -1,0 +1,372 @@
+/* Magic Import (docs/magic-import.md). Light gold box from --accent-create-event, the
+   bright --accent-magic button; markings of the fields the import filled. */
+
+.magic-import {
+  margin-bottom: var(--space-6);
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--accent-create-event) 18%, #fff);
+  border: 2px solid var(--accent-create-event);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+/* --pending-text on the gold fill stays below 4.5:1, so the label uses --text-primary. */
+.magic-import-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.magic-import-heading {
+  margin: 0 0 var(--space-1-5);
+  font-size: var(--text-120);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.magic-import-description {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-95);
+  color: var(--text-secondary);
+}
+
+.magic-import .input-label-row {
+  margin-bottom: var(--space-1-5);
+}
+
+/* One white input field: the textarea, the thumbnails and, under a dashed line, the upload bar. */
+.magic-import-field {
+  background-color: var(--bg-calendar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease;
+}
+
+.magic-import-field:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.magic-import-field--drag,
+.magic-import-field--drag:focus-within {
+  border-color: var(--accent-create-event);
+}
+
+.magic-import-input,
+.magic-import-input:focus {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+  font: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.magic-import-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  list-style: none;
+}
+
+.magic-import-thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.magic-import-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.magic-import-thumb-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-calendar);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.magic-import-thumb-remove:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
+}
+
+.magic-import-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
+  border-top: 1px dashed var(--border);
+}
+
+/* Hidden but focusable: Tab reaches it and the label button shows the focus. */
+.magic-import-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.magic-import-file:focus-visible + .magic-import-upload-btn {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.magic-import-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  cursor: pointer;
+}
+
+.magic-import-upload-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-85);
+  color: var(--text-secondary);
+}
+
+.magic-import-counter {
+  margin-left: auto;
+  font-size: var(--text-85);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  /* No drag & drop on phones. */
+  .magic-import-upload-hint {
+    display: none;
+  }
+}
+
+.magic-import-button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2-5);
+  width: 100%;
+  min-height: 56px;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-magic);
+  color: var(--text-primary);
+  font-size: var(--text-115);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.magic-import-button:hover:not(:disabled) {
+  background: var(--accent-magic-hover);
+  transform: translateY(-1px);
+}
+
+.magic-import-button:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.magic-import-button:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+/* Slow white sheen once something is pasted. */
+.magic-import-button--shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: magic-import-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes magic-import-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magic-import-button--shine::after {
+    animation: none;
+    display: none;
+  }
+
+  .magic-import-button,
+  .magic-import-button:hover:not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+}
+
+.magic-import-status .error-text {
+  display: block;
+  margin: var(--space-2) 0 0;
+}
+
+.magic-import-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.magic-import-privacy,
+.magic-import-scroll-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-85);
+  color: var(--text-secondary);
+}
+
+.magic-import-privacy svg,
+.magic-import-scroll-hint svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.magic-import-privacy a {
+  color: var(--text-secondary);
+  text-decoration: underline;
+}
+
+.magic-import-scroll-hint {
+  margin-top: var(--space-3);
+}
+
+.magic-import-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.magic-import-guest p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* After an import: one line. */
+.magic-import-success {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--accent-create-event) 18%, #fff);
+  border: 1px solid var(--accent-create-event);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-90);
+  color: var(--text-primary);
+}
+
+.magic-import-success svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.magic-import-restart {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── Markings in the wizard ─────────────────────────────────────────── */
+
+.magic-field--filled input:not([type='checkbox']):not([type='radio']),
+.magic-field--filled select,
+.magic-field--filled textarea,
+.magic-field--filled .rte-wrapper,
+.magic-field--filled .kategorie__control,
+.magic-field--filled .radio-label.active {
+  border-color: var(--accent-create-event);
+  background-color: color-mix(in srgb, var(--accent-create-event) 18%, #fff);
+}
+
+.magic-field-note {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-85);
+  color: var(--pending-text);
+}
+
+.magic-field-note--missing {
+  color: var(--error);
+}
+
+.magic-suggestion {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-85);
+  color: var(--text-secondary);
+}
+
+.magic-suggestion button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Wraps the Ort field (a grid cell of .form-row) for its marking. */
+.magic-field-wrap {
+  min-width: 0;
+}

@@ -6,7 +6,8 @@ import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useEvents, BEZIRKE } from '../hooks/useEvents';
 import CityField from './CityField';
-import { validatePlaceChoice } from '../utils/placeDistrict';
+import { confidentPlace, validatePlaceChoice } from '../utils/placeDistrict';
+import { loadPlaceIndex } from '../lib/placeData';
 import {
   applyEventFormDefaults,
   isRememberableVenue,
@@ -30,6 +31,7 @@ import {
   getImageDimensions,
   getAspectRatioRecommendation,
   MAX_INPUT_SIZE_BYTES,
+  uploadDescriptionImage,
 } from '../lib/imageUpload';
 import { IMAGE_FORMAT_HINT } from '../utils/imageFormatHint';
 import {
@@ -55,7 +57,7 @@ import RichTextEditor from './RichTextEditorLazy';
 import RichTextView from './RichTextView';
 import FocalPointPicker from './FocalPointPicker';
 import EventCard from './EventCard';
-import { isHtmlEmpty } from '../utils/sanitize';
+import { isHtmlEmpty, sanitizeHtml } from '../utils/sanitize';
 import { normalizeLink } from '../utils/link';
 import { FAQ_EVENT_GUIDE_PATH } from '../utils/faqs';
 import { newEventId } from '../utils/eventId';
@@ -117,6 +119,7 @@ import { getCategoryColor } from '../utils/categoryColors';
 import { getMissingProfileFields } from '../utils/profile';
 import InstagramConsentField from './InstagramConsentField';
 import {
+  MAX_EXTRA_HANDLES,
   normalizeExtraHandles,
   normalizeInstagramHandle,
   resolveInstagramHandleOverride,
@@ -138,6 +141,15 @@ import {
   normalizeMessengerSelection,
 } from '../utils/contactFormat';
 import ContactMessengerChoice from './ContactMessengerChoice';
+import MagicImportBlock, { MagicFieldNote } from './MagicImportBlock';
+import MagicImportPreview from './MagicImportPreview';
+import { fetchPageImage } from '../lib/magicImport';
+import {
+  firstMarkedStep,
+  magicFieldState,
+  mapMagicImport,
+  todayInVienna,
+} from '../utils/magicImportMap';
 import './EventForm.css';
 import './EventFormWizard.css';
 
@@ -252,6 +264,15 @@ const guestDescriptionImageUpload = async () => {
   const err = new Error('guest description image');
   err.userMessage = 'Bilder in der Beschreibung kannst du nach der Anmeldung einfügen.';
   throw err;
+};
+
+const MAGIC_IDLE = {
+  phase: 'idle',
+  marks: {},
+  hints: {},
+  suggestions: {},
+  instagramHandles: [],
+  imageCandidates: [],
 };
 
 export default function EventFormWizard() {
@@ -421,6 +442,16 @@ export default function EventFormWizard() {
   const [rightsConfirmed, setRightsConfirmed] = useState(
     Boolean(restoredDraft && restoredDraft.rightsConfirmed)
   );
+  // Magic Import (docs/magic-import.md): 'idle' (block open), 'preview' (the imported event
+  // laid out like the event page, editable in place) or 'done' (one-line success bar). The
+  // markings are not part of the draft: after a reload the form is simply filled.
+  const [magicImport, setMagicImport] = useState(MAGIC_IDLE);
+  // The form and Titelbild before the import: "Neuen Import starten" in the preview goes back.
+  const preImportRef = useRef(null);
+  const latestFormData = useRef(formData);
+  useEffect(() => {
+    latestFormData.current = formData;
+  });
   // Default comes from the profile (which may load after the first render);
   // once the user clicks the box or a draft supplies a value, it is theirs.
   const [instagramConsent, setInstagramConsent] = useState(
@@ -1200,11 +1231,233 @@ export default function EventFormWizard() {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  const extraInstagramHandles = normalizeExtraHandles(
-    instagramExtraHandles,
+  // ── Magic Import ──────────────────────────────────────────────────────
+  // Like picking the Ort: an offered region follows the place.
+  const withPlaceRegion = (patch) =>
+    patch.placeRegionId &&
+    regionChoices.enabled &&
+    regionChoices.options.some((r) => r.id === patch.placeRegionId)
+      ? { ...patch, regionId: patch.placeRegionId }
+      : patch;
+
+  const applyMagicPatch = (patch) => {
+    setFormData((prev) => ({ ...prev, ...withPlaceRegion(patch) }));
+    setErrors({});
+    setValidationError('');
+  };
+
+  // Maps the reader's fields onto the form (never overwriting what is filled in, see
+  // magicImportMap.js) and opens the preview. True when anything was taken over.
+  const handleMagicImport = async (result) => {
+    const index = await loadPlaceIndex().catch(() => null);
+    const current = latestFormData.current;
+    const mapped = mapMagicImport({
+      formData: current,
+      fields: result?.fields ?? {},
+      today: todayInVienna(),
+      sourceUrl: result?.sourceUrl ?? null,
+      categories: kategorieOptions.map((o) => o.value),
+      resolvePlace: (city) => confidentPlace(index, regionChoices.allRegions, city),
+      onlineAllowed: onlineGate.offered,
+    });
+    const photos = Array.isArray(result?.photos) ? result.photos : [];
+    const suggestionCount = Object.keys(mapped.suggestions).length + mapped.instagramHandles.length;
+    if (mapped.filledCount === 0 && suggestionCount === 0 && photos.length === 0) return false;
+    preImportRef.current = {
+      formData: current,
+      imageFile,
+      imageFocalPoint,
+      imageZoom,
+    };
+    const imageCandidates = photos.map((photo, i) => ({
+      id: `photo-${i}`,
+      kind: photo.kind,
+      file: photo.file,
+      thumbUrl: URL.createObjectURL(photo.file),
+    }));
+    applyMagicPatch(mapped.patch);
+    setMagicImport({
+      phase: 'preview',
+      marks: mapped.marks,
+      hints: mapped.hints,
+      suggestions: mapped.suggestions,
+      instagramHandles: mapped.instagramHandles,
+      imageCandidates,
+    });
+    // The page's own photo (og:image / JSON-LD) comes through our server (the CSP shows no
+    // foreign images) and is only offered, in the background.
+    const pageImage = Array.isArray(result?.pageImages) ? result.pageImages[0] : null;
+    if (pageImage) {
+      fetchPageImage(pageImage)
+        .then((file) => {
+          if (!file) return;
+          setMagicImport((prev) =>
+            prev.phase === 'idle'
+              ? prev
+              : {
+                  ...prev,
+                  imageCandidates: [
+                    ...prev.imageCandidates,
+                    { id: 'page-0', kind: 'photo', file, thumbUrl: URL.createObjectURL(file) },
+                  ],
+                }
+          );
+        })
+        .catch(() => {});
+    }
+    return true;
+  };
+
+  // Opening and leaving the preview start at the top, like a new wizard step.
+  const magicPhase = magicImport.phase;
+  const lastMagicPhase = useRef(magicPhase);
+  useEffect(() => {
+    if (lastMagicPhase.current === magicPhase) return;
+    lastMagicPhase.current = magicPhase;
+    wizardContainerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [magicPhase]);
+
+  const releaseMagicThumbs = () => {
+    for (const c of magicImport.imageCandidates) URL.revokeObjectURL(c.thumbUrl);
+  };
+
+  // From the preview: back to the state before the import, block open again.
+  const discardMagicImport = () => {
+    const before = preImportRef.current;
+    if (before) {
+      setFormData(before.formData);
+      if (before.imageFile !== imageFile) {
+        if (before.imageFile) {
+          setImageFile(before.imageFile);
+          setImagePreview(URL.createObjectURL(before.imageFile));
+        } else {
+          setImageFile(null);
+          setImagePreview('');
+        }
+        setImageFocalPoint(before.imageFocalPoint);
+        setImageZoom(before.imageZoom);
+      }
+    }
+    preImportRef.current = null;
+    releaseMagicThumbs();
+    setMagicImport(MAGIC_IDLE);
+    setErrors({});
+    setValidationError('');
+    setCurrentStep(1);
+  };
+
+  // From the success bar: the block opens again, what was imported stays.
+  const restartMagicImport = () => {
+    releaseMagicThumbs();
+    setMagicImport(MAGIC_IDLE);
+    setCurrentStep(1);
+  };
+
+  // Preview -> wizard. "Weiter" opens the first step that still misses something (with its
+  // usual error messages), or the summary; "Zurück zum Formular" opens step 1.
+  const leaveMagicPreview = (toFirstGap) => {
+    setMagicImport((prev) => ({ ...prev, phase: 'done' }));
+    if (!toFirstGap) {
+      setCurrentStep(1);
+      return;
+    }
+    let step = 1;
+    while (step < STEPS.length && Object.keys(validateStep(step)).length === 0) step += 1;
+    const stepErrors = step < STEPS.length ? validateStep(step) : {};
+    setErrors(stepErrors);
+    setValidationError(
+      Object.keys(stepErrors).length > 0 ? 'Bitte fülle alle Pflichtfelder aus.' : ''
+    );
+    setCurrentStep(step);
+  };
+
+  const acceptMagicSuggestion = (key) => {
+    const suggestion = magicImport.suggestions[key];
+    if (!suggestion) return;
+    applyMagicPatch(suggestion.patch);
+    setMagicImport((prev) => {
+      const suggestions = { ...prev.suggestions };
+      delete suggestions[key];
+      const value =
+        key === 'organizer.name' ? suggestion.patch.organizer.name : suggestion.patch[key];
+      return { ...prev, suggestions, marks: { ...prev.marks, [key]: { kind: 'filled', value } } };
+    });
+  };
+
+  const takeMagicCover = async (candidate) => {
+    if (!candidate?.file) return false;
+    await handleImageSelect(candidate.file);
+    return true;
+  };
+
+  // A flyer goes into the description as an image of the editor (uploaded like one).
+  const insertMagicFlyer = async (candidate) => {
+    const url = await uploadDescriptionImage(candidate.file);
+    const src = String(url).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    setFormData((prev) => ({
+      ...prev,
+      description: sanitizeHtml(`${prev.description || ''}<p><img src="${src}" alt="Flyer"></p>`),
+    }));
+  };
+
+  const magicState = (key) =>
+    magicImport.phase === 'done' ? magicFieldState(magicImport.marks, formData, key) : null;
+  const magicClass = (key) => (magicState(key) === 'filled' ? ' magic-field--filled' : '');
+  const magicNote = (key) =>
+    magicImport.phase === 'done' ? (
+      <MagicFieldNote
+        state={magicState(key)}
+        hint={magicState(key) ? magicImport.hints[key] : undefined}
+        suggestion={magicImport.suggestions[key]}
+        onAccept={() => acceptMagicSuggestion(key)}
+        testId={`magic-${key.replace('.', '-')}`}
+      />
+    ) : null;
+
+  const renderMagicCityField = ({ city, bezirk, placeRegionId, onChange }) =>
+    useGemeinden ? (
+      <CityField
+        city={city}
+        bezirk={bezirk}
+        onChange={onChange}
+        regions={regionChoices.allRegions}
+        placeRegionId={pickEventRegionId(placeRegionId || formData.regionId)}
+        homeRegionId={homeRegionId}
+      />
+    ) : (
+      <CityField
+        free
+        region={selectedRegionObj}
+        regions={regionChoices.allRegions}
+        placeRegionId={placeRegionId}
+        homeRegionId={homeRegionId}
+        placeholder={examples.place}
+        city={city}
+        bezirk={bezirk}
+        onChange={onChange}
+      />
+    );
+
+  // Guest in the Magic Import block: keep the draft, log in, come back here.
+  const handleGuestMagicLogin = () => {
+    persistDraft();
+    navigate('/login', {
+      state: { from: `/admin/new${location.search}`, authMode: 'login', createEventDraft: true },
+    });
+  };
+
+  const ownInstagramHandle =
     normalizeInstagramHandle(instagramHandleOverride) ||
-      normalizeInstagramHandle(profile?.socialMedia?.instagram)
-  );
+    normalizeInstagramHandle(profile?.socialMedia?.instagram);
+  const extraInstagramHandles = normalizeExtraHandles(instagramExtraHandles, ownInstagramHandle);
+  // Instagram names found by the Magic Import: only offered, never entered by themselves.
+  const magicInstagramHandles =
+    extraInstagramHandles.length >= MAX_EXTRA_HANDLES
+      ? []
+      : magicImport.instagramHandles.filter((handle) => {
+          const known = [ownInstagramHandle, ...extraInstagramHandles].filter(Boolean);
+          return !known.some((h) => h.toLowerCase() === handle.toLowerCase());
+        });
 
   const buildEventData = (status) => ({
     title: formData.title.trim(),
@@ -1545,7 +1798,7 @@ export default function EventFormWizard() {
         </p>
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('organizer.name')}`}>
         <label htmlFor="organizer.name">Veranstalter *</label>
         <input
           id="organizer.name"
@@ -1558,9 +1811,10 @@ export default function EventFormWizard() {
           className={errors['organizer.name'] ? 'input-error' : ''}
         />
         {errors['organizer.name'] && <span className="error-text">{errors['organizer.name']}</span>}
+        {magicNote('organizer.name')}
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('kontakt')}`}>
         <div className="input-label-row">
           <label htmlFor="kontakt">Kontakt für Teilnehmer:innen *</label>
           <span className="input-info">
@@ -1579,6 +1833,7 @@ export default function EventFormWizard() {
           className={errors.kontakt ? 'input-error' : ''}
         />
         {errors.kontakt && <span className="error-text">{errors.kontakt}</span>}
+        {magicNote('kontakt')}
         <ContactMessengerChoice
           kontakt={formData.kontakt}
           value={formData.kontaktMessenger}
@@ -1586,7 +1841,7 @@ export default function EventFormWizard() {
         />
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('registration')}`}>
         <div className="input-label-row">
           <label htmlFor="registration">Anmeldung (optional)</label>
           <span className="input-info">
@@ -1603,7 +1858,76 @@ export default function EventFormWizard() {
           maxLength={REGISTRATION_MAX_LENGTH}
           placeholder="z.B. Buchungslink, Telefonnummer oder E-Mail"
         />
+        {magicNote('registration')}
       </div>
+    </div>
+  );
+
+  const renderCoverField = () => (
+    <div className="form-group">
+      <label>Titelbild</label>
+      <p className="image-hint" data-testid="title-image-hint">
+        Das Titelbild sollte ein ausdrucksstarkes Symbolfoto sein. Flyer eignen sich dafür weniger –
+        lade sie lieber in die Beschreibung hoch. Bitte verwende möglichst kein KI-generiertes Foto:
+        Viele Menschen empfinden solche Bilder als abstoßend, was zu weniger Interaktion führt.
+        <br />
+        {IMAGE_FORMAT_HINT}
+      </p>
+      {imagePreview ? (
+        <div className="image-preview-container">
+          <FocalPointPicker
+            imageUrl={imagePreview}
+            value={imageFocalPoint}
+            onChange={setImageFocalPoint}
+            zoom={imageZoom}
+            onZoomChange={setImageZoom}
+            showZoomSlider
+            minZoom={MIN_IMAGE_ZOOM}
+            maxZoom={MAX_IMAGE_ZOOM}
+            onRemove={removeImage}
+            ariaLabel="Fokuspunkt für das Titelbild festlegen"
+            testId="title-image-focal-picker"
+          />
+        </div>
+      ) : (
+        <div
+          className={`image-upload-area ${isDraggingOver ? 'drag-over' : ''}`}
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <Image size={24} />
+          <span>
+            {isDraggingOver
+              ? 'Datei hier ablegen'
+              : `Bild auswählen oder Datei hierher ziehen (JPEG, PNG, WebP, max. ${Math.round(
+                  MAX_INPUT_SIZE_BYTES / 1024 / 1024
+                )}MB)`}
+          </span>
+        </div>
+      )}
+      <input
+        ref={fileInputRef}
+        data-testid="title-image-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleImageSelectFromInput}
+        style={{ display: 'none' }}
+      />
+      {errors.image && <span className="error-text">{errors.image}</span>}
+      {imageUploading && (
+        <div className="upload-progress">
+          <div className="upload-progress-bar">
+            <div className="upload-progress-fill" style={{ width: `${imageProgress}%` }} />
+          </div>
+          <span className="upload-progress-text">
+            {imageProgress < 100
+              ? `Bild wird hochgeladen… ${imageProgress}%`
+              : 'Upload abgeschlossen'}
+          </span>
+        </div>
+      )}
     </div>
   );
 
@@ -1614,7 +1938,7 @@ export default function EventFormWizard() {
         <p className="form-section-hint">Beschreibe dein Event und füge optionale Infos hinzu.</p>
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('title')}`}>
         <label htmlFor="title">Titel *</label>
         <input
           id="title"
@@ -1627,9 +1951,10 @@ export default function EventFormWizard() {
           className={errors.title || formData.title.length >= TITLE_MAX_LENGTH ? 'input-error' : ''}
         />
         {errors.title && <span className="error-text">{errors.title}</span>}
+        {magicNote('title')}
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('description')}`}>
         <label htmlFor="description">Beschreibung *</label>
         <RichTextEditor
           id="description"
@@ -1650,9 +1975,10 @@ export default function EventFormWizard() {
             {errors.description}
           </span>
         )}
+        {magicNote('description')}
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('link')}`}>
         <label htmlFor="link">Link (optional)</label>
         <input
           id="link"
@@ -1664,74 +1990,10 @@ export default function EventFormWizard() {
           className={errors.link ? 'input-error' : ''}
         />
         {errors.link && <span className="error-text">{errors.link}</span>}
+        {magicNote('link')}
       </div>
 
-      <div className="form-group">
-        <label>Titelbild</label>
-        <p className="image-hint" data-testid="title-image-hint">
-          Das Titelbild sollte ein ausdrucksstarkes Symbolfoto sein. Flyer eignen sich dafür weniger
-          – lade sie lieber in die Beschreibung hoch. Bitte verwende möglichst kein KI-generiertes
-          Foto: Viele Menschen empfinden solche Bilder als abstoßend, was zu weniger Interaktion
-          führt.
-          <br />
-          {IMAGE_FORMAT_HINT}
-        </p>
-        {imagePreview ? (
-          <div className="image-preview-container">
-            <FocalPointPicker
-              imageUrl={imagePreview}
-              value={imageFocalPoint}
-              onChange={setImageFocalPoint}
-              zoom={imageZoom}
-              onZoomChange={setImageZoom}
-              showZoomSlider
-              minZoom={MIN_IMAGE_ZOOM}
-              maxZoom={MAX_IMAGE_ZOOM}
-              onRemove={removeImage}
-              ariaLabel="Fokuspunkt für das Titelbild festlegen"
-              testId="title-image-focal-picker"
-            />
-          </div>
-        ) : (
-          <div
-            className={`image-upload-area ${isDraggingOver ? 'drag-over' : ''}`}
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <Image size={24} />
-            <span>
-              {isDraggingOver
-                ? 'Datei hier ablegen'
-                : `Bild auswählen oder Datei hierher ziehen (JPEG, PNG, WebP, max. ${Math.round(
-                    MAX_INPUT_SIZE_BYTES / 1024 / 1024
-                  )}MB)`}
-            </span>
-          </div>
-        )}
-        <input
-          ref={fileInputRef}
-          data-testid="title-image-input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleImageSelectFromInput}
-          style={{ display: 'none' }}
-        />
-        {errors.image && <span className="error-text">{errors.image}</span>}
-        {imageUploading && (
-          <div className="upload-progress">
-            <div className="upload-progress-bar">
-              <div className="upload-progress-fill" style={{ width: `${imageProgress}%` }} />
-            </div>
-            <span className="upload-progress-text">
-              {imageProgress < 100
-                ? `Bild wird hochgeladen… ${imageProgress}%`
-                : 'Upload abgeschlossen'}
-            </span>
-          </div>
-        )}
-      </div>
+      {renderCoverField()}
     </div>
   );
 
@@ -1743,7 +2005,7 @@ export default function EventFormWizard() {
       </div>
 
       <div className="form-row">
-        <div className="form-group">
+        <div className={`form-group${magicClass('date')}`}>
           <label htmlFor="date">Datum *</label>
           <input
             id="date"
@@ -1755,9 +2017,10 @@ export default function EventFormWizard() {
             required
           />
           {errors.date && <span className="error-text">{errors.date}</span>}
+          {magicNote('date')}
         </div>
 
-        <div className="form-group">
+        <div className={`form-group${magicClass('time')}`}>
           <label htmlFor="time">Uhrzeit *</label>
           <input
             id="time"
@@ -1769,9 +2032,10 @@ export default function EventFormWizard() {
             required
           />
           {errors.time && <span className="error-text">{errors.time}</span>}
+          {magicNote('time')}
         </div>
 
-        <div className="form-group">
+        <div className={`form-group${magicClass('endTime')}`}>
           <label htmlFor="endTime">Bis (optional)</label>
           <TimeTextInput
             id="endTime"
@@ -1781,6 +2045,7 @@ export default function EventFormWizard() {
             className={errors.endTime ? 'input-error' : ''}
           />
           {errors.endTime && <span className="error-text">{errors.endTime}</span>}
+          {magicNote('endTime')}
         </div>
       </div>
 
@@ -1794,19 +2059,22 @@ export default function EventFormWizard() {
 
       <div className="form-row">
         {useGemeinden ? (
-          <CityField
-            city={formData.city}
-            bezirk={formData.bezirk}
-            disabled={formData.isOnline}
-            error={errors.city}
-            onChange={handleCityChange}
-            regions={regionChoices.allRegions}
-            placeRegionId={eventRegionId}
-            homeRegionId={homeRegionId}
-            onOtherRegion={regionChoices.enabled ? () => setRegionDialogOpen(true) : undefined}
-          />
+          <div className={`magic-field-wrap${magicClass('city')}`}>
+            <CityField
+              city={formData.city}
+              bezirk={formData.bezirk}
+              disabled={formData.isOnline}
+              error={errors.city}
+              onChange={handleCityChange}
+              regions={regionChoices.allRegions}
+              placeRegionId={eventRegionId}
+              homeRegionId={homeRegionId}
+              onOtherRegion={regionChoices.enabled ? () => setRegionDialogOpen(true) : undefined}
+            />
+            {magicNote('city')}
+          </div>
         ) : (
-          <div>
+          <div className={`magic-field-wrap${magicClass('city')}`}>
             <CityField
               free
               region={selectedRegionObj}
@@ -1820,6 +2088,7 @@ export default function EventFormWizard() {
               error={errors.city}
               onChange={handleCityChange}
             />
+            {magicNote('city')}
             {((formData.city.trim() && !formData.bezirk) || bezirkPicked || errors.bezirk) && (
               <div className="form-group">
                 <label htmlFor="bezirk">{subdivisionLabel}</label>
@@ -1859,7 +2128,7 @@ export default function EventFormWizard() {
           />
         )}
 
-        <div className="form-group">
+        <div className={`form-group${magicClass('place')}`}>
           <label htmlFor="place">Adresse / Veranstaltungsort</label>
           <input
             id="place"
@@ -1872,6 +2141,7 @@ export default function EventFormWizard() {
             className={errors.place ? 'input-error' : ''}
           />
           {errors.place && <span className="error-text">{errors.place}</span>}
+          {magicNote('place')}
         </div>
       </div>
 
@@ -1916,7 +2186,7 @@ export default function EventFormWizard() {
         </div>
       )}
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('category')}`}>
         <div className="input-label-row">
           <label htmlFor="category">Kategorie *</label>
           <span className="input-info">
@@ -1947,6 +2217,7 @@ export default function EventFormWizard() {
           classNamePrefix="kategorie"
         />
         {errors.category && <span className="error-text">{errors.category}</span>}
+        {magicNote('category')}
       </div>
 
       <div className="form-group">
@@ -1985,7 +2256,7 @@ export default function EventFormWizard() {
         )}
       </div>
 
-      <div className="form-group">
+      <div className={`form-group${magicClass('contribution')}`}>
         <label>Beitrag</label>
         <div className="radio-group">
           <label className={`radio-label ${formData.contribution === 'free' ? 'active' : ''}`}>
@@ -2019,12 +2290,13 @@ export default function EventFormWizard() {
             <span>Freie Spende</span>
           </label>
         </div>
+        {magicNote('contribution')}
       </div>
 
       {formData.contribution === 'fee' && (
         <div className="fee-section">
           <div className="fee-amount-row">
-            <div className="form-group">
+            <div className={`form-group${magicClass('fee')}`}>
               <label htmlFor="fee">Betrag</label>
               <input
                 id="fee"
@@ -2039,6 +2311,7 @@ export default function EventFormWizard() {
                 data-testid="fee-input"
               />
               {errors.fee && <span className="error-text">{errors.fee}</span>}
+              {magicNote('fee')}
             </div>
             <div className="form-group">
               <label htmlFor="feeMax">Betrag bis</label>
@@ -2256,7 +2529,7 @@ export default function EventFormWizard() {
       )}
 
       {formData.recurrence !== 'none' && formData.recurrence !== 'custom' && (
-        <div className="form-group">
+        <div className={`form-group${magicClass('recurrenceEndDate')}`}>
           <div className="input-label-row">
             <label htmlFor="recurrenceEndDate">Wiederholung bis *</label>
             <span className="input-info">
@@ -2279,6 +2552,7 @@ export default function EventFormWizard() {
           {errors.recurrenceEndDate && (
             <span className="error-text">{errors.recurrenceEndDate}</span>
           )}
+          {magicNote('recurrenceEndDate')}
         </div>
       )}
 
@@ -2475,6 +2749,22 @@ export default function EventFormWizard() {
         onExtraHandlesChange={setInstagramExtraHandles}
         regionId={eventRegionId}
       />
+      {instagramConsent &&
+        magicInstagramHandles.map((handle) => (
+          <span key={handle} className="magic-suggestion" data-testid="magic-instagram-suggestion">
+            Gefunden: {handle} ·{' '}
+            <button
+              type="button"
+              onClick={() =>
+                setInstagramExtraHandles((prev) =>
+                  normalizeExtraHandles([...prev, handle], ownInstagramHandle)
+                )
+              }
+            >
+              Übernehmen
+            </button>
+          </span>
+        ))}
 
       {instagramConsent && (
         <details className="instagram-image-accordion" open data-testid="instagram-image-accordion">
@@ -2547,150 +2837,191 @@ export default function EventFormWizard() {
           </div>
         )}
 
-        {renderStepIndicator()}
+        {/* Magic Import (docs/magic-import.md): open above step 1, the preview after an import
+            (the wizard stays mounted underneath, hidden), afterwards one line. */}
+        {magicImport.phase === 'preview' && (
+          <MagicImportPreview
+            formData={formData}
+            onChange={applyMagicPatch}
+            magic={magicImport}
+            onAcceptSuggestion={acceptMagicSuggestion}
+            categories={kategorieOptions.map((o) => o.value)}
+            onlineAllowed={onlineGate.offered}
+            renderCityField={renderMagicCityField}
+            cover={
+              imagePreview
+                ? { url: imagePreview, focalPoint: imageFocalPoint, zoom: imageZoom }
+                : null
+            }
+            onUseCover={takeMagicCover}
+            onInsertFlyer={insertMagicFlyer}
+            renderCoverEditor={renderCoverField}
+            onToForm={() => leaveMagicPreview(false)}
+            onRestart={discardMagicImport}
+            onContinue={() => leaveMagicPreview(true)}
+          />
+        )}
 
-        <form onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
-          {currentStep === 1 && renderStep1()}
-          {currentStep === 2 && renderStep2()}
-          {currentStep === 3 && renderStep3()}
-          {currentStep === 4 && renderStep4()}
+        {magicImport.phase !== 'preview' && (currentStep === 1 || magicImport.phase === 'done') && (
+          <MagicImportBlock
+            isGuest={!user}
+            collapsed={magicImport.phase === 'done'}
+            onImport={handleMagicImport}
+            onRestart={restartMagicImport}
+            onLogin={handleGuestMagicLogin}
+          />
+        )}
 
-          {validationError && (
-            <p className="wizard-actions-error" data-testid="wizard-validation-error" role="alert">
-              {validationError}
-            </p>
-          )}
+        <div hidden={magicImport.phase === 'preview'} className="wizard-magic-body">
+          {renderStepIndicator()}
 
-          <div className="wizard-actions">
-            {currentStep > 1 && (
-              <button type="button" onClick={prevStep} className="btn btn-secondary">
-                <ArrowLeft size={18} />
-                <span>Zurück</span>
-              </button>
-            )}
-            {currentStep === 4 && canCreateEvents && (
-              <button
-                type="button"
-                onClick={handleSaveAsDraft}
-                className={`btn btn-secondary ${!rightsConfirmed ? 'btn-greyed-out' : ''} ${
-                  wobblingAction === 'draft' ? 'btn-wobble' : ''
-                }`}
-                disabled={loading || imageUploading}
-                aria-disabled={!rightsConfirmed}
-                data-testid="save-as-draft-button"
-                onAnimationEnd={() => {
-                  if (wobblingAction === 'draft') {
-                    setWobblingAction(null);
-                  }
-                }}
+          <form onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+            {currentStep === 1 && renderStep1()}
+            {currentStep === 2 && renderStep2()}
+            {currentStep === 3 && renderStep3()}
+            {currentStep === 4 && renderStep4()}
+
+            {validationError && (
+              <p
+                className="wizard-actions-error"
+                data-testid="wizard-validation-error"
+                role="alert"
               >
-                <Save size={22} />
-                <span>
-                  {imageUploading
-                    ? `Wird hochgeladen… (${imageProgress}%)`
-                    : loading
-                      ? 'Speichern...'
-                      : 'Als Entwurf speichern'}
-                </span>
-              </button>
-            )}
-            {currentStep < 4 ? (
-              <button
-                type="button"
-                onClick={nextStep}
-                className={`btn btn-primary ${wobblingAction === 'next' ? 'btn-wobble' : ''}`}
-                data-testid="continue-button"
-                onAnimationEnd={() => {
-                  if (wobblingAction === 'next') {
-                    setWobblingAction(null);
-                  }
-                }}
-              >
-                <span>Weiter</span>
-                <ArrowRight size={18} />
-              </button>
-            ) : canCreateEvents ? (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className={`btn btn-primary ${!rightsConfirmed ? 'btn-greyed-out' : ''} ${
-                  wobblingAction === 'submit' ? 'btn-wobble' : ''
-                }`}
-                disabled={loading || imageUploading}
-                aria-disabled={!rightsConfirmed}
-                data-testid="submit-event-button"
-                onAnimationEnd={() => {
-                  if (wobblingAction === 'submit') {
-                    setWobblingAction(null);
-                  }
-                }}
-              >
-                <Save size={22} />
-                <span>
-                  {imageUploading
-                    ? `Wird hochgeladen… (${imageProgress}%)`
-                    : loading
-                      ? 'Speichern...'
-                      : isAdmin
-                        ? 'Event erstellen'
-                        : 'Einreichen zur Genehmigung'}
-                </span>
-              </button>
-            ) : null}
-          </div>
-
-          {(currentStep === 1 || currentStep === 4) && (
-            <p className="wizard-guide-hint">
-              <EventGuideLink testId="faq-guide-link-step">
-                Welche Events passen in unseren Kalender?
-              </EventGuideLink>
-            </p>
-          )}
-
-          {currentStep === 4 && !user && (
-            <div
-              className="wizard-auth-gate wizard-auth-gate--guest"
-              data-testid="wizard-guest-gate"
-            >
-              <p className="wizard-auth-gate-title">
-                Fast geschafft! Zum Einreichen melde dich an oder erstelle ein Konto.
+                {validationError}
               </p>
-              <p className="wizard-auth-gate-text">
-                Dein Event bleibt in diesem Browser gespeichert. Danach kommst du direkt hierher
-                zurück und kannst es einreichen.
-              </p>
-              <div className="wizard-auth-gate-actions">
+            )}
+
+            <div className="wizard-actions">
+              {currentStep > 1 && (
+                <button type="button" onClick={prevStep} className="btn btn-secondary">
+                  <ArrowLeft size={18} />
+                  <span>Zurück</span>
+                </button>
+              )}
+              {currentStep === 4 && canCreateEvents && (
                 <button
                   type="button"
-                  className={`btn btn-primary ${wobblingAction === 'register' ? 'btn-wobble' : ''}`}
-                  onClick={() => handleGuestAuth('register')}
-                  data-testid="wizard-guest-register"
+                  onClick={handleSaveAsDraft}
+                  className={`btn btn-secondary ${!rightsConfirmed ? 'btn-greyed-out' : ''} ${
+                    wobblingAction === 'draft' ? 'btn-wobble' : ''
+                  }`}
+                  disabled={loading || imageUploading}
+                  aria-disabled={!rightsConfirmed}
+                  data-testid="save-as-draft-button"
+                  onAnimationEnd={() => {
+                    if (wobblingAction === 'draft') {
+                      setWobblingAction(null);
+                    }
+                  }}
                 >
-                  Konto erstellen
+                  <Save size={22} />
+                  <span>
+                    {imageUploading
+                      ? `Wird hochgeladen… (${imageProgress}%)`
+                      : loading
+                        ? 'Speichern...'
+                        : 'Als Entwurf speichern'}
+                  </span>
                 </button>
+              )}
+              {currentStep < 4 ? (
                 <button
                   type="button"
-                  className={`btn btn-secondary ${wobblingAction === 'login' ? 'btn-wobble' : ''}`}
-                  onClick={() => handleGuestAuth('login')}
-                  data-testid="wizard-guest-login"
+                  onClick={nextStep}
+                  className={`btn btn-primary ${wobblingAction === 'next' ? 'btn-wobble' : ''}`}
+                  data-testid="continue-button"
+                  onAnimationEnd={() => {
+                    if (wobblingAction === 'next') {
+                      setWobblingAction(null);
+                    }
+                  }}
                 >
-                  Ich habe schon ein Konto
+                  <span>Weiter</span>
+                  <ArrowRight size={18} />
                 </button>
+              ) : canCreateEvents ? (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className={`btn btn-primary ${!rightsConfirmed ? 'btn-greyed-out' : ''} ${
+                    wobblingAction === 'submit' ? 'btn-wobble' : ''
+                  }`}
+                  disabled={loading || imageUploading}
+                  aria-disabled={!rightsConfirmed}
+                  data-testid="submit-event-button"
+                  onAnimationEnd={() => {
+                    if (wobblingAction === 'submit') {
+                      setWobblingAction(null);
+                    }
+                  }}
+                >
+                  <Save size={22} />
+                  <span>
+                    {imageUploading
+                      ? `Wird hochgeladen… (${imageProgress}%)`
+                      : loading
+                        ? 'Speichern...'
+                        : isAdmin
+                          ? 'Event erstellen'
+                          : 'Einreichen zur Genehmigung'}
+                  </span>
+                </button>
+              ) : null}
+            </div>
+
+            {(currentStep === 1 || currentStep === 4) && (
+              <p className="wizard-guide-hint">
+                <EventGuideLink testId="faq-guide-link-step">
+                  Welche Events passen in unseren Kalender?
+                </EventGuideLink>
+              </p>
+            )}
+
+            {currentStep === 4 && !user && (
+              <div
+                className="wizard-auth-gate wizard-auth-gate--guest"
+                data-testid="wizard-guest-gate"
+              >
+                <p className="wizard-auth-gate-title">
+                  Fast geschafft! Zum Einreichen melde dich an oder erstelle ein Konto.
+                </p>
+                <p className="wizard-auth-gate-text">
+                  Dein Event bleibt in diesem Browser gespeichert. Danach kommst du direkt hierher
+                  zurück und kannst es einreichen.
+                </p>
+                <div className="wizard-auth-gate-actions">
+                  <button
+                    type="button"
+                    className={`btn btn-primary ${wobblingAction === 'register' ? 'btn-wobble' : ''}`}
+                    onClick={() => handleGuestAuth('register')}
+                    data-testid="wizard-guest-register"
+                  >
+                    Konto erstellen
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-secondary ${wobblingAction === 'login' ? 'btn-wobble' : ''}`}
+                    onClick={() => handleGuestAuth('login')}
+                    data-testid="wizard-guest-login"
+                  >
+                    Ich habe schon ein Konto
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {awaitingVerification && (
-            <div className="wizard-auth-gate" data-testid="wizard-verify-gate">
-              <EmailVerificationBanner
-                title="Fast geschafft! Bitte bestätige noch deine E-Mail-Adresse."
-                text="Wir haben dir einen Bestätigungslink geschickt. Sobald du ihn angeklickt hast, kannst du dein Event hier einreichen – dein Entwurf bleibt gespeichert."
-                afterVerify="createEvent"
-                showProfileLink={false}
-              />
-            </div>
-          )}
-        </form>
+            {awaitingVerification && (
+              <div className="wizard-auth-gate" data-testid="wizard-verify-gate">
+                <EmailVerificationBanner
+                  title="Fast geschafft! Bitte bestätige noch deine E-Mail-Adresse."
+                  text="Wir haben dir einen Bestätigungslink geschickt. Sobald du ihn angeklickt hast, kannst du dein Event hier einreichen – dein Entwurf bleibt gespeichert."
+                  afterVerify="createEvent"
+                  showProfileLink={false}
+                />
+              </div>
+            )}
+          </form>
+        </div>
       </div>
 
       <ConfirmDialog

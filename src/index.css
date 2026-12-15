@@ -11,6 +11,8 @@
   --accent-soft: rgba(196, 142, 106, 0.14); /* terracotta tint — subtle fills */
   --accent-create-event: #e5a72e; /* mustard yellow — floating CreateEventFab only */
   --accent-create-event-hover: #b8851f; /* darker mustard — hover state */
+  --accent-magic: #ffc21a; /* bright yellow — Magic Import button only */
+  --accent-magic-hover: #f2ad00;
   --text-primary: #161819; /* charcoal */
   --text-secondary: #605e5e; /* Fliesstext */
   --text-light: #938d87; /* light warm grey */
