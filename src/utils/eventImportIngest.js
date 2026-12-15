@@ -7,11 +7,11 @@
 // tests/lib/eventImportIngest.spec.ts).
 import { fingerprint, isBlocked, isImageUrlAllowed, normalizeTitle } from './eventImportServer.js';
 import { PROD_PROJECT_ID, STAGING_PROJECT_ID } from './projectTargets.js';
-import { CATEGORY_COLORS } from './categoryColors.js';
+import { GENERIC_CATEGORY, mapCategory } from './categoryMapping.js';
 import { STATIC_REGION_SLUGS } from './regions.js';
 import { LEGAL_FORMS, SOURCE_TYPES } from './eventImport.js';
 
-export const GENERIC_CATEGORY = 'Sonstiges';
+export { GENERIC_CATEGORY };
 /** Titles at least this similar (0-1) on the same day count as the same event. */
 export const FUZZY_TITLE_THRESHOLD = 0.8;
 const SOCIAL_HOSTS = ['instagram.com', 'facebook.com', 'fb.com', 'fb.me', 'fbcdn.net'];
@@ -100,39 +100,8 @@ export function organizerIdFromWebsite(website) {
 
 // ── Category mapping ──────────────────────────────────────────────────
 
-const CATEGORY_NAMES = Object.keys(CATEGORY_COLORS);
-
-// Keyword -> existing category (never a new one). Checked in order.
-const CATEGORY_KEYWORDS = [
-  [/\b(yoga|asana|vinyasa|hatha|yin)\b/, 'Yoga'],
-  [/\b(breath\w*|atem\w*|pranayama|holotrop\w*)\b/, 'Breathwork'],
-  [/\b(meditat\w*|mindful\w*|achtsam\w*|zazen|zen|vipassana|stille)\b/, 'Meditation'],
-  [/\b(sound\w*|klang\w*|gong\w*|handpan|schalen)\b/, 'Soundhealing'],
-  [/\b(kirtan|mantra\w*|sing\w*|chant\w*|chor|choir|gesang)\b/, 'Singen'],
-  [/\b(dance|tanz\w*|ecstatic|5\s?rhythms|movement|bewegung)\b/, 'Tanz'],
-  [/\b(coach\w*)\b/, 'Coaching'],
-  [/\b(body\s?work|k[oö]rper\w*|massage|somatic\w*|feldenkrais|tre)\b/, 'Körperarbeit'],
-  [/\b(ern[aä]hr\w*|nutrition|fasten|kochen)\b/, 'Ernährung'],
-  [/\b(therap\w*|heilung|healing)\b/, 'Therapie'],
-];
-
-function keywordCategory(value) {
-  const t = normalizeTitle(value);
-  for (const [pattern, name] of CATEGORY_KEYWORDS) if (pattern.test(t)) return name;
-  return null;
-}
-
-/**
- * Nearest EXISTING category (CATEGORY_COLORS) for a free-text guess: exact
- * name (case-insensitive), then keywords of the guess, then keywords of the
- * title, else the most generic one ("Sonstiges"). Never creates a category.
- */
-export function mapCategory(categoryGuess, title = '') {
-  const guess = normalizeTitle(categoryGuess);
-  const exact = CATEGORY_NAMES.find((name) => normalizeTitle(name) === guess);
-  if (exact) return exact;
-  return keywordCategory(categoryGuess) ?? keywordCategory(title) ?? GENERIC_CATEGORY;
-}
+// Lives in categoryMapping.js (browser-safe, also used by the Magic Import of the wizard).
+export { mapCategory };
 
 // ── Similarity ────────────────────────────────────────────────────────
 

@@ -66,6 +66,25 @@ export function placeAssignment(index, regions, city) {
 }
 
 /**
+ * The Ort for a place NAME found somewhere else (Magic Import): `{ city, bezirk, regionId }`
+ * with the canonical spelling, only when `placeAssignment` is sure (a Vorarlberg Gemeinde, or
+ * one district for every place of that name). Null when unknown or ambiguous: never guesses.
+ */
+export function confidentPlace(index, regions, name) {
+  const text = String(name ?? '').trim();
+  if (!text) return null;
+  const gemeinde = findGemeinde(text);
+  if (gemeinde) {
+    const found = assignmentForGemeinde(gemeinde, regions);
+    return { city: gemeinde.name, bezirk: found.bezirk, regionId: found.regionId };
+  }
+  const found = placeAssignment(index, regions, text);
+  if (!found) return null;
+  const entry = (index?.byName.get(foldSearchText(text)) ?? []).find((p) => p.kind === 'place');
+  return { city: entry?.name ?? text, bezirk: found.bezirk, regionId: found.regionId };
+}
+
+/**
  * Suggestions while typing the Ort: places of ALL regions, the current region's own places
  * first, then the rest (best match, bigger places first, see `searchPlaces`). `skip(entry)`
  * leaves entries out (the Vorarlberg picker lists its Gemeinden itself).
