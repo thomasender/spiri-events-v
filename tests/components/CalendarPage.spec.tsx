@@ -37,10 +37,13 @@ vi.mock('../../src/hooks/useFavorites', () => ({
   }),
 }));
 
-const mockAuthUser = vi.hoisted(() => ({ user: null as { uid: string } | null }));
+const mockAuthUser = vi.hoisted(() => ({
+  user: null as { uid: string } | null,
+  role: null as string | null,
+}));
 
 vi.mock('../../src/hooks/useAuth', () => ({
-  useAuth: () => ({ user: mockAuthUser.user, canCreateEvents: false }),
+  useAuth: () => ({ user: mockAuthUser.user, role: mockAuthUser.role, canCreateEvents: false }),
 }));
 
 // The calendar export asks the getCalendarFeedToken callable for the user's token.
@@ -1347,5 +1350,103 @@ describe('CalendarPage — welcome pop-up on deintribe', () => {
     renderPage();
     await waitFor(() => expect(document.querySelectorAll('.filter-chip--category').length).toBe(3));
     expect(screen.queryByTestId('welcome-dialog')).toBeNull();
+  });
+});
+
+function setWide(wide: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes('max-width: 1200px') ? !wide : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+describe('CalendarPage — filter bar trial (admins only)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    mockUseAllEvents.events = [];
+    mockAuthUser.user = null;
+    mockAuthUser.role = null;
+    setWide(true);
+  });
+  afterEach(() => {
+    mockAuthUser.user = null;
+    mockAuthUser.role = null;
+    cleanup();
+  });
+
+  it('shows neither the switch nor the bar to visitors, even with the saved preference', () => {
+    window.localStorage.setItem('calendarFilterLayout', 'bar');
+    renderPage();
+    expect(screen.queryByTestId('cf-layout-toggle')).toBeNull();
+    expect(screen.queryByTestId('cf-sidebar')).toBeNull();
+    expect(document.querySelector('.filter-panel')).not.toBeNull();
+  });
+
+  it('gives admins the switch, starting on the chip panel, and swaps the layout and remembers it', () => {
+    mockAuthUser.user = { uid: 'a1' };
+    mockAuthUser.role = 'Admin';
+    renderPage();
+    const toggle = screen.getByTestId('cf-layout-toggle');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(document.querySelector('.filter-panel')).not.toBeNull();
+
+    fireEvent.click(toggle);
+    expect(document.querySelector('.filter-panel')).toBeNull();
+    expect(window.localStorage.getItem('calendarFilterLayout')).toBe('bar');
+    // jsdom has no matchMedia: the wide layout with the sidebar is rendered.
+    expect(screen.getByTestId('cf-sidebar')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('cf-layout-toggle'));
+    expect(document.querySelector('.filter-panel')).not.toBeNull();
+    expect(window.localStorage.getItem('calendarFilterLayout')).toBe('chips');
+  });
+
+  it('filters through the sidebar checkboxes (same state as the chips)', () => {
+    mockAuthUser.user = { uid: 'a1' };
+    mockAuthUser.role = 'Admin';
+    window.localStorage.setItem('calendarFilterLayout', 'bar');
+    renderPage();
+    const online = screen.getByTestId('cf-ort-online') as HTMLInputElement;
+    expect(online.checked).toBe(false);
+    fireEvent.click(online);
+    expect((screen.getByTestId('cf-ort-online') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId('cf-reset')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('cf-reset'));
+    expect((screen.getByTestId('cf-ort-online') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('on a phone shows a Filter button that opens a sheet with the result count', () => {
+    setWide(false);
+    mockAuthUser.user = { uid: 'a1' };
+    mockAuthUser.role = 'Admin';
+    window.localStorage.setItem('calendarFilterLayout', 'bar');
+    renderPage();
+    expect(screen.queryByTestId('cf-sidebar')).toBeNull();
+    expect(screen.queryByTestId('cf-sheet')).toBeNull();
+    fireEvent.click(screen.getByTestId('cf-open'));
+    expect(screen.getByTestId('cf-sheet')).toBeTruthy();
+    expect(screen.getByTestId('cf-apply').textContent).toMatch(/Event/);
+    fireEvent.click(screen.getByTestId('cf-ort-online'));
+    expect(screen.getByTestId('cf-open')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('cf-apply'));
+    expect(screen.queryByTestId('cf-sheet')).toBeNull();
+    expect(screen.getByTestId('cf-open').textContent).toContain('1');
+  });
+
+  it('closes the sheet with Escape', () => {
+    setWide(false);
+    mockAuthUser.user = { uid: 'a1' };
+    mockAuthUser.role = 'Admin';
+    window.localStorage.setItem('calendarFilterLayout', 'bar');
+    renderPage();
+    fireEvent.click(screen.getByTestId('cf-open'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByTestId('cf-sheet')).toBeNull();
   });
 });

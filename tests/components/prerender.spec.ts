@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -103,6 +103,15 @@ const sampleEvents = [
     imageUrl: { nullValue: null },
   },
 ];
+
+// The sample events are dated December 2026; without a fixed clock they turn into past events
+// (and drop out of the prerender) as soon as that date has gone by.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T10:00:00') });
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('prerender.mjs helpers', () => {
   describe('unfirestore', () => {
