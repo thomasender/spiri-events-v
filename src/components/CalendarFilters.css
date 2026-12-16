@@ -414,3 +414,12 @@
 .cf-layout-toggle[aria-checked='true'] .cf-layout-toggle-thumb {
   transform: translateX(14px);
 }
+
+/* With the filter bar the page uses the width of big screens (more event cards per row);
+   the card grid is auto-fill, so it needs nothing else. Only above the old content width. */
+@media (min-width: 1301px) {
+  .calendar-page--wide .page-layout {
+    max-width: min(1800px, 100%);
+    padding-left: var(--space-8);
+  }
+}

@@ -825,7 +825,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="calendar-page">
+    <div className={`calendar-page${useFilterBar ? ' calendar-page--wide' : ''}`}>
       <SeoMeta
         title={regionTexts.calendarTitle}
         exactTitle={regionTexts.calendarTitleExact}
