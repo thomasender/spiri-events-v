@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, Download, Wallet, AlertTriangle, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Download, FileText, Wallet, AlertTriangle, X } from 'lucide-react';
 import { useLedger } from '../hooks/useLedger';
 import LedgerEditDialog from './LedgerEditDialog';
 import LedgerAttachmentLink from './LedgerAttachmentLink';
@@ -21,6 +21,11 @@ import {
 } from '../utils/ledger';
 import './LedgerTab.css';
 
+async function downloadPdf(args) {
+  const { downloadLedgerPdf } = await import('../utils/ledgerPdf');
+  await downloadLedgerPdf(args);
+}
+
 function downloadCsv(entries, year) {
   const blob = new Blob([ledgerToCsv(entries)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -41,6 +46,7 @@ export default function LedgerTab() {
   const [dialog, setDialog] = useState(null); // { mode, entry }
   const [pendingDelete, setPendingDelete] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const years = useMemo(() => ledgerYears(entries, currentYear), [entries, currentYear]);
   const [filters, setFilters] = useState(EMPTY_LEDGER_FILTERS);
@@ -100,6 +106,27 @@ export default function LedgerTab() {
           >
             <Download size={16} aria-hidden="true" />
             <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={async () => {
+              setActionError(null);
+              setPdfBusy(true);
+              try {
+                await downloadPdf({ entries: visible, totals, filters, year, creators });
+              } catch (err) {
+                console.warn('Ledger PDF failed:', err?.message || err);
+                setActionError('Das PDF konnte nicht erstellt werden.');
+              } finally {
+                setPdfBusy(false);
+              }
+            }}
+            disabled={visible.length === 0 || pdfBusy}
+            data-testid="ledger-export-pdf"
+          >
+            <FileText size={16} aria-hidden="true" />
+            <span>{pdfBusy ? 'PDF …' : 'PDF'}</span>
           </button>
           <button
             type="button"

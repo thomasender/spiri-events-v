@@ -16,3 +16,4 @@ Notiz, Kategorie), alle mit UND verknüpft, zusätzlich zum Jahr. „Angelegt vo
 gespeicherte `createdBy`-uid (Anzeige: E-Mail oder Name + Anfang der uid, mit Anzahl); dazu „Mollie
 (automatisch)" und „Ohne Angabe" für ältere Buchungen ohne uid. Summen, Anzahl und CSV-Export gelten
 für die gefilterte Liste. Logik: `filterLedger`, `ledgerCreatorOptions` in `src/utils/ledger.js`.
+- **PDF-Export:** Button "PDF" neben CSV (`src/utils/ledgerPdf.js`, jsPDF + autotable, erst beim Klick geladen): Kopf mit aktiven Filtern, Summen, Tabelle (älteste zuerst), Seitenzahlen. Gilt für die gefilterte Liste.

@@ -250,3 +250,57 @@ describe('ledger filters', () => {
     expect(opts[1].label).toContain('thomas@x.at');
   });
 });
+
+import { ledgerFilterSummary, ledgerTotals as totalsOf } from '../../src/utils/ledger';
+
+describe('ledger PDF', () => {
+  it('describes the active filters', () => {
+    expect(ledgerFilterSummary({}, { year: '2026' })).toEqual(['Jahr: 2026']);
+    const lines = ledgerFilterSummary(
+      { type: 'expense', creator: 'u1', amountMin: '10', dateFrom: '2026-01-01' },
+      { year: 'all', creators: [{ key: 'u1', label: 'thomas@x.at (u1…)' }] }
+    );
+    expect(lines).toEqual([
+      'Jahr: Alle',
+      'Art: Ausgaben',
+      'Datum ab: 01.01.2026',
+      'Betrag ab: 10,00 €',
+      'Angelegt von: thomas@x.at (u1…)',
+    ]);
+  });
+
+  it('builds a real PDF with umlauts and the euro sign', async () => {
+    const { buildLedgerPdf } = await import('../../src/utils/ledgerPdf');
+    const entries = [
+      {
+        id: 'a',
+        type: 'expense',
+        date: '2026-03-01',
+        amount: 20.5,
+        description: 'Raummiete für Größe',
+        category: 'Raum',
+        createdByEmail: 'thomas@x.at',
+      },
+      {
+        id: 'b',
+        type: 'income',
+        date: '2026-03-02',
+        amount: 50,
+        description: 'Spende',
+        source: 'mollie',
+      },
+    ];
+    const { doc, fileName } = await buildLedgerPdf({
+      entries,
+      totals: totalsOf(entries),
+      filters: { type: 'all' },
+      year: '2026',
+      creators: [],
+      now: new Date('2026-12-20T10:00:00Z'),
+    });
+    expect(fileName).toBe('einnahmen-ausgaben-2026.pdf');
+    const bytes = new Uint8Array(doc.output('arraybuffer'));
+    expect(String.fromCharCode(...bytes.slice(0, 5))).toBe('%PDF-');
+    expect(doc.getNumberOfPages()).toBe(1);
+  });
+});

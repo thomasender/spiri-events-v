@@ -304,3 +304,23 @@ export function filterLedger(entries, filters) {
     return true;
   });
 }
+
+/** Human-readable lines for the active filters (PDF header), e.g. "Art: Ausgaben". */
+export function ledgerFilterSummary(filters, { year = 'all', creators = [] } = {}) {
+  const f = { ...EMPTY_LEDGER_FILTERS, ...filters };
+  const lines = [`Jahr: ${year === 'all' ? 'Alle' : year}`];
+  if (f.type !== 'all') lines.push(`Art: ${f.type === 'income' ? 'Einnahmen' : 'Ausgaben'}`);
+  if (DATE_PATTERN.test(f.dateFrom)) lines.push(`Datum ab: ${formatLedgerDate(f.dateFrom)}`);
+  if (DATE_PATTERN.test(f.dateTo)) lines.push(`Datum bis: ${formatLedgerDate(f.dateTo)}`);
+  const min = parseLedgerAmount(f.amountMin);
+  const max = parseLedgerAmount(f.amountMax);
+  if (min !== null) lines.push(`Betrag ab: ${formatEuro(min)}`);
+  if (max !== null) lines.push(`Betrag bis: ${formatEuro(max)}`);
+  if (f.creator !== 'all') {
+    const option = creators.find((c) => c.key === f.creator);
+    lines.push(`Angelegt von: ${option?.label ?? f.creator}`);
+  }
+  if (f.category !== 'all') lines.push(`Kategorie: ${f.category}`);
+  if (String(f.search).trim()) lines.push(`Suche: „${String(f.search).trim()}“`);
+  return lines;
+}
