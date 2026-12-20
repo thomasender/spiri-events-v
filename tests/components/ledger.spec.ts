@@ -155,3 +155,98 @@ describe('formatLedgerCreator', () => {
     expect(formatLedgerCreator({ source: 'manual' })).toBe('Angelegt von Admin');
   });
 });
+
+import {
+  filterLedger,
+  ledgerCreatorOptions,
+  ledgerCreatorKey,
+  ledgerFiltersActive,
+  EMPTY_LEDGER_FILTERS,
+} from '../../src/utils/ledger';
+
+describe('ledger filters', () => {
+  const entries = [
+    {
+      id: '1',
+      type: 'expense',
+      date: '2026-03-01',
+      amount: 20,
+      description: 'Miete',
+      category: 'Raum',
+      createdBy: 'uidThomas1',
+      createdByEmail: 'thomas@x.at',
+    },
+    {
+      id: '2',
+      type: 'expense',
+      date: '2026-05-10',
+      amount: 120.5,
+      description: 'Druck Flyer',
+      category: 'Werbung',
+      createdBy: 'uidPeter22',
+      createdByName: 'Peter',
+    },
+    {
+      id: '3',
+      type: 'income',
+      date: '2026-05-11',
+      amount: 50,
+      description: 'Spende',
+      source: 'mollie',
+    },
+    {
+      id: '4',
+      type: 'expense',
+      date: '2025-12-31',
+      amount: 9.99,
+      description: 'Alt',
+      note: 'Porto',
+    },
+    {
+      id: '5',
+      type: 'expense',
+      date: '2026-06-01',
+      amount: 15,
+      description: 'Kaffee',
+      createdBy: 'uidThomas1',
+      createdByEmail: 'thomas@x.at',
+    },
+  ];
+  const ids = (f: object) => filterLedger(entries, f).map((e) => e.id);
+
+  it('keeps everything without filters', () => {
+    expect(ids({})).toEqual(['1', '2', '3', '4', '5']);
+    expect(ledgerFiltersActive(EMPTY_LEDGER_FILTERS)).toBe(false);
+  });
+
+  it('filters by type, date range (inclusive) and amount range', () => {
+    expect(ids({ type: 'expense' })).toEqual(['1', '2', '4', '5']);
+    expect(ids({ dateFrom: '2026-05-10', dateTo: '2026-06-01' })).toEqual(['2', '3', '5']);
+    expect(ids({ amountMin: '20', amountMax: '120,50' })).toEqual(['1', '2', '3']);
+    expect(ids({ amountMin: 'abc' })).toEqual(['1', '2', '3', '4', '5']);
+  });
+
+  it('filters by the uid that created the entry, Mollie and old entries without one', () => {
+    expect(ids({ creator: 'uidThomas1' })).toEqual(['1', '5']);
+    expect(ids({ creator: 'mollie' })).toEqual(['3']);
+    expect(ids({ creator: 'unknown' })).toEqual(['4']);
+    expect(ledgerCreatorKey(entries[3])).toBe('unknown');
+  });
+
+  it('combines filters and searches description, note and category', () => {
+    expect(ids({ creator: 'uidThomas1', type: 'expense', amountMin: '16' })).toEqual(['1']);
+    expect(ids({ search: 'porto' })).toEqual(['4']);
+    expect(ids({ category: 'Werbung' })).toEqual(['2']);
+  });
+
+  it('lists creators by uid with e-mail or name, then Mollie and unknown', () => {
+    const opts = ledgerCreatorOptions(entries);
+    expect(opts.map((o) => [o.key, o.count])).toEqual([
+      ['uidPeter22', 1],
+      ['uidThomas1', 2],
+      ['mollie', 1],
+      ['unknown', 1],
+    ]);
+    expect(opts[1].label).toContain('thomas@x.at');
+  });
+});

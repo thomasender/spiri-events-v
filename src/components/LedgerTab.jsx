@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, Download, Wallet, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Download, Wallet, AlertTriangle, X } from 'lucide-react';
 import { useLedger } from '../hooks/useLedger';
 import LedgerEditDialog from './LedgerEditDialog';
 import LedgerAttachmentLink from './LedgerAttachmentLink';
 import ConfirmDialog from './ConfirmDialog';
 import {
+  EMPTY_LEDGER_FILTERS,
   entriesOfYear,
+  filterLedger,
+  ledgerCreatorOptions,
+  ledgerFiltersActive,
   formatEuro,
   formatLedgerAmount,
   formatLedgerCreator,
@@ -39,7 +43,14 @@ export default function LedgerTab() {
   const [actionError, setActionError] = useState(null);
 
   const years = useMemo(() => ledgerYears(entries, currentYear), [entries, currentYear]);
-  const visible = useMemo(() => sortLedger(entriesOfYear(entries, year)), [entries, year]);
+  const [filters, setFilters] = useState(EMPTY_LEDGER_FILTERS);
+  const setFilter = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
+  const creators = useMemo(() => ledgerCreatorOptions(entries), [entries]);
+  const filtersActive = ledgerFiltersActive(filters);
+  const visible = useMemo(
+    () => sortLedger(filterLedger(entriesOfYear(entries, year), filters)),
+    [entries, year, filters]
+  );
   const totals = useMemo(() => ledgerTotals(visible), [visible]);
   const categories = useMemo(
     () => [...new Set(entries.map((e) => e.category).filter(Boolean))].sort(),
@@ -102,6 +113,114 @@ export default function LedgerTab() {
         </div>
       </div>
 
+      <div className="ledger-filters" data-testid="ledger-filters">
+        <label className="ledger-filter">
+          <span>Art</span>
+          <select
+            value={filters.type}
+            onChange={setFilter('type')}
+            data-testid="ledger-filter-type"
+          >
+            <option value="all">Alle</option>
+            <option value="income">Einnahmen</option>
+            <option value="expense">Ausgaben</option>
+          </select>
+        </label>
+        <label className="ledger-filter">
+          <span>Datum von</span>
+          <input
+            type="date"
+            value={filters.dateFrom}
+            max={filters.dateTo || undefined}
+            onChange={setFilter('dateFrom')}
+            data-testid="ledger-filter-date-from"
+          />
+        </label>
+        <label className="ledger-filter">
+          <span>Datum bis</span>
+          <input
+            type="date"
+            value={filters.dateTo}
+            min={filters.dateFrom || undefined}
+            onChange={setFilter('dateTo')}
+            data-testid="ledger-filter-date-to"
+          />
+        </label>
+        <label className="ledger-filter">
+          <span>Betrag ab (€)</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="0,00"
+            value={filters.amountMin}
+            onChange={setFilter('amountMin')}
+            data-testid="ledger-filter-amount-min"
+          />
+        </label>
+        <label className="ledger-filter">
+          <span>Betrag bis (€)</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="0,00"
+            value={filters.amountMax}
+            onChange={setFilter('amountMax')}
+            data-testid="ledger-filter-amount-max"
+          />
+        </label>
+        <label className="ledger-filter">
+          <span>Angelegt von</span>
+          <select
+            value={filters.creator}
+            onChange={setFilter('creator')}
+            data-testid="ledger-filter-creator"
+          >
+            <option value="all">Alle</option>
+            {creators.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label} · {c.count}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ledger-filter">
+          <span>Kategorie</span>
+          <select
+            value={filters.category}
+            onChange={setFilter('category')}
+            data-testid="ledger-filter-category"
+          >
+            <option value="all">Alle</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ledger-filter ledger-filter--search">
+          <span>Suche</span>
+          <input
+            type="search"
+            placeholder="Beschreibung, Notiz …"
+            value={filters.search}
+            onChange={setFilter('search')}
+            data-testid="ledger-filter-search"
+          />
+        </label>
+        {filtersActive && (
+          <button
+            type="button"
+            className="btn btn-secondary ledger-filter-reset"
+            onClick={() => setFilters(EMPTY_LEDGER_FILTERS)}
+            data-testid="ledger-filter-reset"
+          >
+            <X size={16} aria-hidden="true" />
+            <span>Filter zurücksetzen</span>
+          </button>
+        )}
+      </div>
+
       <div className="ledger-tab-summary" data-testid="ledger-summary">
         <div className="ledger-tab-card">
           <span className="ledger-tab-card-label">Einnahmen</span>
@@ -125,6 +244,10 @@ export default function LedgerTab() {
           </strong>
         </div>
       </div>
+      <p className="ledger-tab-count" data-testid="ledger-count">
+        {visible.length} {visible.length === 1 ? 'Buchung' : 'Buchungen'}
+        {filtersActive ? ' (gefiltert)' : ''}
+      </p>
       {Object.entries(totals.other).map(([currency, balance]) => (
         <p key={currency} className="ledger-tab-other" data-testid={`ledger-other-${currency}`}>
           Nicht in den Summen enthalten: {formatLedgerAmount({ amount: balance, currency })} (
@@ -143,8 +266,12 @@ export default function LedgerTab() {
       ) : visible.length === 0 ? (
         <div className="ledger-tab-empty" data-testid="ledger-empty">
           <Wallet size={28} aria-hidden="true" />
-          <h2>Noch keine Buchungen</h2>
-          <p>Spenden über Mollie erscheinen hier automatisch. Spesen trägst du selbst ein.</p>
+          <h2>{filtersActive ? 'Keine Buchungen für diesen Filter' : 'Noch keine Buchungen'}</h2>
+          <p>
+            {filtersActive
+              ? 'Ändere oder setze die Filter zurück.'
+              : 'Spenden über Mollie erscheinen hier automatisch. Spesen trägst du selbst ein.'}
+          </p>
         </div>
       ) : (
         <ul className="ledger-tab-list">

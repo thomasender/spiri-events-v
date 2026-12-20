@@ -215,3 +215,92 @@ export function ledgerToCsv(entries) {
   }
   return `${BOM}${lines.map((r) => r.join(';')).join('\r\n')}`;
 }
+
+// ── Filter (Finanzen) ──────────────────────────────────────────────────────
+
+export const CREATOR_MOLLIE = 'mollie';
+export const CREATOR_UNKNOWN = 'unknown';
+
+export const EMPTY_LEDGER_FILTERS = Object.freeze({
+  type: 'all', // 'all' | 'income' | 'expense'
+  dateFrom: '', // YYYY-MM-DD
+  dateTo: '',
+  amountMin: '', // as typed: "12,50"
+  amountMax: '',
+  creator: 'all', // uid | CREATOR_MOLLIE | CREATOR_UNKNOWN
+  category: 'all',
+  search: '',
+});
+
+/**
+ * Who an entry belongs to for the filter: the uid that created it (`createdBy`), 'mollie' for the
+ * automatic donations, 'unknown' for old manual entries that stored no uid.
+ */
+export function ledgerCreatorKey(entry) {
+  if (entry.source === 'mollie') return CREATOR_MOLLIE;
+  return typeof entry.createdBy === 'string' && entry.createdBy ? entry.createdBy : CREATOR_UNKNOWN;
+}
+
+/**
+ * Options of the "Angelegt von" filter, built from the stored data: one per creator uid (label =
+ * newest e-mail or name, plus the uid shortened), then Mollie and "ohne Angabe" if present.
+ * Each option carries how many entries it has.
+ */
+export function ledgerCreatorOptions(entries) {
+  const byKey = new Map();
+  for (const e of sortLedger(entries)) {
+    const key = ledgerCreatorKey(e);
+    const option = byKey.get(key) ?? { key, label: '', count: 0 };
+    option.count += 1;
+    // sortLedger is newest first, so the first non-empty name wins.
+    if (!option.label && key !== CREATOR_MOLLIE && key !== CREATOR_UNKNOWN) {
+      option.label = e.createdByEmail || e.createdByName || '';
+    }
+    byKey.set(key, option);
+  }
+  const people = [];
+  let mollie = null;
+  let unknown = null;
+  for (const option of byKey.values()) {
+    if (option.key === CREATOR_MOLLIE) mollie = { ...option, label: 'Mollie (automatisch)' };
+    else if (option.key === CREATOR_UNKNOWN) {
+      unknown = { ...option, label: 'Ohne Angabe (ältere Buchungen)' };
+    } else {
+      const uid = `${option.key.slice(0, 6)}…`;
+      people.push({ ...option, label: option.label ? `${option.label} (${uid})` : option.key });
+    }
+  }
+  people.sort((a, b) => a.label.localeCompare(b.label, 'de'));
+  return [...people, ...(mollie ? [mollie] : []), ...(unknown ? [unknown] : [])];
+}
+
+export function ledgerFiltersActive(filters) {
+  return Object.keys(EMPTY_LEDGER_FILTERS).some((k) => filters[k] !== EMPTY_LEDGER_FILTERS[k]);
+}
+
+/** All filters are combined with AND; empty or unreadable values are ignored. */
+export function filterLedger(entries, filters) {
+  const f = { ...EMPTY_LEDGER_FILTERS, ...filters };
+  const min = parseLedgerAmount(f.amountMin);
+  const max = parseLedgerAmount(f.amountMax);
+  const from = DATE_PATTERN.test(f.dateFrom) ? f.dateFrom : null;
+  const to = DATE_PATTERN.test(f.dateTo) ? f.dateTo : null;
+  const needle = String(f.search ?? '')
+    .trim()
+    .toLowerCase();
+  return entries.filter((e) => {
+    if (f.type !== 'all' && e.type !== f.type) return false;
+    if (from && !(typeof e.date === 'string' && e.date >= from)) return false;
+    if (to && !(typeof e.date === 'string' && e.date <= to)) return false;
+    const amount = Number(e.amount);
+    if (min !== null && !(amount >= min)) return false;
+    if (max !== null && !(amount <= max)) return false;
+    if (f.creator !== 'all' && ledgerCreatorKey(e) !== f.creator) return false;
+    if (f.category !== 'all' && (e.category ?? '') !== f.category) return false;
+    if (needle) {
+      const hay = `${e.description ?? ''} ${e.note ?? ''} ${e.category ?? ''}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+}

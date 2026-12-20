@@ -237,3 +237,36 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
 }
+
+.ledger-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.ledger-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-90);
+  color: var(--text-secondary);
+}
+
+.ledger-filter select,
+.ledger-filter input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ledger-filter--search {
+  grid-column: span 2;
+}
+
+.ledger-tab-count {
+  margin: 0;
+  font-size: var(--text-90);
+  color: var(--text-secondary);
+}
