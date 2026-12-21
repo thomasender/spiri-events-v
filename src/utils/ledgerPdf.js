@@ -4,6 +4,7 @@ import {
   formatEuro,
   formatLedgerAmount,
   formatLedgerDate,
+  isLedgerSettled,
   ledgerFilterSummary,
   sortLedger,
 } from './ledger';
@@ -22,6 +23,7 @@ function descriptionCell(entry) {
   const parts = [entry.description ?? ''];
   const meta = [];
   if (entry.category) meta.push(entry.category);
+  if (isLedgerSettled(entry)) meta.push('erledigt, nicht in den Summen');
   if (entry.attachments?.length > 0) {
     meta.push(`${entry.attachments.length} ${entry.attachments.length === 1 ? 'Beleg' : 'Belege'}`);
   }

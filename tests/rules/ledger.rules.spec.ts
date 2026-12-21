@@ -108,6 +108,12 @@ describe('ledger', () => {
     await assertSucceeds(deleteDoc(doc(db, 'ledger/mollie_tr_1')));
   });
 
+  it('lets Super-Admins mark an entry as settled, only with a boolean', async () => {
+    const db = env.authenticatedContext('adminDoc').firestore();
+    await assertSucceeds(updateDoc(doc(db, 'ledger/l1'), { settled: true }));
+    await assertFails(updateDoc(doc(db, 'ledger/l1'), { settled: 'yes' }));
+  });
+
   it('keeps source and payment id fixed on update', async () => {
     const db = env.authenticatedContext('adminDoc').firestore();
     await assertFails(updateDoc(doc(db, 'ledger/l1'), { source: 'mollie' }));

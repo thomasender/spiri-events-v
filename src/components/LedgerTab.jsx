@@ -11,6 +11,7 @@ import {
   ledgerCreatorOptions,
   ledgerFiltersActive,
   formatEuro,
+  isLedgerSettled,
   formatLedgerAmount,
   formatLedgerCreator,
   formatLedgerDate,
@@ -40,7 +41,8 @@ function downloadCsv(entries, year) {
 // Mollie donations arrive on their own (mollieWebhook); every entry, manual or
 // automatic, can be edited or deleted.
 export default function LedgerTab() {
-  const { entries, loading, error, isAdmin, addEntry, updateEntry, deleteEntry } = useLedger();
+  const { entries, loading, error, isAdmin, addEntry, updateEntry, setSettled, deleteEntry } =
+    useLedger();
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(String(currentYear));
   const [dialog, setDialog] = useState(null); // { mode, entry }
@@ -58,6 +60,7 @@ export default function LedgerTab() {
     [entries, year, filters]
   );
   const totals = useMemo(() => ledgerTotals(visible), [visible]);
+  const settledCount = useMemo(() => visible.filter(isLedgerSettled).length, [visible]);
   const categories = useMemo(
     () => [...new Set(entries.map((e) => e.category).filter(Boolean))].sort(),
     [entries]
@@ -69,6 +72,15 @@ export default function LedgerTab() {
     if (dialog.mode === 'create') await addEntry(draft, files.newFiles);
     else await updateEntry(dialog.entry, draft, files);
     setDialog(null);
+  }
+
+  async function handleSettled(entry, checked) {
+    setActionError(null);
+    try {
+      await setSettled(entry, checked);
+    } catch (err) {
+      setActionError(err?.message ?? 'Speichern fehlgeschlagen.');
+    }
   }
 
   async function handleDelete() {
@@ -274,6 +286,7 @@ export default function LedgerTab() {
       <p className="ledger-tab-count" data-testid="ledger-count">
         {visible.length} {visible.length === 1 ? 'Buchung' : 'Buchungen'}
         {filtersActive ? ' (gefiltert)' : ''}
+        {settledCount > 0 ? ` · ${settledCount} erledigt (nicht in den Summen)` : ''}
       </p>
       {Object.entries(totals.other).map(([currency, balance]) => (
         <p key={currency} className="ledger-tab-other" data-testid={`ledger-other-${currency}`}>
@@ -303,7 +316,11 @@ export default function LedgerTab() {
       ) : (
         <ul className="ledger-tab-list">
           {visible.map((entry) => (
-            <li key={entry.id} className="ledger-row" data-testid={`ledger-row-${entry.id}`}>
+            <li
+              key={entry.id}
+              className={`ledger-row${isLedgerSettled(entry) ? ' ledger-row--settled' : ''}`}
+              data-testid={`ledger-row-${entry.id}`}
+            >
               <div className="ledger-row-info">
                 <span className="ledger-row-title">{entry.description}</span>
                 <span className="ledger-row-meta">
@@ -314,6 +331,17 @@ export default function LedgerTab() {
                 <span className="ledger-row-meta" data-testid={`ledger-creator-${entry.id}`}>
                   {formatLedgerCreator(entry)}
                 </span>
+                {entry.type === 'expense' && entry.source !== 'mollie' && (
+                  <label className="ledger-row-settled">
+                    <input
+                      type="checkbox"
+                      checked={entry.settled === true}
+                      onChange={(e) => handleSettled(entry, e.target.checked)}
+                      data-testid={`ledger-settled-${entry.id}`}
+                    />
+                    <span>Erledigt (z. B. Spesen zurückbezahlt)</span>
+                  </label>
+                )}
                 {entry.attachments?.length > 0 && (
                   <span className="ledger-row-attachments">
                     {entry.attachments.map((a) => (

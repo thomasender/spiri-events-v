@@ -120,6 +120,11 @@ export function entriesOfYear(entries, year) {
   return entries.filter((e) => typeof e.date === 'string' && e.date.startsWith(`${year}-`));
 }
 
+/** A settled ("erledigt") expense, e.g. paid out privately and since reimbursed, no longer counts. */
+export function isLedgerSettled(entry) {
+  return entry?.type === 'expense' && entry.settled === true;
+}
+
 // The books are in euros. Entries in another currency (CHF donations of Swiss
 // regions, `currency: 'CHF'`; entries without `currency` are euros) are not
 // added to the euro totals but summed per currency in `other` (signed balance).
@@ -128,6 +133,7 @@ export function ledgerTotals(entries) {
   let expense = 0;
   const otherCents = {};
   for (const e of entries) {
+    if (isLedgerSettled(e)) continue;
     const cents = Math.round(Number(e.amount) * 100);
     if (!Number.isFinite(cents)) continue;
     const currency = donationCurrencyOf(e);
@@ -198,7 +204,17 @@ const BOM = String.fromCharCode(0xfeff);
 /** Semicolon CSV with comma decimals, opens correctly in German Excel. */
 export function ledgerToCsv(entries) {
   const lines = [
-    ['Datum', 'Art', 'Betrag', 'Währung', 'Beschreibung', 'Kategorie', 'Notiz', 'Quelle'],
+    [
+      'Datum',
+      'Art',
+      'Betrag',
+      'Währung',
+      'Beschreibung',
+      'Kategorie',
+      'Notiz',
+      'Quelle',
+      'Erledigt',
+    ],
   ];
   for (const e of sortLedger(entries).reverse()) {
     const signed = e.type === 'expense' ? -e.amount : e.amount;
@@ -211,6 +227,7 @@ export function ledgerToCsv(entries) {
       csvCell(e.category ?? '', { freeText: true }),
       csvCell(e.note ?? '', { freeText: true }),
       csvCell(e.source === 'mollie' ? 'Mollie' : 'manuell'),
+      csvCell(isLedgerSettled(e) ? 'ja' : ''),
     ]);
   }
   return `${BOM}${lines.map((r) => r.join(';')).join('\r\n')}`;

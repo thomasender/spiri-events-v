@@ -136,6 +136,17 @@ export function useLedger() {
     [isAdmin]
   );
 
+  const setSettled = useCallback(
+    async (entry, settled) => {
+      if (!isAdmin) throw new Error('Nur Admins können Buchungen ändern.');
+      await updateDoc(doc(db, 'ledger', entry.id), {
+        settled: settled === true,
+        updatedAt: serverTimestamp(),
+      });
+    },
+    [isAdmin]
+  );
+
   const deleteEntry = useCallback(
     async (entry) => {
       if (!isAdmin) throw new Error('Nur Admins können Buchungen löschen.');
@@ -145,5 +156,5 @@ export function useLedger() {
     [isAdmin]
   );
 
-  return { entries, loading, error, isAdmin, addEntry, updateEntry, deleteEntry };
+  return { entries, loading, error, isAdmin, addEntry, updateEntry, setSettled, deleteEntry };
 }

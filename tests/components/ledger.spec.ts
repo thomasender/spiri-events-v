@@ -67,6 +67,13 @@ describe('totals and filters', () => {
       other: {},
     });
   });
+  it('ignores settled expenses in the totals', () => {
+    const withSettled = [
+      ...entries,
+      { id: 'd', type: 'expense', date: '2026-03-03', amount: 50, settled: true },
+    ];
+    expect(ledgerTotals(withSettled)).toEqual(ledgerTotals(entries));
+  });
   it('keeps CHF entries out of the euro totals and sums them separately', () => {
     const withChf = [
       ...entries,
@@ -115,11 +122,11 @@ describe('ledgerToCsv', () => {
       },
     ]);
     const lines = csv.replace('﻿', '').split('\r\n');
-    expect(lines[0]).toBe('Datum;Art;Betrag;Währung;Beschreibung;Kategorie;Notiz;Quelle');
+    expect(lines[0]).toBe('Datum;Art;Betrag;Währung;Beschreibung;Kategorie;Notiz;Quelle;Erledigt');
     expect(lines[1]).toBe(
-      `${formatLedgerDate('2026-10-01')};Ausgabe;-12,50;EUR;'=SUM(A1);;"a;b ""c""";manuell`
+      `${formatLedgerDate('2026-10-01')};Ausgabe;-12,50;EUR;'=SUM(A1);;"a;b ""c""";manuell;`
     );
-    expect(lines[2]).toBe('29.10.2026;Einnahme;25,00;EUR;Spende;;;Mollie');
+    expect(lines[2]).toBe('29.10.2026;Einnahme;25,00;EUR;Spende;;;Mollie;');
   });
 });
 

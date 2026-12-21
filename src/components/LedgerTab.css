@@ -270,3 +270,20 @@
   font-size: var(--text-90);
   color: var(--text-secondary);
 }
+
+.ledger-row--settled .ledger-row-title,
+.ledger-row--settled .ledger-row-amount {
+  text-decoration: line-through;
+}
+
+.ledger-row--settled {
+  opacity: 0.6;
+}
+
+.ledger-row-settled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

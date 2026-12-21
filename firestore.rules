@@ -2540,6 +2540,7 @@ service cloud.firestore {
               || (data.createdByName is string && data.createdByName.size() <= 100))
           && (!('createdByEmail' in data)
               || (data.createdByEmail is string && data.createdByEmail.size() <= 200))
+          && (!('settled' in data) || data.settled is bool)
           && (!('attachments' in data)
               || (data.attachments is list && data.attachments.size() <= 10));
       }
@@ -2559,7 +2560,7 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys()
                           .hasOnly([
                             'type', 'date', 'amount', 'description', 'category',
-                            'note', 'attachments', 'updatedAt',
+                            'note', 'attachments', 'settled', 'updatedAt',
                           ])
                     && isValidLedgerEntry(request.resource.data);
 
