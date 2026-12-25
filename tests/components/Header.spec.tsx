@@ -1467,6 +1467,12 @@ describe('Header logo target', () => {
     expect(renderLogo()).toHaveAttribute('href', '/');
   });
 
+  it('follows the region of the open event page, not the profile region (cZ9tQ5kN)', () => {
+    signIn('vorarlberg');
+    const logo = renderLogo({ eventRegionId: 'tirol', pageSlug: null } as never);
+    expect(logo).toHaveAttribute('href', '/tirol');
+  });
+
   it('leads a signed-out visitor to the region stored in tribe:lastRegion (OW7xgQoN)', () => {
     localStorage.setItem('tribe:lastRegion', 'tirol');
     try {

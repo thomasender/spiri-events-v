@@ -62,10 +62,11 @@ export default function Header() {
     allRegions,
     loading: regionsLoading,
     pageSlug,
+    eventRegionId,
     placeSelection,
   } = useRegion();
   // Logo: the region of the signed-in person's profile (see logoTargetPath).
-  const logoPath = logoTargetPath(user ? profile?.placeSelection?.regionId : null, {
+  const profileLogoPath = logoTargetPath(user ? profile?.placeSelection?.regionId : null, {
     regions: allRegions,
     loading: regionsLoading,
     lastRegion: user ? null : readLastRegion(),
@@ -78,8 +79,13 @@ export default function Header() {
     regions: allRegions,
     loading: regionsLoading,
   };
-  const calendarPath = regionNavPath('/', navOptions);
-  const directoryPath = regionNavPath('/verzeichnis', navOptions);
+  // An event page has no region in its address: its header links follow the event's region
+  // (Trello cZ9tQ5kN), not the visitor's place or last region.
+  const eventNavOptions =
+    !pageSlug && eventRegionId ? { ...navOptions, pageSlug: eventRegionId } : navOptions;
+  const calendarPath = regionNavPath('/', eventNavOptions);
+  const directoryPath = regionNavPath('/verzeichnis', eventNavOptions);
+  const logoPath = !pageSlug && eventRegionId ? calendarPath : profileLogoPath;
   const slogan = !neutralHeader && !isNational && !combinedView ? customSlogan(region) : null;
   // On a coming-soon region page the event belongs to that region.
   const addEventPath = comingSoon && regionId ? `/admin/new?region=${regionId}` : '/admin/new';
