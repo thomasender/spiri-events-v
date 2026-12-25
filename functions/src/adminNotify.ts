@@ -1,4 +1,5 @@
 import { logger } from 'firebase-functions';
+import { withEnvironmentLabel } from './instagram/instagramEnvironment';
 import { getAdminEmails } from './adminEmails';
 import {
   MAILGUN_API_KEY,
@@ -18,7 +19,8 @@ function escapeHtml(text: string): string {
 }
 
 /** Mails every admin via Mailgun. Callers must only pass sanitised text. */
-export async function notifyAdmins(subject: string, text: string): Promise<void> {
+export async function notifyAdmins(rawSubject: string, text: string): Promise<void> {
+  const subject = withEnvironmentLabel(rawSubject, process.env);
   if (isMailgunDryRun(process.env)) {
     logger.info('MAILGUN dry-run: would send admin mail', { subject });
     return;
