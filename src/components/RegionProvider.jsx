@@ -255,6 +255,8 @@ export default function RegionProvider({ children }) {
       neutralHeader,
       // Region / combined-view slug of the page (see above), null on other pages.
       pageSlug,
+      // Region of the open event page (null elsewhere): header links follow it.
+      eventRegionId,
       // True while the "Wo suchst du?" page (RegionChooser) covers the page.
       regionChooserOpen,
       // Open only because the page cannot know yet whether two regions are active: the
