@@ -14,6 +14,7 @@ import { notifyAdmins, ADMIN_MAIL_SECRETS } from './adminNotify';
 import { readStoredInstagramToken } from './instagramTokenStore';
 import { refreshRegionAccounts, regionAccountDocId } from './instagram/instagramRegionAccounts';
 import { buildRegionRefreshDeps } from './instagramRegionStore';
+import { runsInstagramTokenJobs } from './instagram/instagramEnvironment';
 
 if (getApps().length === 0) {
   initializeApp();
@@ -80,6 +81,12 @@ export const refreshInstagramTokenJob = onSchedule(
     secrets: [IG_ACCESS_TOKEN, ...ADMIN_MAIL_SECRETS],
   },
   async () => {
+    if (!runsInstagramTokenJobs(process.env)) {
+      logger.info('Instagram token job skipped: not the production project', {
+        project: process.env.GCLOUD_PROJECT,
+      });
+      return;
+    }
     const db = getFirestore();
     const secretToken = IG_ACCESS_TOKEN.value();
     try {
