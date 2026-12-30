@@ -65,7 +65,9 @@ async function assertAdmin(uid: string | undefined): Promise<void> {
 }
 
 function toHttpsError(err: unknown): never {
-  if (err instanceof AdminActionError) throw new HttpsError(err.code, err.message);
+  if (err instanceof AdminActionError) {
+    throw new HttpsError(err.code, err.message, err.reason ? { reason: err.reason } : undefined);
+  }
   throw err;
 }
 
@@ -81,15 +83,25 @@ function assertScheduledRegion(value: unknown): string {
   return value;
 }
 
+/** failed-precondition naming the missing account (UI: describeActionError). */
+function notConfigured(regionId: string): HttpsError {
+  return regionId === DEFAULT_REGION_ID
+    ? new HttpsError('failed-precondition', 'Instagram is not configured.', {
+        reason: 'not-configured',
+      })
+    : new HttpsError('failed-precondition', 'Instagram is not configured for this region.', {
+        reason: 'region-not-configured',
+        regionId,
+      });
+}
+
 /** Account for a region (Vorarlberg: legacy secrets); throws when there is none. */
 async function requireRegionCredentials(regionId: string) {
   const credentials = await resolveCredentialsForRegion(getFirestore(), regionId, {
     accessToken: IG_ACCESS_TOKEN.value(),
     userId: IG_USER_ID.value(),
   });
-  if (!credentials) {
-    throw new HttpsError('failed-precondition', 'Instagram is not configured.');
-  }
+  if (!credentials) throw notConfigured(regionId);
   return credentials;
 }
 
@@ -162,7 +174,7 @@ export const adminRetryInstagramPost = onCall(
         }
       }
       if (!publishDeps.accessToken || !publishDeps.userId) {
-        throw new HttpsError('failed-precondition', 'Instagram is not configured.');
+        throw notConfigured(regionId);
       }
       // Manual "Jetzt posten" ignores the automation kill switch.
       publishDeps.isEnabled = async () => true;
@@ -213,7 +225,7 @@ export const adminBackfillInstagramRegion = onCall(
       userId: IG_USER_ID.value(),
     });
     if (!credentials) {
-      throw new HttpsError('failed-precondition', 'Instagram is not configured for this region.');
+      throw notConfigured(regionId);
     }
     const limit = typeof data?.limit === 'number' ? data.limit : undefined;
     const result = await runRegionBackfill(db, regionId, credentials, { limit });

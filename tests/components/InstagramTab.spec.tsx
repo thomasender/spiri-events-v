@@ -307,12 +307,39 @@ describe('InstagramTab', () => {
 
   it('explains a refused retry in plain words', async () => {
     state.posts = [post('skip', 'skipped')];
-    state.callable.mockRejectedValue({ code: 'functions/failed-precondition' });
+    state.callable.mockRejectedValue({
+      code: 'functions/failed-precondition',
+      details: { reason: 'not-approved' },
+    });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     render(<InstagramTab />);
     open('skipped');
     fireEvent.click(screen.getByRole('button', { name: /Erneut versuchen/ }));
     expect(await screen.findByText(/nicht \(mehr\) genehmigt/)).toBeInTheDocument();
+  });
+
+  it('names a missing regional Instagram account instead of guessing', async () => {
+    state.posts = [post('skip', 'skipped')];
+    state.callable.mockRejectedValue({
+      code: 'functions/failed-precondition',
+      details: { reason: 'region-not-configured', regionId: 'zuerich' },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<InstagramTab />);
+    open('skipped');
+    fireEvent.click(screen.getByRole('button', { name: /Erneut versuchen/ }));
+    expect(await screen.findByText(/kein aktives Instagram-Konto/)).toBeInTheDocument();
+    expect(screen.queryByText(/nicht \(mehr\) genehmigt/)).not.toBeInTheDocument();
+  });
+
+  it('does not invent a cause when the server names none', async () => {
+    state.posts = [post('skip', 'skipped')];
+    state.callable.mockRejectedValue({ code: 'functions/failed-precondition' });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<InstagramTab />);
+    open('skipped');
+    fireEvent.click(screen.getByRole('button', { name: /Erneut versuchen/ }));
+    expect(await screen.findByText(/genaue Grund wurde nicht mitgeliefert/)).toBeInTheDocument();
   });
 
   it('skip calls adminSkipInstagramPost with the eventId', async () => {

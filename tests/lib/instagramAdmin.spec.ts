@@ -76,6 +76,7 @@ describe('retryInstagramPost', () => {
     const h = retryHarness({ status });
     await expect(retryInstagramPost(h.deps, 'e1')).rejects.toMatchObject({
       code: 'failed-precondition',
+      reason: 'already-published',
     });
     expect(h.deps.deletePost).not.toHaveBeenCalled();
   });

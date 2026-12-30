@@ -75,7 +75,7 @@ export function describeActionResult(action, outcome) {
     case 'region':
       return {
         kind: 'error',
-        text: 'Nicht gepostet: Es werden nur Events aus Vorarlberg auf Instagram gepostet.',
+        text: 'Nicht gepostet: Für die Region dieses Events gibt es kein aktives Instagram-Konto.',
       };
     case 'duplicate':
       return {
@@ -87,7 +87,26 @@ export function describeActionResult(action, outcome) {
   }
 }
 
-export function describeActionError(action, code, { carousel = false } = {}) {
+// Plain-words text per server-side cause (HttpsError details.reason, see
+// functions/src/instagramAdmin.ts). Each names the real problem.
+const REASON_MESSAGES = {
+  'not-approved':
+    'Nicht möglich: Das Event ist nicht (mehr) genehmigt. Bitte lade die Seite neu und prüfe die Liste.',
+  'already-published':
+    'Nicht möglich: Der Beitrag ist bereits veröffentlicht oder wird gerade veröffentlicht. Bitte lade die Seite neu.',
+  'story-not-repostable':
+    'Nicht möglich: Stories gelten nur für den Tag und können nicht erneut gepostet werden.',
+  'not-skipped':
+    'Nicht möglich: Nur übersprungene Beiträge können archiviert werden. Bitte lade die Seite neu.',
+  'carousel-no-events':
+    'Nicht möglich: Für dieses Karussell gibt es keine passenden Events mehr. Wenn es nicht mehr gepostet werden soll, klicke auf „Überspringen“.',
+  'carousel-incomplete':
+    'Nicht möglich: Dem Karussell-Eintrag fehlen Angaben (Woche oder Bezirk). Bitte gib dem Technik-Team Bescheid.',
+  'not-configured':
+    'Nicht möglich: Für Instagram sind Zugangsdaten (Token oder Konto-ID) nicht hinterlegt. Bitte gib dem Technik-Team Bescheid.',
+};
+
+export function describeActionError(action, code, { carousel = false, reason, regionId } = {}) {
   const short = String(code || '').replace(/^functions\//, '');
   if (short === 'unauthenticated' || short === 'permission-denied') {
     return 'Das hat nicht geklappt, weil du nicht (mehr) als Admin angemeldet bist. Bitte melde dich neu an und versuche es dann nochmal.';
@@ -98,15 +117,12 @@ export function describeActionError(action, code, { carousel = false } = {}) {
       : 'Das Event gibt es nicht mehr (es wurde gelöscht), deshalb kann nichts gepostet werden. Bitte klicke beim Beitrag auf „Überspringen“ oder „Archivieren“.';
   }
   if (short === 'failed-precondition') {
-    if (action === 'archive') {
-      return 'Nicht möglich: Nur übersprungene Beiträge können archiviert werden. Bitte lade die Seite neu.';
+    if (reason === 'region-not-configured') {
+      return `Nicht möglich: Für die Region${regionId ? ` „${regionId}“` : ''} gibt es kein aktives Instagram-Konto. Das Event kann deshalb nicht gepostet werden.`;
     }
-    if (action === 'skip') {
-      return 'Nicht möglich: Der Beitrag ist bereits veröffentlicht. Bitte lade die Seite neu.';
-    }
-    return carousel
-      ? 'Nicht möglich: Für dieses Karussell gibt es keine passenden Events mehr, oder es ist schon veröffentlicht. Wenn es nicht mehr gepostet werden soll, klicke auf „Überspringen“.'
-      : 'Nicht möglich: Das Event ist nicht (mehr) genehmigt oder der Beitrag ist bereits veröffentlicht. Bitte lade die Seite neu und prüfe die Liste.';
+    if (reason && REASON_MESSAGES[reason]) return REASON_MESSAGES[reason];
+    // Unknown cause (e.g. an older server version): do not guess one.
+    return 'Nicht möglich: Eine Voraussetzung ist nicht erfüllt, der genaue Grund wurde nicht mitgeliefert. Bitte lade die Seite neu und gib dem Technik-Team Bescheid, wenn es wieder passiert.';
   }
   if (short === 'deadline-exceeded') {
     return 'Instagram hat zu lange gebraucht. Bitte warte ein paar Minuten und lade die Seite neu. Steht der Beitrag dann unter „Bereits veröffentlichte Beiträge“, ist alles gut, sonst bitte nochmal versuchen.';
@@ -298,7 +314,11 @@ export default function InstagramTab() {
       console.error(`${callableName} failed:`, err?.code, err?.message);
       setFeedback({
         kind: 'error',
-        text: describeActionError(action, err?.code, { carousel: post.type === 'carousel' }),
+        text: describeActionError(action, err?.code, {
+          carousel: post.type === 'carousel',
+          reason: err?.details?.reason,
+          regionId: err?.details?.regionId,
+        }),
       });
     } finally {
       setBusyId(null);

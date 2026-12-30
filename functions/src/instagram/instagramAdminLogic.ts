@@ -13,10 +13,26 @@ import {
 } from './instagramCarousel';
 import { regionOrDefault } from './instagramRegionConfig';
 
+/**
+ * Machine-readable cause of a failed-precondition, sent to the admin UI as
+ * HttpsError details so it can name the real problem (InstagramTab.jsx,
+ * describeActionError).
+ */
+export type AdminErrorReason =
+  | 'story-not-repostable'
+  | 'already-published'
+  | 'not-approved'
+  | 'carousel-incomplete'
+  | 'carousel-no-events'
+  | 'not-skipped'
+  | 'not-configured'
+  | 'region-not-configured';
+
 export class AdminActionError extends Error {
   constructor(
     public readonly code: 'invalid-argument' | 'not-found' | 'failed-precondition',
-    message: string
+    message: string,
+    public readonly reason?: AdminErrorReason
   ) {
     super(message);
   }
@@ -75,7 +91,11 @@ export async function retryInstagramPost(
   options: { force?: boolean } = {}
 ): Promise<TriggerOutcome> {
   if (isStoryPostId(eventId)) {
-    throw new AdminActionError('failed-precondition', 'Stories cannot be posted again.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'Stories cannot be posted again.',
+      'story-not-repostable'
+    );
   }
   const postId = postIdFor(eventId);
   const status = await deps.getPostStatus(postId);
@@ -85,13 +105,14 @@ export async function retryInstagramPost(
   if (status === 'published' || status === 'publishing') {
     throw new AdminActionError(
       'failed-precondition',
-      'Only failed, skipped or not-yet-posted events can be retried.'
+      'Only failed, skipped or not-yet-posted events can be retried.',
+      'already-published'
     );
   }
   const event = await deps.getEvent(eventId);
   if (!event) throw new AdminActionError('not-found', 'Event not found.');
   if (event.status !== 'approved') {
-    throw new AdminActionError('failed-precondition', 'Event is not approved.');
+    throw new AdminActionError('failed-precondition', 'Event is not approved.', 'not-approved');
   }
   // Deliberately no kill-switch check: an explicit admin click posts even when
   // automatic posting is off (the callable passes deps with isEnabled => true).
@@ -122,11 +143,19 @@ export async function retryCarouselPost(
   const record = await deps.getPost(postId);
   if (!record) throw new AdminActionError('not-found', 'Carousel record not found.');
   if (record.status === 'published' || record.status === 'publishing') {
-    throw new AdminActionError('failed-precondition', 'Carousel is published or in flight.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'Carousel is published or in flight.',
+      'already-published'
+    );
   }
   const weekStart = typeof record.weekStart === 'string' ? record.weekStart : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || typeof record.bezirk !== 'string') {
-    throw new AdminActionError('failed-precondition', 'Carousel record is incomplete.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'Carousel record is incomplete.',
+      'carousel-incomplete'
+    );
   }
   const part = typeof record.part === 'number' && record.part > 0 ? record.part : 1;
   const window = weekWindowFrom(weekStart);
@@ -136,7 +165,11 @@ export async function retryCarouselPost(
     (g) => g.bezirk === record.bezirk && g.part === part
   );
   if (!group) {
-    throw new AdminActionError('failed-precondition', 'No events left for this carousel.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'No events left for this carousel.',
+      'carousel-no-events'
+    );
   }
   await removeStrayFeedRecord(deps, postId);
   await deps.updatePost(postId, {
@@ -180,7 +213,11 @@ export async function archiveInstagramPost(
   const status = await deps.getPostStatus(postId);
   if (status === 'archived') return 'archived';
   if (status !== 'skipped') {
-    throw new AdminActionError('failed-precondition', 'Only skipped posts can be archived.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'Only skipped posts can be archived.',
+      'not-skipped'
+    );
   }
   await deps.setArchived(postId);
   return 'archived';
@@ -192,7 +229,11 @@ export async function skipInstagramPost(deps: SkipDeps, eventId: string): Promis
   await removeStrayFeedRecord(deps, postId);
   const status = await deps.getPostStatus(postId);
   if (status === 'published') {
-    throw new AdminActionError('failed-precondition', 'Post is already published.');
+    throw new AdminActionError(
+      'failed-precondition',
+      'Post is already published.',
+      'already-published'
+    );
   }
   if (status === null && postId !== `feed_${eventId}`) {
     throw new AdminActionError('not-found', 'Post record not found.');
